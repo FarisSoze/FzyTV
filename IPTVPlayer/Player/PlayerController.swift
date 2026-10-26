@@ -252,7 +252,7 @@ final class PlayerController: NSObject, ObservableObject {
 enum AudioOut {
     static func activate() {
         let s = AVAudioSession.sharedInstance()
-        try? s.setCategory(.playback, mode: .moviePlayback, policy: .longFormVideo, options: [])
+        try? s.setCategory(.playback, mode: .moviePlayback, policy: AudioPolicy.longForm, options: [])
         try? s.setActive(true)
     }
 

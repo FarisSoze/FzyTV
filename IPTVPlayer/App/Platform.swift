@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 /// One codebase for Apple TV and iPad.
 /// The layout is designed at TV size (1920 pt wide); on iPad everything is scaled by `UI.k`.
@@ -58,4 +59,14 @@ struct PressScaleStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
+}
+
+/// Route-sharing policy that lets the app's sound go to AirPlay 2 speakers.
+/// tvOS only has the audio flavour; iPadOS has a video one.
+enum AudioPolicy {
+    #if os(tvOS)
+    static let longForm: AVAudioSession.RouteSharingPolicy = .longFormAudio
+    #else
+    static let longForm: AVAudioSession.RouteSharingPolicy = .longFormVideo
+    #endif
 }
