@@ -9,7 +9,7 @@
 يشتغل باشتراكك أنت (Xtream Codes أو M3U). التطبيق نفسه ما فيه قنوات.<br>
 مفتوح المصدر برخصة MIT.
 
-[**⬇️ تحميل آخر نسخة**](../../releases/latest)
+[**⬇️ تحميل آخر نسخة**](../../releases/latest) · [**English**](#english)
 
 </div>
 
@@ -125,5 +125,76 @@
 ## الرخصة
 
 [MIT](LICENSE): استخدمه وعدّله ووزّعه بحرية، مع ذكر الرخصة.
+
+</div>
+
+<div dir="ltr">
+
+---
+
+<a name="english"></a>
+
+## English
+
+**FzyTV** is a fast, clean IPTV player for **Apple TV, iPad and Windows**. It plays your own subscription (Xtream Codes or an M3U link); the app itself contains no channels. Open source under the MIT license.
+
+### Downloads
+
+Get the latest files from [**Releases**](../../releases/latest):
+
+| File | Device |
+|---|---|
+| `FzyTvOS-v….ipa` | Apple TV (tvOS 16+) |
+| `FzyTV-v….ipa` | iPad (iPadOS 16+) |
+| `FzyTV-Windows-v…-Setup.exe` | Windows 10 / 11 (64-bit), installer with Start menu and desktop shortcuts |
+| `FzyTV-Windows-v….zip` | Windows, portable: unzip and run `FzyTV.exe` |
+
+- **Apple files are unsigned:** sign them with your own certificate and install them your usual way.
+- **Windows files are not code-signed:** if you see "Windows protected your PC", click **More info → Run anyway**. With **Smart App Control** turned on, Windows 11 blocks unsigned apps; build from source (below) or turn the feature off.
+
+### Features
+
+- **Live TV:** categories, favorites, recently watched, and a quality badge on every channel (e.g. **4K · 50**, **1080p**) measured from the stream itself.
+- **Movies and series:** posters, ratings and plots, resume where you stopped, next episode.
+- **Program guide (EPG):** what's on now and next, from Xtream or an XMLTV file.
+- **Football matches:** today's top matches with live score and minute, and a finder for the channels in *your* subscription that carry each match.
+- **Sound from another channel:** watch one channel with the audio of another (e.g. a different commentator), with adjustable delay.
+- **Stream stats:** codec, resolution, frame rate, bitrate, audio format and dropped frames.
+- **One backup file** that works on Apple TV, iPad and Windows.
+- **Arabic interface** (right-to-left) with the Thmanyah typeface.
+
+### Player controls
+
+| Action | Apple TV | Windows |
+|---|---|---|
+| Play / pause | ⏯ | Space |
+| Previous / next channel | ⬆️ ⬇️ | ⬆️ ⬇️ |
+| Back / forward 10 s | ⬅️ ➡️ | ⬅️ ➡️ (Shift = 1 min) |
+| Full screen | — | F or double-click |
+| Stream stats | button | I |
+| Audio & subtitles | button | A |
+| Mute | — | M |
+| Back | Menu | Esc |
+
+On iPad, tap the screen to show the controls and swipe up or down to change channel.
+
+### Building from source
+
+| Folder | |
+|---|---|
+| `IPTVPlayer/` | Apple TV and iPad app: SwiftUI + VLC (TVVLCKit / MobileVLCKit). The Xcode project is generated with XcodeGen from `project.yml`. |
+| `desktop/` | Windows app: Flutter + mpv (media_kit). |
+| `.github/workflows/` | `build.yml` builds the Apple files, `windows.yml` builds Windows. |
+
+**Windows:**
+1. Install [Flutter](https://docs.flutter.dev/get-started/install/windows) and Visual Studio Build Tools (Desktop development with C++), and turn on Windows **Developer Mode**.
+2. In `desktop/` run `flutter pub get` then `flutter build windows --release`.
+3. The app is in `desktop/build/windows/x64/runner/Release/FzyTV.exe`.
+
+**Releases:** a `vX.Y` tag publishes the Apple files; a `win-vX.Y` tag adds the Windows files to the same release (`win-vX.Y-betaN` makes a test release).
+
+### License
+
+[MIT](LICENSE): free to use, modify and share, keeping the license notice.
 
 </div>
