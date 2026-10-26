@@ -58,9 +58,11 @@ jobs:
             sleep "$wait"
             xcrun simctl io "$UDID" screenshot "shots/$name.png" && echo "✓ $name"
           }
+          # Player first, right after boot; retry if the frame came out empty.
+          shot 3-player 25 -demo -tab 1 -open player -stats
+          if [ $(stat -f%z shots/3-player.png) -lt 150000 ]; then shot 3-player 30 -demo -tab 1 -open player -stats; fi
           shot 1-home 14 -demo -tab 0
           shot 2-live 8 -demo -tab 1
-          shot 3-player 16 -demo -tab 1 -open player -stats
           shot 4-movies 8 -demo -tab 2
           shot 5-movie 8 -demo -tab 2 -open movie
           shot 6-series 8 -demo -tab 3 -open series

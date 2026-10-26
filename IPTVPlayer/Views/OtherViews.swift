@@ -188,14 +188,22 @@ struct SettingsView: View {
                 Section("التشغيل".tw) {
                     Toggle("إظهار بيانات البث دائماً", isOn: $store.settings.showStats)
                     Toggle("فحص جودة القناة في القائمة (مثل 4K · 50)", isOn: $store.settings.probeQuality)
-                    Picker("صيغة البث المباشر", selection: $store.settings.liveFormat) {
-                        Text("TS (أسرع)").tag("ts")
-                        Text("HLS (m3u8)").tag("m3u8")
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("صيغة البث المباشر").foregroundStyle(.secondary)
+                        Picker("صيغة البث المباشر", selection: $store.settings.liveFormat) {
+                            Text("TS (أسرع)").tag("ts")
+                            Text("HLS (m3u8)").tag("m3u8")
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    Picker("التخزين المؤقت", selection: $store.settings.bufferMs) {
-                        Text("منخفض · تبديل أسرع").tag(500)
-                        Text("عادي").tag(1000)
-                        Text("عالي · للإنترنت الضعيف").tag(3000)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("التخزين المؤقت").foregroundStyle(.secondary)
+                        Picker("التخزين المؤقت", selection: $store.settings.bufferMs) {
+                            Text("منخفض · تبديل أسرع").tag(500)
+                            Text("عادي").tag(1000)
+                            Text("عالي · للإنترنت الضعيف").tag(3000)
+                        }
+                        .pickerStyle(.segmented)
                     }
                 }
 
