@@ -1,0 +1,255 @@
+import SwiftUI
+
+// MARK: Movies
+
+struct MoviesView: View {
+    @ObservedObject private var lib = Library.shared
+    @ObservedObject private var store = AppStore.shared
+    @State private var selected = "__all"
+
+    private var categories: [Category] {
+        var c: [Category] = []
+        if !continueWatching.isEmpty { c.append(Category(id: "__cont", name: "▶︎ متابعة المشاهدة")) }
+        if !favs.isEmpty { c.append(Category(id: "__fav", name: "⭐ المفضلة")) }
+        c.append(Category(id: "__all", name: "كل الأفلام"))
+        return c + lib.catalog.movieCats
+    }
+    private var favs: [Movie] {
+        let p = "\(store.active?.id ?? "")|movie|"
+        return store.favorites.filter { $0.hasPrefix(p) }.compactMap { lib.movieById[String($0.dropFirst(p.count))] }
+    }
+    private var continueWatching: [Movie] {
+        let p = "\(store.active?.id ?? "")|movie-"
+        return store.resume.keys.filter { $0.hasPrefix(p) }.compactMap { lib.movieById[String($0.dropFirst(p.count))] }
+    }
+    private var movies: [Movie] {
+        switch selected {
+        case "__cont": return continueWatching
+        case "__fav": return favs
+        case "__all": return lib.catalog.movies
+        default: return lib.movies(selected)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            HStack(spacing: 0) {
+                CategoryColumn(items: categories, selected: $selected)
+                let list = movies
+                if list.isEmpty {
+                    EmptyState(icon: "film", text: lib.loading ? "جاري تحميل الأفلام…" : "ما فيه أفلام هنا")
+                } else {
+                    ScrollView {
+                        LazyVGrid(columns: posterColumns, spacing: 50) {
+                            ForEach(list) { m in
+                                NavigationLink(value: m) {
+                                    PosterCard(title: m.name, poster: m.poster, badge: m.rating.flatMap(ratingBadge),
+                                               progress: store.resumeTime("movie-" + m.id) > 0 ? 0.5 : 0)
+                                }
+                                .buttonStyle(.card)
+                            }
+                        }
+                        .padding(40)
+                    }
+                    .focusSection()
+                }
+            }
+            .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
+        }
+    }
+}
+
+func ratingBadge(_ r: String) -> String? {
+    guard let v = Double(r), v > 0 else { return nil }
+    return String(format: "★ %.1f", v > 10 ? v / 10 : v)
+}
+
+struct MovieDetailView: View {
+    let movie: Movie
+    @ObservedObject private var store = AppStore.shared
+    @State private var info = XtreamClient.VodInfo()
+    @State private var play: PlayItem?
+    @State private var fromStart = false
+
+    var body: some View {
+        let resume = store.resumeTime("movie-" + movie.id)
+        ZStack {
+            RemoteImage(url: info.backdrop ?? movie.poster, maxPixel: 1280) { Color.clear }
+                .ignoresSafeArea()
+                .blur(radius: info.backdrop == nil ? 40 : 0)
+                .overlay(LinearGradient(colors: [.black.opacity(0.95), .black.opacity(0.55)], startPoint: .trailing, endPoint: .leading).ignoresSafeArea())
+
+            HStack(alignment: .top, spacing: 70) {
+                PosterCard(title: movie.name, poster: movie.poster)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .scaleEffect(1.25)
+                    .padding(.top, 50)
+                VStack(alignment: .leading, spacing: 22) {
+                    Text(movie.name).font(.largeTitle.bold()).lineLimit(2)
+                    HStack(spacing: 24) {
+                        if let r = movie.rating.flatMap(ratingBadge) { Text(r) }
+                        if let y = info.year { Text(y) }
+                        if let d = info.duration { Text(d) }
+                        if let g = info.genre { Text(g).lineLimit(1) }
+                    }
+                    .foregroundStyle(.secondary)
+                    if let p = info.plot { Text(p).font(.body).lineLimit(6).foregroundStyle(.secondary) }
+                    if let c = info.cast { Text("بطولة: \(c)").font(.callout).lineLimit(2).foregroundStyle(.tertiary) }
+
+                    HStack(spacing: 24) {
+                        Button { play = .movie(movie) } label: {
+                            Label(resume > 0 ? "متابعة من \(Fmt.clock(resume))" : "تشغيل", systemImage: "play.fill")
+                        }
+                        if resume > 0 {
+                            Button { store.setResume("movie-" + movie.id, 0); play = .movie(movie) } label: {
+                                Label("من البداية", systemImage: "backward.end.fill")
+                            }
+                        }
+                        Button { store.toggleFav("movie", movie.id) } label: {
+                            Label(store.isFav("movie", movie.id) ? "في المفضلة" : "المفضلة",
+                                  systemImage: store.isFav("movie", movie.id) ? "star.fill" : "star")
+                        }
+                    }
+                    .padding(.top, 20)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(80)
+        }
+        .task {
+            if let sid = movie.streamId, let acc = store.active, acc.kind == .xtream {
+                info = await XtreamClient(account: acc, liveFormat: store.settings.liveFormat).vodInfo(sid)
+            }
+        }
+        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
+    }
+}
+
+// MARK: Series
+
+struct SeriesView: View {
+    @ObservedObject private var lib = Library.shared
+    @ObservedObject private var store = AppStore.shared
+    @State private var selected = "__all"
+
+    private var categories: [Category] {
+        var c: [Category] = []
+        if !favs.isEmpty { c.append(Category(id: "__fav", name: "⭐ المفضلة")) }
+        c.append(Category(id: "__all", name: "كل المسلسلات"))
+        return c + lib.catalog.seriesCats
+    }
+    private var favs: [Series] {
+        let p = "\(store.active?.id ?? "")|series|"
+        return store.favorites.filter { $0.hasPrefix(p) }.compactMap { lib.seriesById[String($0.dropFirst(p.count))] }
+    }
+    private var list: [Series] {
+        switch selected {
+        case "__fav": return favs
+        case "__all": return lib.catalog.series
+        default: return lib.series(selected)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            HStack(spacing: 0) {
+                CategoryColumn(items: categories, selected: $selected)
+                let items = list
+                if items.isEmpty {
+                    EmptyState(icon: "rectangle.stack", text: lib.loading ? "جاري تحميل المسلسلات…" : "ما فيه مسلسلات هنا")
+                } else {
+                    ScrollView {
+                        LazyVGrid(columns: posterColumns, spacing: 50) {
+                            ForEach(items) { s in
+                                NavigationLink(value: s) {
+                                    PosterCard(title: s.name, poster: s.poster, badge: s.rating.flatMap(ratingBadge))
+                                }
+                                .buttonStyle(.card)
+                            }
+                        }
+                        .padding(40)
+                    }
+                    .focusSection()
+                }
+            }
+            .navigationDestination(for: Series.self) { SeriesDetailView(series: $0) }
+        }
+    }
+}
+
+struct SeriesDetailView: View {
+    let series: Series
+    @ObservedObject private var store = AppStore.shared
+    @State private var episodes: [Episode] = []
+    @State private var season = 1
+    @State private var loading = true
+    @State private var play: PlayItem?
+
+    private var seasons: [Int] { Array(Set(episodes.map { $0.season })).sorted() }
+    private var seasonEpisodes: [Episode] { episodes.filter { $0.season == season } }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 60) {
+            VStack(alignment: .leading, spacing: 20) {
+                PosterCard(title: series.name, poster: series.poster).clipShape(RoundedRectangle(cornerRadius: 16))
+                Text(series.name).font(.title2.bold()).lineLimit(2).frame(width: 300, alignment: .leading)
+                if let p = series.plot { Text(p).font(.caption).foregroundStyle(.secondary).lineLimit(8).frame(width: 300, alignment: .leading) }
+                Button { store.toggleFav("series", series.id) } label: {
+                    Label(store.isFav("series", series.id) ? "في المفضلة" : "المفضلة",
+                          systemImage: store.isFav("series", series.id) ? "star.fill" : "star")
+                }
+            }
+            .frame(width: 320)
+
+            VStack(alignment: .leading, spacing: 24) {
+                if loading {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if episodes.isEmpty {
+                    EmptyState(icon: "rectangle.stack", text: "ما فيه حلقات")
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 16) {
+                            ForEach(seasons, id: \.self) { s in
+                                Button { season = s } label: { Text("الموسم \(s)").fontWeight(season == s ? .bold : .regular) }
+                                    .buttonStyle(.bordered)
+                                    .tint(season == s ? Theme.accent : nil)
+                            }
+                        }
+                        .padding(.vertical, 20)
+                    }
+                    .focusSection()
+                    List(seasonEpisodes) { e in
+                        Button { play = .episode(e, series: series, list: seasonEpisodes) } label: {
+                            HStack(spacing: 24) {
+                                RemoteImage(url: e.image, maxPixel: 320) {
+                                    ZStack { Color(white: 0.15); Text("\(e.number)").font(.title2.bold()) }
+                                }
+                                .frame(width: 200, height: 112).clipShape(RoundedRectangle(cornerRadius: 10))
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("\(e.number). \(e.title)").font(.headline).lineLimit(1)
+                                    if let p = e.plot { Text(p).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                                    let r = store.resumeTime("ep-" + e.id)
+                                    if r > 0 { Text("متابعة من \(Fmt.clock(r))").font(.caption2).foregroundStyle(Theme.accent) }
+                                }
+                            }
+                        }
+                    }
+                    .focusSection()
+                }
+            }
+        }
+        .padding(60)
+        .task { await load() }
+        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
+    }
+
+    private func load() async {
+        if let eps = series.episodes {
+            episodes = eps
+        } else if let sid = series.seriesId, let acc = store.active {
+            episodes = (try? await XtreamClient(account: acc, liveFormat: store.settings.liveFormat).seriesEpisodes(sid)) ?? []
+        }
+        season = seasons.first ?? 1
+        loading = false
+    }
+}

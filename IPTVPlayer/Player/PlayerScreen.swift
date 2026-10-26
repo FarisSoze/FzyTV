@@ -1,0 +1,361 @@
+import SwiftUI
+
+struct VLCVideoView: UIViewRepresentable {
+    let controller: PlayerController
+    func makeUIView(context: Context) -> UIView { controller.view }
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+/// Full-screen player.
+/// Remote: click = show info · up/down = change channel (live) · left/right = ±10 s (movies)
+/// Play/Pause = pause (movies) or stream info (live) · Menu = back.
+struct PlayerScreen: View {
+    let item: PlayItem
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var pc = PlayerController()
+    @ObservedObject private var store = AppStore.shared
+    @ObservedObject private var epg = EPGService.shared
+
+    @State private var liveIndex = 0
+    @State private var liveList: [Channel] = []
+    @State private var overlay = true
+    @State private var showStats = AppStore.shared.settings.showStats
+    @State private var hideTask: DispatchWorkItem?
+    @State private var zapBanner = false
+    @State private var showTracks = false
+    @State private var saveTimer: Timer?
+    @State private var episodeIndex = 0
+    @FocusState private var focus: Focus?
+
+    enum Focus: Hashable { case surface, stats, fav, tracks, next }
+
+    private var isLive: Bool { if case .live = item { return true } else { return false } }
+    private var channel: Channel? { liveList.indices.contains(liveIndex) ? liveList[liveIndex] : nil }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VLCVideoView(controller: pc).ignoresSafeArea()
+
+            // Invisible full-screen button: receives clicks and arrow presses.
+            Button(action: { toggleOverlay() }) { Color.clear.contentShape(Rectangle()) }
+                .buttonStyle(BareButtonStyle())
+                .focused($focus, equals: .surface)
+                .disabled(overlay)
+                .ignoresSafeArea()
+
+            if pc.isLoading && !pc.failed {
+                ProgressView().scaleEffect(1.6)
+            }
+            if pc.failed {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 60)).foregroundStyle(.yellow)
+                    Text("ما قدرت أشغّل هذا البث").font(.title3.bold())
+                    Text(isLive ? "جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات" : "الملف غير متاح حالياً").foregroundStyle(.secondary)
+                }
+                .padding(40)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30))
+            }
+
+            if showStats {
+                StatsPanel(stats: pc.stats)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(50)
+                    .allowsHitTesting(false)
+            }
+
+            if zapBanner, let ch = channel, !overlay {
+                ZapBanner(channel: ch, now: epg.now(ch))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 50)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            if overlay {
+                bottomBar
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .onAppear(perform: start)
+        .onDisappear(perform: finish)
+        .onMoveCommand(perform: move)
+        .onPlayPauseCommand {
+            if isLive { showStats.toggle() } else { pc.togglePause(); showOverlay() }
+        }
+        .onExitCommand {
+            if overlay { hideOverlay() } else { dismiss() }
+        }
+        .animation(.easeOut(duration: 0.22), value: overlay)
+        .animation(.easeOut(duration: 0.22), value: zapBanner)
+        .sheet(isPresented: $showTracks) { TracksSheet(pc: pc) }
+    }
+
+    // MARK: Bottom bar
+    private var bottomBar: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center, spacing: 24) {
+                if isLive, let ch = channel {
+                    RemoteImage(url: ch.logo, maxPixel: 200, contentMode: .fit) {
+                        Image(systemName: "tv").font(.system(size: 40)).foregroundStyle(.secondary)
+                    }
+                    .frame(width: 110, height: 80)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(ch.number)  \(ch.name)").font(.title2.bold()).lineLimit(1)
+                        if let now = epg.now(ch) {
+                            Text(now.title).font(.headline).foregroundStyle(.secondary).lineLimit(1)
+                            ProgressView(value: now.progress).tint(.orange).frame(maxWidth: 520)
+                            Text("\(Fmt.time.string(from: now.start)) – \(Fmt.time.string(from: now.end))")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if let next = epg.items(ch).dropFirst().first {
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text("التالي · \(Fmt.time.string(from: next.start))").font(.caption).foregroundStyle(.secondary)
+                            Text(next.title).font(.headline).lineLimit(1)
+                        }.frame(maxWidth: 420, alignment: .trailing)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(title).font(.title2.bold()).lineLimit(1)
+                        HStack(spacing: 16) {
+                            Text(Fmt.clock(pc.time)).monospacedDigit()
+                            ProgressView(value: pc.length > 0 ? pc.time / pc.length : 0).tint(.orange)
+                            Text(Fmt.clock(pc.length)).monospacedDigit()
+                        }
+                        .font(.headline)
+                        .environment(\.layoutDirection, .leftToRight)   // timeline runs left → right, like Apple's player
+                    }
+                }
+            }
+
+            HStack(spacing: 20) {
+                Button { showStats.toggle(); showOverlay() } label: {
+                    Label(showStats ? "إخفاء بيانات البث" : "بيانات البث", systemImage: "waveform.path.ecg")
+                }
+                .focused($focus, equals: .stats)
+                if isLive, let ch = channel {
+                    Button { store.toggleFav("live", ch.id); showOverlay() } label: {
+                        Label(store.isFav("live", ch.id) ? "إزالة من المفضلة" : "المفضلة",
+                              systemImage: store.isFav("live", ch.id) ? "star.fill" : "star")
+                    }
+                    .focused($focus, equals: .fav)
+                }
+                Button { showTracks = true } label: { Label("الصوت والترجمة", systemImage: "captions.bubble") }
+                    .focused($focus, equals: .tracks)
+                if case .episode(_, _, let list) = item, episodeIndex + 1 < list.count {
+                    Button { playEpisode(episodeIndex + 1) } label: { Label("الحلقة التالية", systemImage: "forward.end.fill") }
+                        .focused($focus, equals: .next)
+                }
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(.horizontal, 70)
+        .padding(.top, 40)
+        .padding(.bottom, 50)
+        .background(
+            LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+        )
+    }
+
+    private var title: String {
+        switch item {
+        case .live(let c, _): return c.name
+        case .movie(let m): return m.name
+        case .episode(let e, let s, _): return "\(s.name) · \(e.title)"
+        }
+    }
+
+    // MARK: Actions
+    private func start() {
+        switch item {
+        case .live(let ch, let list):
+            liveList = list.isEmpty ? [ch] : list
+            liveIndex = liveList.firstIndex(of: ch) ?? 0
+            playLive()
+        case .movie(let m):
+            pc.play(m.url, startAt: store.resumeTime("movie-" + m.id), live: false)
+            startSaving()
+        case .episode(let e, _, let list):
+            episodeIndex = list.firstIndex(of: e) ?? 0
+            pc.play(e.url, startAt: store.resumeTime("ep-" + e.id), live: false)
+            startSaving()
+        }
+        showOverlay()
+    }
+
+    private func playLive() {
+        guard let ch = channel else { return }
+        pc.play(ch.url, live: true)
+        store.addRecent(ch.id)
+        epg.request(ch)
+    }
+
+    private func playEpisode(_ i: Int) {
+        guard case .episode(_, _, let list) = item, list.indices.contains(i) else { return }
+        saveProgress()
+        episodeIndex = i
+        let e = list[i]
+        pc.play(e.url, startAt: store.resumeTime("ep-" + e.id), live: false)
+        showOverlay()
+    }
+
+    private func move(_ d: MoveCommandDirection) {
+        if overlay { showOverlay(); return }
+        if isLive {
+            switch d {
+            case .up: zap(-1)
+            case .down: zap(1)
+            default: showOverlay()
+            }
+        } else {
+            switch d {
+            case .left: pc.seek(by: -10); showOverlay(focused: false)
+            case .right: pc.seek(by: 10); showOverlay(focused: false)
+            default: showOverlay()
+            }
+        }
+    }
+
+    private func zap(_ step: Int) {
+        guard liveList.count > 1 else { return }
+        liveIndex = (liveIndex + step + liveList.count) % liveList.count
+        playLive()
+        zapBanner = true
+        let w = DispatchWorkItem { zapBanner = false }
+        hideTask?.cancel(); hideTask = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w)
+    }
+
+    private func toggleOverlay() { overlay ? hideOverlay() : showOverlay() }
+
+    private func showOverlay(focused: Bool = true) {
+        if !overlay {
+            overlay = true
+            if focused { DispatchQueue.main.async { focus = .stats } }
+        }
+        if let ch = channel { epg.request(ch) }
+        let w = DispatchWorkItem { hideOverlay() }
+        hideTask?.cancel(); hideTask = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: w)
+    }
+
+    private func hideOverlay() {
+        hideTask?.cancel()
+        overlay = false
+        DispatchQueue.main.async { focus = .surface }
+    }
+
+    // MARK: Resume points for movies / episodes
+    private func startSaving() {
+        saveTimer?.invalidate()
+        let t = Timer(timeInterval: 10, repeats: true) { _ in saveProgress() }
+        RunLoop.main.add(t, forMode: .common)
+        saveTimer = t
+    }
+
+    private func saveProgress() {
+        let key: String
+        switch item {
+        case .live: return
+        case .movie(let m): key = "movie-" + m.id
+        case .episode(_, _, let list):
+            guard list.indices.contains(episodeIndex) else { return }
+            key = "ep-" + list[episodeIndex].id
+        }
+        guard pc.length > 60 else { return }
+        if pc.time > 30, pc.time < pc.length - 90 { store.setResume(key, pc.time) }
+        else if pc.time >= pc.length - 90 { store.setResume(key, 0) }
+    }
+
+    private func finish() {
+        saveProgress()
+        saveTimer?.invalidate()
+        hideTask?.cancel()
+        pc.stop()
+    }
+}
+
+/// Button that draws nothing extra (used for the invisible tap surface).
+struct BareButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
+}
+
+struct StatsPanel: View {
+    let stats: StreamStats
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("بيانات البث", systemImage: "waveform.path.ecg").font(.headline).foregroundStyle(.orange)
+            row("الفيديو", stats.videoCodec)
+            row("الدقة", stats.resolution)
+            row("الفريمات", stats.nominalFPS == "—" ? stats.measuredFPS : "\(stats.nominalFPS) (فعلي \(stats.measuredFPS))")
+            row("معدل البيانات", stats.bitrate)
+            row("الصوت", stats.audioCodec)
+            row("قنوات الصوت", stats.audioDetail)
+            row("فريمات ضايعة", "\(stats.dropped)")
+            if stats.buffering { Text("يحمّل…").font(.caption).foregroundStyle(.yellow) }
+        }
+        .font(.system(size: 24))
+        .padding(28)
+        .frame(width: 560, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
+    }
+
+    private func row(_ k: String, _ v: String) -> some View {
+        HStack {
+            Text(k).foregroundStyle(.secondary)
+            Spacer()
+            Text(v).bold().monospacedDigit().environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}
+
+struct ZapBanner: View {
+    let channel: Channel
+    let now: EPGItem?
+
+    var body: some View {
+        HStack(spacing: 20) {
+            RemoteImage(url: channel.logo, maxPixel: 160, contentMode: .fit) { Image(systemName: "tv") }
+                .frame(width: 80, height: 56)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(channel.number)  \(channel.name)").font(.title3.bold())
+                if let n = now { Text(n.title).foregroundStyle(.secondary).lineLimit(1) }
+            }
+        }
+        .padding(.horizontal, 30).padding(.vertical, 18)
+        .background(.ultraThinMaterial, in: Capsule())
+    }
+}
+
+struct TracksSheet: View {
+    @ObservedObject var pc: PlayerController
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 60) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("الصوت").font(.title3.bold())
+                ForEach(pc.audioTracks) { t in
+                    Button { pc.setAudio(t.id); dismiss() } label: {
+                        Label(t.name, systemImage: pc.currentAudio == t.id ? "checkmark.circle.fill" : "circle")
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 16) {
+                Text("الترجمة").font(.title3.bold())
+                ForEach(pc.subtitleTracks) { t in
+                    Button { pc.setSubtitle(t.id); dismiss() } label: {
+                        Label(t.name, systemImage: pc.currentSubtitle == t.id ? "checkmark.circle.fill" : "circle")
+                    }
+                }
+            }
+        }
+        .padding(60)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+}

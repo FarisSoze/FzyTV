@@ -1,0 +1,120 @@
+import Foundation
+
+/// Channels, movies and series of the active account.
+/// Opens instantly from the on-device cache, then refreshes in the background.
+final class Library: ObservableObject {
+    static let shared = Library()
+
+    @Published private(set) var catalog = Catalog()
+    @Published private(set) var loading = false
+    @Published var error: String?
+
+    // Grouped once, so switching category is instant even with 50k items.
+    private(set) var liveByCat: [String: [Channel]] = [:]
+    private(set) var moviesByCat: [String: [Movie]] = [:]
+    private(set) var seriesByCat: [String: [Series]] = [:]
+    private(set) var channelById: [String: Channel] = [:]
+    private(set) var movieById: [String: Movie] = [:]
+    private(set) var seriesById: [String: Series] = [:]
+
+    private var loadedAccount: String?
+    private var task: Task<Void, Never>?
+
+    private var cacheDir: URL {
+        let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("catalogs", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+    private func cacheFile(_ account: Account) -> URL { cacheDir.appendingPathComponent(account.id + ".json") }
+
+    /// Show the cached lists right away; refresh from the server if old or forced.
+    func load(_ account: Account?, force: Bool = false) {
+        guard let account = account else { apply(Catalog()); loadedAccount = nil; return }
+        let switching = loadedAccount != account.id
+        loadedAccount = account.id
+        task?.cancel()
+        let file = cacheFile(account)
+        let settings = AppStore.shared.settings
+        task = Task.detached(priority: .userInitiated) { [weak self] in
+            guard let self = self else { return }
+            var cached: Catalog?
+            if switching || force == false, let data = try? Data(contentsOf: file) {
+                cached = try? JSONDecoder().decode(Catalog.self, from: data)
+                if let c = cached {
+                    await self.publish(c)
+                    EPGService.shared.prepare(catalog: c, account: account)
+                }
+            }
+            let stale = cached.map { Date().timeIntervalSince($0.updated) > 6 * 3600 } ?? true
+            guard force || stale || cached?.isEmpty != false else { return }
+            await MainActor.run { self.loading = true; self.error = nil }
+            do {
+                let fresh: Catalog
+                switch account.kind {
+                case .xtream: fresh = try await XtreamClient(account: account, liveFormat: settings.liveFormat).loadCatalog()
+                case .m3u: fresh = try await M3UParser.load(account)
+                }
+                if Task.isCancelled { return }
+                if let data = try? JSONEncoder().encode(fresh) { try? data.write(to: file, options: .atomic) }
+                await self.publish(fresh)
+                await MainActor.run { self.loading = false }
+                EPGService.shared.prepare(catalog: fresh, account: account)
+            } catch {
+                if Task.isCancelled { return }
+                let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                await MainActor.run { self.loading = false; self.error = msg }
+            }
+        }
+    }
+
+    func clearCache() {
+        try? FileManager.default.removeItem(at: cacheDir)
+    }
+
+    private func publish(_ c: Catalog) async {
+        // Group off the main thread, then swap in one go.
+        let live = Dictionary(grouping: c.live, by: { $0.categoryId })
+        let movies = Dictionary(grouping: c.movies, by: { $0.categoryId })
+        let series = Dictionary(grouping: c.series, by: { $0.categoryId })
+        let ch = Dictionary(c.live.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let mv = Dictionary(c.movies.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let se = Dictionary(c.series.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        await MainActor.run {
+            self.liveByCat = live; self.moviesByCat = movies; self.seriesByCat = series
+            self.channelById = ch; self.movieById = mv; self.seriesById = se
+            self.catalog = c
+        }
+    }
+
+    private func apply(_ c: Catalog) {
+        liveByCat = [:]; moviesByCat = [:]; seriesByCat = [:]
+        channelById = [:]; movieById = [:]; seriesById = [:]
+        catalog = c
+    }
+
+    // MARK: Lookups
+    func channels(_ catId: String?) -> [Channel] {
+        guard let id = catId else { return catalog.live }
+        return liveByCat[id] ?? []
+    }
+    func movies(_ catId: String?) -> [Movie] {
+        guard let id = catId else { return catalog.movies }
+        return moviesByCat[id] ?? []
+    }
+    func series(_ catId: String?) -> [Series] {
+        guard let id = catId else { return catalog.series }
+        return seriesByCat[id] ?? []
+    }
+
+    /// Searches names across everything (runs off the main thread).
+    func search(_ q: String) async -> (live: [Channel], movies: [Movie], series: [Series]) {
+        let c = catalog
+        let needle = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        return await Task.detached(priority: .userInitiated) {
+            func hit(_ s: String) -> Bool { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).contains(needle) }
+            return (Array(c.live.lazy.filter { hit($0.name) }.prefix(60)),
+                    Array(c.movies.lazy.filter { hit($0.name) }.prefix(60)),
+                    Array(c.series.lazy.filter { hit($0.name) }.prefix(60)))
+        }.value
+    }
+}

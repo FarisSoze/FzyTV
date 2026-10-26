@@ -1,0 +1,44 @@
+# XcodeGen spec: the CI runner turns this into IPTVPlayer.xcodeproj (then CocoaPods adds VLC)
+name: IPTVPlayer
+options:
+  bundleIdPrefix: com.faris
+  deploymentTarget:
+    tvOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  IPTVPlayer:
+    type: application
+    platform: tvOS
+    sources:
+      - path: IPTVPlayer
+        excludes: ["Info.plist"]
+    info:
+      path: IPTVPlayer/Info.plist
+      properties:
+        CFBundleDisplayName: IPTV Player
+        CFBundleName: IPTVPlayer
+        CFBundleDevelopmentRegion: ar
+        UIUserInterfaceStyle: Dark
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIRequiredDeviceCapabilities: [arm64]
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: يستخدم التطبيق الشبكة المحلية عشان تدخل بيانات الاشتراك من جوالك.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.faris.iptvplayer
+        TARGETED_DEVICE_FAMILY: "3"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        ENABLE_BITCODE: NO
+schemes:
+  IPTVPlayer:
+    build:
+      targets:
+        IPTVPlayer: all

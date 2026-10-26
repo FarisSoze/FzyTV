@@ -1,0 +1,18 @@
+# Generated on CI
+*.xcodeproj
+*.xcworkspace
+Pods/
+Podfile.lock
+IPTVPlayer/Info.plist
+build/
+Payload/
+*.ipa
+
+# Generated on CI from tools/make_icons.py
+IPTVPlayer/Assets.xcassets/
+
+# Never commit signing files
+*.p12
+*.mobileprovision
+*.cer
+.DS_Store

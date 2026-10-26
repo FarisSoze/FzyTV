@@ -1,0 +1,220 @@
+import SwiftUI
+
+// MARK: Favorites
+
+struct FavoritesView: View {
+    @ObservedObject private var lib = Library.shared
+    @ObservedObject private var store = AppStore.shared
+    @ObservedObject private var epg = EPGService.shared
+    @State private var play: PlayItem?
+
+    private func ids(_ kind: String) -> [String] {
+        let p = "\(store.active?.id ?? "")|\(kind)|"
+        return store.favorites.filter { $0.hasPrefix(p) }.map { String($0.dropFirst(p.count)) }
+    }
+
+    var body: some View {
+        let channels = ids("live").compactMap { lib.channelById[$0] }
+        let movies = ids("movie").compactMap { lib.movieById[$0] }
+        let series = ids("series").compactMap { lib.seriesById[$0] }
+        NavigationStack {
+            if channels.isEmpty && movies.isEmpty && series.isEmpty {
+                EmptyState(icon: "star", text: "ما أضفت شي للمفضلة للحين.\nاضغط ضغطة طويلة على أي قناة، أو استخدم زر المفضلة في صفحة الفيلم.")
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 50) {
+                        if !channels.isEmpty {
+                            Text("القنوات").font(.title3.bold())
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                LazyHStack(spacing: 40) {
+                                    ForEach(channels) { ch in
+                                        Button { play = .live(ch, list: channels) } label: {
+                                            VStack(spacing: 12) {
+                                                RemoteImage(url: ch.logo, maxPixel: 240, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
+                                                    .frame(width: 200, height: 120)
+                                                Text(ch.name).font(.caption.bold()).lineLimit(1)
+                                                Text(epg.now(ch)?.title ?? " ").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                            }
+                                            .frame(width: 260, height: 220)
+                                        }
+                                        .buttonStyle(.card)
+                                    }
+                                }
+                                .padding(.vertical, 30)
+                            }
+                        }
+                        if !movies.isEmpty {
+                            Text("الأفلام").font(.title3.bold())
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                LazyHStack(spacing: 40) {
+                                    ForEach(movies) { m in
+                                        NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.buttonStyle(.card)
+                                    }
+                                }
+                                .padding(.vertical, 30)
+                            }
+                        }
+                        if !series.isEmpty {
+                            Text("المسلسلات").font(.title3.bold())
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                LazyHStack(spacing: 40) {
+                                    ForEach(series) { s in
+                                        NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.buttonStyle(.card)
+                                    }
+                                }
+                                .padding(.vertical, 30)
+                            }
+                        }
+                    }
+                    .padding(60)
+                }
+                .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
+                .navigationDestination(for: Series.self) { SeriesDetailView(series: $0) }
+            }
+        }
+        .onAppear { channels.forEach { epg.request($0) } }
+        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
+    }
+}
+
+// MARK: Search
+
+struct SearchView: View {
+    @ObservedObject private var lib = Library.shared
+    @State private var query = ""
+    @State private var results: (live: [Channel], movies: [Movie], series: [Series]) = ([], [], [])
+    @State private var play: PlayItem?
+    @State private var searchTask: Task<Void, Never>?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 40) {
+                    if query.count < 2 {
+                        EmptyState(icon: "magnifyingglass", text: "اكتب اسم قناة أو فيلم أو مسلسل").frame(height: 500)
+                    } else if results.live.isEmpty && results.movies.isEmpty && results.series.isEmpty {
+                        EmptyState(icon: "magnifyingglass", text: "ما لقيت نتائج").frame(height: 500)
+                    }
+                    if !results.live.isEmpty {
+                        Text("القنوات").font(.title3.bold())
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHStack(spacing: 30) {
+                                ForEach(results.live) { ch in
+                                    Button { play = .live(ch, list: results.live) } label: {
+                                        VStack(spacing: 10) {
+                                            RemoteImage(url: ch.logo, maxPixel: 220, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
+                                                .frame(width: 180, height: 110)
+                                            Text(ch.name).font(.caption.bold()).lineLimit(1)
+                                        }
+                                        .frame(width: 240, height: 190)
+                                    }
+                                    .buttonStyle(.card)
+                                }
+                            }
+                            .padding(.vertical, 30)
+                        }
+                    }
+                    if !results.movies.isEmpty {
+                        Text("الأفلام").font(.title3.bold())
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHStack(spacing: 40) {
+                                ForEach(results.movies) { m in
+                                    NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.buttonStyle(.card)
+                                }
+                            }
+                            .padding(.vertical, 30)
+                        }
+                    }
+                    if !results.series.isEmpty {
+                        Text("المسلسلات").font(.title3.bold())
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHStack(spacing: 40) {
+                                ForEach(results.series) { s in
+                                    NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.buttonStyle(.card)
+                                }
+                            }
+                            .padding(.vertical, 30)
+                        }
+                    }
+                }
+                .padding(.horizontal, 60)
+            }
+            .searchable(text: $query, prompt: "ابحث في القنوات والأفلام والمسلسلات")
+            .onChange(of: query) { q in
+                searchTask?.cancel()
+                guard q.count >= 2 else { results = ([], [], []); return }
+                searchTask = Task {
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    if Task.isCancelled { return }
+                    let r = await lib.search(q)
+                    if !Task.isCancelled { results = r }
+                }
+            }
+            .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
+            .navigationDestination(for: Series.self) { SeriesDetailView(series: $0) }
+        }
+        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
+    }
+}
+
+// MARK: Settings
+
+struct SettingsView: View {
+    @ObservedObject private var store = AppStore.shared
+    @ObservedObject private var lib = Library.shared
+    @State private var confirmDelete: Account?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("الحسابات") {
+                    ForEach(store.accounts) { a in
+                        Button { store.activeId = a.id } label: {
+                            HStack {
+                                Image(systemName: store.active?.id == a.id ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(store.active?.id == a.id ? Theme.accent : .secondary)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(a.name)
+                                    Text(a.kind == .xtream ? "Xtream · \(a.username)" : "M3U").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .contextMenu { Button("حذف الحساب", role: .destructive) { confirmDelete = a } }
+                    }
+                    NavigationLink { AddAccountView() } label: { Label("إضافة حساب", systemImage: "plus") }
+                }
+
+                Section("التشغيل") {
+                    Toggle("إظهار بيانات البث دائماً", isOn: $store.settings.showStats)
+                    Picker("صيغة البث المباشر", selection: $store.settings.liveFormat) {
+                        Text("TS (أسرع)").tag("ts")
+                        Text("HLS (m3u8)").tag("m3u8")
+                    }
+                    Picker("التخزين المؤقت", selection: $store.settings.bufferMs) {
+                        Text("منخفض · تبديل أسرع").tag(500)
+                        Text("عادي").tag(1000)
+                        Text("عالي · للإنترنت الضعيف").tag(3000)
+                    }
+                }
+
+                Section("القوائم") {
+                    Button { lib.load(store.active, force: true) } label: { Label("تحديث القوائم الحين", systemImage: "arrow.clockwise") }
+                    NavigationLink { PhoneLinkView(mode: .backup) } label: { Label("نسخة احتياطية عبر الجوال", systemImage: "iphone.and.arrow.forward") }
+                }
+
+                Section {
+                    Text("IPTV Player \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: 1100)
+            .onChange(of: store.settings.liveFormat) { _ in lib.load(store.active, force: true) }
+            .alert("حذف الحساب؟", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
+                Button("حذف", role: .destructive) { if let a = confirmDelete { store.remove(a.id) }; confirmDelete = nil }
+                Button("إلغاء", role: .cancel) { confirmDelete = nil }
+            } message: {
+                Text(confirmDelete?.name ?? "")
+            }
+        }
+    }
+}

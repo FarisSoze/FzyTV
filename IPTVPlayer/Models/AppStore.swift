@@ -1,0 +1,121 @@
+import Foundation
+
+/// Small user state saved on the Apple TV: accounts, favorites, resume points, settings.
+/// (tvOS gives apps only ~500 KB of guaranteed storage, so big lists live in the cache instead.)
+final class AppStore: ObservableObject {
+    static let shared = AppStore()
+
+    struct Settings: Codable, Equatable {
+        var showStats = false            // stream info panel always on
+        var liveFormat = "ts"            // "ts" (fastest) or "m3u8"
+        var bufferMs = 1000              // network caching
+        var autoplayNext = true
+    }
+
+    @Published var accounts: [Account] = [] { didSet { save() } }
+    @Published var activeId: String? { didSet { save() } }
+    @Published var favorites: [String] = [] { didSet { save() } }     // keys: "<account>|<kind>|<id>"
+    @Published var resume: [String: Double] = [:] { didSet { save() } }
+    @Published var recents: [String] = [] { didSet { save() } }       // live channel ids, newest first
+    @Published var settings = Settings() { didSet { save() } }
+
+    private let key = "iptv.state.v1"
+    private var loading = false
+
+    private struct Snapshot: Codable {
+        var accounts: [Account]
+        var activeId: String?
+        var favorites: [String]
+        var resume: [String: Double]
+        var recents: [String]
+        var settings: Settings
+    }
+
+    private init() {
+        loading = true
+        if let data = UserDefaults.standard.data(forKey: key),
+           let s = try? JSONDecoder().decode(Snapshot.self, from: data) {
+            apply(s)
+        }
+        loading = false
+    }
+
+    var active: Account? {
+        accounts.first(where: { $0.id == activeId }) ?? accounts.first
+    }
+
+    // MARK: Favorites / resume
+    func favKey(_ kind: String, _ id: String) -> String { "\(active?.id ?? "")|\(kind)|\(id)" }
+    func isFav(_ kind: String, _ id: String) -> Bool { favorites.contains(favKey(kind, id)) }
+    func toggleFav(_ kind: String, _ id: String) {
+        let k = favKey(kind, id)
+        if let i = favorites.firstIndex(of: k) { favorites.remove(at: i) } else { favorites.insert(k, at: 0) }
+    }
+
+    func resumeKey(_ id: String) -> String { "\(active?.id ?? "")|\(id)" }
+    func resumeTime(_ id: String) -> Double { resume[resumeKey(id)] ?? 0 }
+    func setResume(_ id: String, _ t: Double) {
+        let k = resumeKey(id)
+        if t <= 0 { resume[k] = nil } else { resume[k] = t }
+        if resume.count > 400 { resume = Dictionary(uniqueKeysWithValues: resume.suffix(300).map { ($0.key, $0.value) }) }
+    }
+
+    func addRecent(_ channelId: String) {
+        var r = recents.filter { $0 != channelId }
+        r.insert(channelId, at: 0)
+        recents = Array(r.prefix(30))
+    }
+
+    // MARK: Accounts
+    func add(_ account: Account) {
+        if let i = accounts.firstIndex(where: { $0.server == account.server && $0.username == account.username }) {
+            accounts[i] = Account(id: accounts[i].id, name: account.name, kind: account.kind, server: account.server,
+                                  username: account.username, password: account.password, epgURL: account.epgURL)
+            activeId = accounts[i].id
+        } else {
+            accounts.append(account)
+            activeId = account.id
+        }
+    }
+
+    func remove(_ id: String) {
+        accounts.removeAll { $0.id == id }
+        favorites.removeAll { $0.hasPrefix(id + "|") }
+        if activeId == id { activeId = accounts.first?.id }
+    }
+
+    // MARK: Backup (exported to the phone, so a reinstall with a new certificate loses nothing)
+    func exportJSON() -> Data {
+        let s = Snapshot(accounts: accounts, activeId: activeId, favorites: favorites,
+                         resume: resume, recents: recents, settings: settings)
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return (try? enc.encode(s)) ?? Data("{}".utf8)
+    }
+
+    @discardableResult
+    func importJSON(_ data: Data) -> Bool {
+        guard let s = try? JSONDecoder().decode(Snapshot.self, from: data) else { return false }
+        loading = true
+        apply(s)
+        loading = false
+        save()
+        return true
+    }
+
+    private func apply(_ s: Snapshot) {
+        accounts = s.accounts
+        activeId = s.activeId
+        favorites = s.favorites
+        resume = s.resume
+        recents = s.recents
+        settings = s.settings
+    }
+
+    private func save() {
+        guard !loading else { return }
+        let s = Snapshot(accounts: accounts, activeId: activeId, favorites: favorites,
+                         resume: resume, recents: recents, settings: settings)
+        if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: key) }
+    }
+}

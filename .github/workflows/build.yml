@@ -1,0 +1,76 @@
+# Builds an UNSIGNED Apple TV .ipa on a macOS runner.
+# - Every push to main: build, keep the .ipa as a workflow artifact (14 days).
+# - Pushing a version tag (e.g. v1.0): build and publish it as a GitHub Release.
+name: Build tvOS IPA
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate app icon (layered tvOS icon + top shelf)
+        run: |
+          python3 -m pip install --quiet pillow --break-system-packages 2>/dev/null || python3 -m pip install --quiet pillow
+          python3 tools/make_icons.py
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Install VLC (CocoaPods)
+        run: pod install --repo-update
+
+      - name: Build app (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace IPTVPlayer.xcworkspace \
+            -scheme IPTVPlayer \
+            -configuration Release \
+            -sdk appletvos \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Release-appletvos/IPTVPlayer.app
+
+      - name: Show errors
+        if: failure()
+        run: grep -E "error:" -B2 -A4 build.log | head -150 || true
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-appletvos/IPTVPlayer.app Payload/
+          zip -qry IPTVPlayer.ipa Payload
+          ls -la IPTVPlayer.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPTVPlayer-ipa
+          path: IPTVPlayer.ipa
+          retention-days: 14
+
+      - name: Publish Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          cp IPTVPlayer.ipa "IPTVPlayer-${GITHUB_REF_NAME}.ipa"
+          gh release create "$GITHUB_REF_NAME" "IPTVPlayer-${GITHUB_REF_NAME}.ipa" \
+            --title "IPTV Player ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
