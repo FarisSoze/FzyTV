@@ -5,6 +5,8 @@ name: Simulator screenshots
 # Manual only (run it from the Actions tab when screenshots are wanted).
 on:
   workflow_dispatch:
+  push:
+    tags: ['previews-*']   # pushing a previews-N tag also runs it
 
 permissions:
   contents: write
@@ -101,6 +103,7 @@ jobs:
             sleep "$wait"
             xcrun simctl io "$PAD" screenshot "shots/ipad-$name.png" && echo "ok ipad $name"
           }
+          pshot 0-welcome 10 -demo -welcome
           pshot 1-home 16 -demo -tab 0
           pshot 2-live 8 -demo -tab 1
           pshot 3-player 20 -demo -tab 1 -open player -stats
