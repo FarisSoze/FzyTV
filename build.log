@@ -1,0 +1,798 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -project IPTVPlayer.xcodeproj -scheme IPTVPlayer -configuration Debug -sdk appletvsimulator -destination "generic/platform=tvOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+    SDKROOT = appletvsimulator18.5
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'IPTVPlayer' in project 'IPTVPlayer' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: c72fa865888f92bb1d16fc8ede14b99b
+Build description path: /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/XCBuildData/c72fa865888f92bb1d16fc8ede14b99b.xcbuilddata
+ClangStatCache /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache
+    cd /Users/runner/work/FzyTV/FzyTV/IPTVPlayer.xcodeproj
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -o /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/FzyTV/FzyTV/build/Build/Products
+    cd /Users/runner/work/FzyTV/FzyTV/IPTVPlayer.xcodeproj
+    builtin-create-build-directory /Users/runner/work/FzyTV/FzyTV/build/Build/Products
+
+CreateBuildDirectory /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex
+    cd /Users/runner/work/FzyTV/FzyTV/IPTVPlayer.xcodeproj
+    builtin-create-build-directory /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer-192ff17b12a10036d291309d5ae303af-VFS-appletvsimulator/all-product-headers.yaml
+    cd /Users/runner/work/FzyTV/FzyTV/IPTVPlayer.xcodeproj
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer-192ff17b12a10036d291309d5ae303af-VFS-appletvsimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator
+    cd /Users/runner/work/FzyTV/FzyTV/IPTVPlayer.xcodeproj
+    builtin-create-build-directory /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator
+
+CreateBuildDirectory /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-appletvsimulator
+    cd /Users/runner/work/FzyTV/FzyTV/IPTVPlayer.xcodeproj
+    builtin-create-build-directory /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-appletvsimulator
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_const_extract_protocols.json (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftConstValuesFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.LinkFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-OutputFileMap.json (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_const_extract_protocols.json (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftConstValuesFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.LinkFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-OutputFileMap.json (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.hmap (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.hmap
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.DependencyStaticMetadataFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.DependencyMetadataFileList (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-non-framework-target-headers.hmap (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibPath-normal-x86_64.txt (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibPath-normal-x86_64.txt
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibPath-normal-arm64.txt (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibInstallName-normal-x86_64.txt (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibInstallName-normal-x86_64.txt
+
+WriteAuxiliaryFile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibInstallName-normal-arm64.txt (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    write-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibInstallName-normal-arm64.txt
+
+MkDir /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /bin/mkdir -p /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+Ld /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/__preview.dylib normal x86_64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-tvos16.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -O0 -L/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -install_name @rpath/IPTVPlayer.debug.dylib -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_dependency_info.dat -o /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/__preview.dylib
+
+Ld /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/__preview.dylib normal arm64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-tvos16.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -O0 -L/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -install_name @rpath/IPTVPlayer.debug.dylib -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_dependency_info.dat -o /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/__preview.dylib
+
+MkDir /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/unthinned (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /bin/mkdir -p /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/thinned (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /bin/mkdir -p /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Assets.xcassets (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Assets.xcassets --compile /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_generated_info.plist --app-icon App\ Icon\ \&\ Top\ Shelf\ Image --launch-image LaunchImage --compress-pngs --enable-on-demand-resources YES --development-region en --leaderboard-identifier-prefix IPTVPlayer.game-center.leaderboard. --leaderboard-set-identifier-prefix IPTVPlayer.game-center.leaderboard-set. --target-device tv --minimum-deployment-target 16.0 --platform appletvsimulator --bundle-identifier com.faris.iptvplayer --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CreateUniversalBinary /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/__preview.dylib normal arm64\ x86_64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/__preview.dylib /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/__preview.dylib -output /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/__preview.dylib
+
+CpResource /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/thmanyahsans-Regular.otf /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Fonts/thmanyahsans-Regular.otf (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Fonts/thmanyahsans-Regular.otf /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+CpResource /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/thmanyahsans-Medium.otf /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Fonts/thmanyahsans-Medium.otf (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Fonts/thmanyahsans-Medium.otf /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+CpResource /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/thmanyahsans-Light.otf /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Fonts/thmanyahsans-Light.otf (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Fonts/thmanyahsans-Light.otf /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+CpResource /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/card-series.jpg /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/card-series.jpg (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/card-series.jpg /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+CpResource /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/card-movies.jpg /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/card-movies.jpg (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/card-movies.jpg /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+CpResource /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/card-live.jpg /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/card-live.jpg (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/card-live.jpg /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+CpResource /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/bg-home.jpg /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/bg-home.jpg (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Art/bg-home.jpg /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+CompileAssetCatalogVariant thinned /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Assets.xcassets (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Assets.xcassets --compile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_generated_info.plist_thinned --app-icon App\ Icon\ \&\ Top\ Shelf\ Image --launch-image LaunchImage --compress-pngs --enable-on-demand-resources YES --development-region en --leaderboard-identifier-prefix IPTVPlayer.game-center.leaderboard. --leaderboard-set-identifier-prefix IPTVPlayer.game-center.leaderboard-set. --target-device tv --minimum-deployment-target 16.0 --platform appletvsimulator
+/* com.apple.actool.compilation-results */
+/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver IPTVPlayer normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name IPTVPlayer -Onone -enforce-exclusivity\=checked @/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -target x86_64-apple-tvos16.0-simulator -g -module-cache-path /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/FzyTV/FzyTV/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache -output-file-map /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/include -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-Swift.h -working-directory /Users/runner/work/FzyTV/FzyTV -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver IPTVPlayer normal arm64 com.apple.xcode.tools.swift.compiler (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name IPTVPlayer -Onone -enforce-exclusivity\=checked @/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -target arm64-apple-tvos16.0-simulator -g -module-cache-path /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/FzyTV/FzyTV/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache -output-file-map /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/include -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-Swift.h -working-directory /Users/runner/work/FzyTV/FzyTV -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ IPTVPlayer (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+EmitSwiftModule normal arm64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ IPTVPlayer (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+EmitSwiftModule normal x86_64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 Compiling\ AccountViews.swift,\ AppStore.swift,\ Components.swift,\ Demo.swift,\ EPGService.swift,\ HomeView.swift,\ IPTVApp.swift,\ ImageLoader.swift,\ Library.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/AccountViews.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/AppStore.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/Components.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Demo.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/EPGService.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/IPTVApp.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/ImageLoader.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Library.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/AccountViews.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/AppStore.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/Components.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Demo.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/EPGService.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/IPTVApp.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/ImageLoader.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Library.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for IPTVPlayer (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftCompile normal arm64 Compiling\ PlayerControllerAV.swift,\ PlayerScreen.swift,\ StreamProbe.swift,\ StreamStats.swift,\ Typography.swift,\ VODViews.swift,\ XtreamClient.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerScreen.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/StreamProbe.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/StreamStats.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Typography.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/VODViews.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/XtreamClient.swift /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:113:22: warning: 'nominalFrameRate' was deprecated in tvOS 16.0: Use load(.nominalFrameRate) instead
+            if track.nominalFrameRate > 0 { s.fps = Double(track.nominalFrameRate); s.nominalFPS = String(format: "%.0f", track.nominalFrameRate) }
+                     ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:113:66: warning: 'nominalFrameRate' was deprecated in tvOS 16.0: Use load(.nominalFrameRate) instead
+            if track.nominalFrameRate > 0 { s.fps = Double(track.nominalFrameRate); s.nominalFPS = String(format: "%.0f", track.nominalFrameRate) }
+                                                                 ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:113:129: warning: 'nominalFrameRate' was deprecated in tvOS 16.0: Use load(.nominalFrameRate) instead
+            if track.nominalFrameRate > 0 { s.fps = Double(track.nominalFrameRate); s.nominalFPS = String(format: "%.0f", track.nominalFrameRate) }
+                                                                                                                                ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:114:31: warning: 'formatDescriptions' was deprecated in tvOS 16.0: Use load(.formatDescriptions) instead
+            if let fd = track.formatDescriptions.first {
+                              ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerScreen.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/StreamProbe.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/StreamStats.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Typography.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/VODViews.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/XtreamClient.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for IPTVPlayer (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftDriver\ Compilation\ Requirements IPTVPlayer normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name IPTVPlayer -Onone -enforce-exclusivity\=checked @/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -target x86_64-apple-tvos16.0-simulator -g -module-cache-path /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/FzyTV/FzyTV/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache -output-file-map /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/include -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-Swift.h -working-directory /Users/runner/work/FzyTV/FzyTV -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal x86_64 Compiling AccountViews.swift, AppStore.swift, Components.swift, Demo.swift, EPGService.swift, HomeView.swift, IPTVApp.swift, ImageLoader.swift, Library.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftDriver\ Compilation\ Requirements IPTVPlayer normal arm64 com.apple.xcode.tools.swift.compiler (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name IPTVPlayer -Onone -enforce-exclusivity\=checked @/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -target arm64-apple-tvos16.0-simulator -g -module-cache-path /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/FzyTV/FzyTV/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache -output-file-map /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/include -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-Swift.h -working-directory /Users/runner/work/FzyTV/FzyTV -experimental-emit-module-separately -disable-cmo
+
+SwiftCompile normal x86_64 Compiling\ LinkServer.swift,\ LiveView.swift,\ M3UParser.swift,\ MatchesService.swift,\ Models.swift,\ Net.swift,\ OtherViews.swift,\ Platform.swift,\ PlayerController.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/LinkServer.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/LiveView.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/M3UParser.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/MatchesService.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/Models.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Net.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/OtherViews.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Platform.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerController.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/LinkServer.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/LiveView.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/M3UParser.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/MatchesService.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/Models.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Net.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/OtherViews.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Platform.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerController.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftMergeGeneratedHeaders /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/IPTVPlayer-Swift.h /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-Swift.h /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-Swift.h (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-Swift.h -arch x86_64 /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-Swift.h -o /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/IPTVPlayer-Swift.h
+
+SwiftDriverJobDiscovery normal arm64 Compiling PlayerControllerAV.swift, PlayerScreen.swift, StreamProbe.swift, StreamStats.swift, Typography.swift, VODViews.swift, XtreamClient.swift, GeneratedAssetSymbols.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/x86_64-apple-tvos-simulator.swiftmodule /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftmodule (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftmodule /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/x86_64-apple-tvos-simulator.swiftmodule
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/x86_64-apple-tvos-simulator.swiftdoc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftdoc (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftdoc /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/x86_64-apple-tvos-simulator.swiftdoc
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/x86_64-apple-tvos-simulator.abi.json /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.abi.json (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.abi.json /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/x86_64-apple-tvos-simulator.abi.json
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/arm64-apple-tvos-simulator.swiftmodule /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftmodule (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftmodule /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/arm64-apple-tvos-simulator.swiftmodule
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/arm64-apple-tvos-simulator.swiftdoc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftdoc (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftdoc /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/arm64-apple-tvos-simulator.swiftdoc
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/arm64-apple-tvos-simulator.abi.json /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.abi.json (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.abi.json /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/arm64-apple-tvos-simulator.abi.json
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/Project/x86_64-apple-tvos-simulator.swiftsourceinfo /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftsourceinfo (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftsourceinfo /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/Project/x86_64-apple-tvos-simulator.swiftsourceinfo
+
+Copy /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/Project/arm64-apple-tvos-simulator.swiftsourceinfo /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftsourceinfo (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftsourceinfo /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.swiftmodule/Project/arm64-apple-tvos-simulator.swiftsourceinfo
+
+SwiftCompile normal arm64 Compiling\ AccountViews.swift,\ AppStore.swift,\ Components.swift,\ Demo.swift,\ EPGService.swift,\ HomeView.swift,\ IPTVApp.swift,\ ImageLoader.swift,\ Library.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/AccountViews.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/AppStore.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/Components.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Demo.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/EPGService.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/IPTVApp.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/ImageLoader.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Library.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/AccountViews.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/AppStore.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/Components.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Demo.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/EPGService.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/IPTVApp.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/ImageLoader.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Library.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:32: warning: expression is 'async' but is not marked with 'await'; this is an error in the Swift 6 language mode
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               await 
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:596:37: note: calls to static method 'score(_:home:away:kickoff:)' from outside of its actor context are implicitly asynchronous
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
+                                    ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/HomeView.swift:614:17: note: main actor isolation inferred from conformance to protocol 'View'
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
+                ^
+
+SwiftCompile normal x86_64 Compiling\ PlayerControllerAV.swift,\ PlayerScreen.swift,\ StreamProbe.swift,\ StreamStats.swift,\ Typography.swift,\ VODViews.swift,\ XtreamClient.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerScreen.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/StreamProbe.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/StreamStats.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Typography.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/VODViews.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/XtreamClient.swift /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:113:22: warning: 'nominalFrameRate' was deprecated in tvOS 16.0: Use load(.nominalFrameRate) instead
+            if track.nominalFrameRate > 0 { s.fps = Double(track.nominalFrameRate); s.nominalFPS = String(format: "%.0f", track.nominalFrameRate) }
+                     ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:113:66: warning: 'nominalFrameRate' was deprecated in tvOS 16.0: Use load(.nominalFrameRate) instead
+            if track.nominalFrameRate > 0 { s.fps = Double(track.nominalFrameRate); s.nominalFPS = String(format: "%.0f", track.nominalFrameRate) }
+                                                                 ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:113:129: warning: 'nominalFrameRate' was deprecated in tvOS 16.0: Use load(.nominalFrameRate) instead
+            if track.nominalFrameRate > 0 { s.fps = Double(track.nominalFrameRate); s.nominalFPS = String(format: "%.0f", track.nominalFrameRate) }
+                                                                                                                                ^
+/Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerControllerAV.swift:114:31: warning: 'formatDescriptions' was deprecated in tvOS 16.0: Use load(.formatDescriptions) instead
+            if let fd = track.formatDescriptions.first {
+                              ^
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerScreen.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/StreamProbe.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/StreamStats.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Typography.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/VODViews.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/XtreamClient.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling LinkServer.swift, LiveView.swift, M3UParser.swift, MatchesService.swift, Models.swift, Net.swift, OtherViews.swift, Platform.swift, PlayerController.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftCompile normal arm64 Compiling\ LinkServer.swift,\ LiveView.swift,\ M3UParser.swift,\ MatchesService.swift,\ Models.swift,\ Net.swift,\ OtherViews.swift,\ Platform.swift,\ PlayerController.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/LinkServer.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/LiveView.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/M3UParser.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/MatchesService.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/Models.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Net.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/OtherViews.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Platform.swift /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerController.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/LinkServer.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/LiveView.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/M3UParser.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/MatchesService.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Models/Models.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Services/Net.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Views/OtherViews.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/App/Platform.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftCompile normal arm64 /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Player/PlayerController.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling AccountViews.swift, AppStore.swift, Components.swift, Demo.swift, EPGService.swift, HomeView.swift, IPTVApp.swift, ImageLoader.swift, Library.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+LinkAssetCatalog /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Assets.xcassets (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-linkAssetCatalog --thinned /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app --plist-output /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/Assets.car (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+ProcessInfoPlistFile /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/Info.plist /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Info.plist (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-infoPlistUtility /Users/runner/work/FzyTV/FzyTV/IPTVPlayer/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/PkgInfo -expandbuildsettings -format binary -platform appletvsimulator -additionalcontentfile /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/assetcatalog_generated_info.plist -o /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/Info.plist
+
+SwiftDriverJobDiscovery normal arm64 Compiling LinkServer.swift, LiveView.swift, M3UParser.swift, MatchesService.swift, Models.swift, Net.swift, OtherViews.swift, Platform.swift, PlayerController.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftDriver\ Compilation IPTVPlayer normal arm64 com.apple.xcode.tools.swift.compiler (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name IPTVPlayer -Onone -enforce-exclusivity\=checked @/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -target arm64-apple-tvos16.0-simulator -g -module-cache-path /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/FzyTV/FzyTV/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache -output-file-map /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/include -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer-Swift.h -working-directory /Users/runner/work/FzyTV/FzyTV -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer.debug.dylib normal arm64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-tvos16.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -O0 -L/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-appletvsimulator -L/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -filelist /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.LinkFileList -install_name @rpath/IPTVPlayer.debug.dylib -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/appletvsimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-ExecutorLinkFileList-normal-arm64.txt (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    construct-stub-executor-link-file-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer.debug.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+Ld /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer normal arm64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-tvos16.0-simulator -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -O0 -L/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-ExecutorLinkFileList-normal-arm64.txt /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer.debug.dylib -o /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer
+
+SwiftDriverJobDiscovery normal x86_64 Compiling PlayerControllerAV.swift, PlayerScreen.swift, StreamProbe.swift, StreamStats.swift, Typography.swift, VODViews.swift, XtreamClient.swift, GeneratedAssetSymbols.swift (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+SwiftDriver\ Compilation IPTVPlayer normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name IPTVPlayer -Onone -enforce-exclusivity\=checked @/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -target x86_64-apple-tvos16.0-simulator -g -module-cache-path /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/FzyTV/FzyTV/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/FzyTV/FzyTV/build/SDKStatCaches.noindex/appletvsimulator18.5-22L572-45e3d637a49aeea14e0d712efcf6049d.sdkstatcache -output-file-map /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/FzyTV/FzyTV/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-generated-files.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-own-target-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-project-headers.hmap -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/include -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer-Swift.h -working-directory /Users/runner/work/FzyTV/FzyTV -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer.debug.dylib normal x86_64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-tvos16.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -O0 -L/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-appletvsimulator -L/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -filelist /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.LinkFileList -install_name @rpath/IPTVPlayer.debug.dylib -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/appletvsimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer.debug.dylib
+
+CreateUniversalBinary /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/IPTVPlayer.debug.dylib normal arm64\ x86_64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer.debug.dylib /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer.debug.dylib -output /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/IPTVPlayer.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-ExecutorLinkFileList-normal-x86_64.txt (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    construct-stub-executor-link-file-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer.debug.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-ExecutorLinkFileList-normal-x86_64.txt
+note: Using stub executor library with Swift entry point. (in target 'IPTVPlayer' from project 'IPTVPlayer')
+
+Ld /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer normal x86_64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-tvos16.0-simulator -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk -O0 -L/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -F/Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibPath-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-DebugDylibInstallName-normal-x86_64.txt -Xlinker -filelist -Xlinker /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer-ExecutorLinkFileList-normal-x86_64.txt /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer.debug.dylib -o /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer
+
+CreateUniversalBinary /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/IPTVPlayer normal arm64\ x86_64 (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/Binary/IPTVPlayer /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/Binary/IPTVPlayer -output /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/IPTVPlayer
+
+CopySwiftLibs /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/IPTVPlayer.debug.dylib --scan-folder /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/Frameworks --scan-folder /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/PlugIns --scan-folder /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/SystemExtensions --scan-folder /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/Extensions --platform appletvsimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name IPTVPlayer --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator18.5.sdk --xcode-version 16F6 --platform-family tvOS --deployment-target 16.0 --bundle-identifier com.faris.iptvplayer --output /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app --target-triple arm64-apple-tvos16.0-simulator --target-triple x86_64-apple-tvos16.0-simulator --binary-file /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/IPTVPlayer --dependency-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer_dependency_info.dat --dependency-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer_dependency_info.dat --stringsdata-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --stringsdata-file /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftFileList --source-file-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftFileList --metadata-file-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/IPTVPlayer.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/arm64/IPTVPlayer.SwiftConstValuesFileList --swift-const-vals-list /Users/runner/work/FzyTV/FzyTV/build/Build/Intermediates.noindex/IPTVPlayer.build/Debug-appletvsimulator/IPTVPlayer.build/Objects-normal/x86_64/IPTVPlayer.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-10-26 21:24:42.910 appintentsmetadataprocessor[1902:9369] Starting appintentsmetadataprocessor export
+2026-10-26 21:24:42.916 appintentsmetadataprocessor[1902:9369] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+RegisterExecutionPolicyException /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-RegisterExecutionPolicyException /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+Validate /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    builtin-validationUtility /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app (in target 'IPTVPlayer' from project 'IPTVPlayer')
+    cd /Users/runner/work/FzyTV/FzyTV
+    /usr/bin/touch -c /Users/runner/work/FzyTV/FzyTV/build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+** BUILD SUCCEEDED **
+

@@ -1,0 +1,124 @@
+** BUILD SUCCEEDED **
+    iPad Pro 11-inch (M4) (2EDB2671-090C-4988-822E-421879ECE84C) (Shutdown) 
+    iPad Pro 13-inch (M4) (AFBB202F-0F39-4DD8-8C47-DAB97D7D9DF2) (Shutdown) 
+    iPad mini (A17 Pro) (773C1AA1-17A9-4EC1-8BE5-D4BB00DF3AC1) (Shutdown) 
+    iPad (A16) (7222C0FB-7BCD-457A-AD32-76C948D2602F) (Shutdown) 
+    iPad Air 13-inch (M3) (9747906A-4708-4563-B8B9-1FE571CEA8C5) (Shutdown) 
+    iPad Air 11-inch (M3) (238ABD15-A231-49EB-9A8E-2A18835D05E4) (Shutdown) 
+    iPad Air 11-inch (M2) (FB985C96-A632-42FC-A064-57F80EA1A0AF) (Shutdown) 
+    iPad Air 13-inch (M2) (DEC44A2A-1119-4A2D-89C9-0A7E48485C1E) (Shutdown) 
+    iPad (10th generation) (B7718686-AA2A-4157-8E04-7FA4AE6F7BD0) (Shutdown) 
+    iPad Pro 11-inch (M4) (41C766F4-A950-4049-81B8-1B578B5804D8) (Shutdown) 
+    iPad Pro 13-inch (M4) (DD335931-190E-4075-B666-91C698C0CDEC) (Shutdown) 
+    iPad (A16) (458323E3-9E85-4764-B868-F02CE9C4ADF0) (Shutdown) 
+    iPad Air 13-inch (M3) (24D6FA4F-CB44-41E0-B6E8-91374A95E4CA) (Shutdown) 
+    iPad Air 11-inch (M3) (A1F6F219-8660-4BC0-B7E9-17BEE98456F5) (Shutdown) 
+    iPad Air 11-inch (M2) (6CE4BAD1-E547-4D95-B130-FBCDCE49282B) (Shutdown) 
+    iPad Air 13-inch (M2) (6AF871A0-5FC9-4DA0-92D3-D60A3F3986E0) (Shutdown) 
+    iPad mini (A17 Pro) (417FB14E-FFC0-4FB1-B6D6-BA85C2FFC3D5) (Shutdown) 
+    iPad (10th generation) (FF8C8404-A040-4C69-BE4F-258FA2571EA2) (Shutdown) 
+    iPad Pro 13-inch (M5) (7EBB23D5-64E2-4DDB-B24F-86C16A07ED26) (Shutdown) 
+    iPad Pro 11-inch (M5) (07E2DE8A-D138-4013-A250-9EDE31AAB9DE) (Shutdown) 
+    iPad Pro 11-inch (M4) (CE25E477-AAC4-469F-9343-301D5ABCD9BC) (Shutdown) 
+    iPad Pro 13-inch (M4) (1A4FA0DD-F5CE-49FF-A6E2-1CAC22BE4C80) (Shutdown) 
+    iPad mini (A17 Pro) (B12E6DD0-E867-4D26-BFBA-2BD9C3D55DBD) (Shutdown) 
+    iPad (A16) (3869DFDE-0197-4B91-915D-90B3D279FE15) (Shutdown) 
+    iPad Air 13-inch (M3) (1262447B-91B2-4C0C-90E8-36537D183683) (Shutdown) 
+    iPad Air 11-inch (M3) (244E1618-3993-4A44-B213-FA496A601843) (Shutdown) 
+    iPad Air 11-inch (M2) (5DCA7372-1294-4245-AADE-E9938CC9119F) (Shutdown) 
+    iPad Air 13-inch (M2) (DC7ED953-B711-4AC8-A414-A7008BA50DAD) (Shutdown) 
+    iPad (10th generation) (5A7C2682-DC41-42B4-A065-6477314C6107) (Shutdown) 
+    iPad Pro 13-inch (M5) (B673CC61-F30B-479A-9672-FA680127EE1F) (Shutdown) 
+    iPad Pro 11-inch (M5) (165A6108-1D5C-4AFB-94C8-64E25DA3E7B5) (Shutdown) 
+    iPad Pro 11-inch (M4) (38A0995A-759F-417D-ACED-70D43D6DBB82) (Shutdown) 
+    iPad Pro 13-inch (M4) (380AF256-AA90-49F1-BC8E-618736C734CB) (Shutdown) 
+    iPad (A16) (BAD1706E-E13F-444D-B19F-C7A451E7774A) (Shutdown) 
+    iPad Air 13-inch (M3) (40C16C1A-5BA0-41C6-99A5-355F9CBACD9F) (Shutdown) 
+    iPad Air 11-inch (M3) (5DE60B78-C540-4CAE-BF3B-D31601C7ABBB) (Shutdown) 
+    iPad Air 11-inch (M2) (B5D41CE2-3444-4312-8351-5A2B58E90C26) (Shutdown) 
+    iPad Air 13-inch (M2) (D3B307C6-3981-42AF-9708-E15A72BECF2D) (Shutdown) 
+    iPad mini (A17 Pro) (CFF66741-12D5-44BF-BABB-29622D014BE2) (Shutdown) 
+    iPad (10th generation) (388BAFD3-DA76-4ACF-AB96-CB8111ABF99E) (Shutdown) 
+    iPad Pro 13-inch (M5) (0DE52589-6E0B-47D4-B4A7-7E4E3D9C1049) (Shutdown) 
+    iPad Pro 11-inch (M5) (93F8D73D-86A4-455D-8E33-EFA55B5760E4) (Shutdown) 
+    iPad Pro 11-inch (M4) (FABE5896-BAF4-4220-8AFE-C1E31625D4DC) (Shutdown) 
+    iPad Pro 13-inch (M4) (5A602664-A209-462C-9B02-6E51FACDFED6) (Shutdown) 
+    iPad mini (A17 Pro) (9D9BF050-F6F5-4D32-84C0-4B7AC57F63EF) (Shutdown) 
+    iPad (A16) (E1D34F4A-69A6-4E07-8C9F-D5E775E2A416) (Shutdown) 
+    iPad Air 13-inch (M3) (8C025F3C-2545-40A5-AC87-FF534DB84D42) (Shutdown) 
+    iPad Air 11-inch (M3) (EF008AE9-B743-4A49-A8AD-A27FD9CCAE52) (Shutdown) 
+    iPad Air 11-inch (M2) (28EB6DDD-01F7-42F7-B1FF-56CC398818EB) (Shutdown) 
+    iPad Air 13-inch (M2) (6235A74F-E996-4A4A-B5B9-91A8A87F50EE) (Shutdown) 
+    iPad (10th generation) (AC7BF8FD-BAB0-4374-A4F7-52ABA082B92E) (Shutdown) 
+iPad: 5A602664-A209-462C-9B02-6E51FACDFED6
+Monitoring boot status for iPad Pro 13-inch (M4) (5A602664-A209-462C-9B02-6E51FACDFED6).
+Device already booted, nothing to do.
+
+com.faris.fzytv: 15865
+Detected file type 'PNG' from extension
+Wrote screenshot to: shots/ipad-0-welcome.png
+ok ipad 0-welcome
+com.faris.fzytv: 17122
+Detected file type 'PNG' from extension
+Wrote screenshot to: shots/ipad-1-home.png
+ok ipad 1-home
+com.faris.fzytv: 18380
+Detected file type 'PNG' from extension
+Wrote screenshot to: shots/ipad-2-live.png
+ok ipad 2-live
+com.faris.fzytv: 19169
+Detected file type 'PNG' from extension
+Wrote screenshot to: shots/ipad-3-player.png
+ok ipad 3-player
+com.faris.fzytv: 20569
+Detected file type 'PNG' from extension
+Wrote screenshot to: shots/ipad-4-movies.png
+ok ipad 4-movies
+com.faris.fzytv: 21604
+Detected file type 'PNG' from extension
+Wrote screenshot to: shots/ipad-6-series.png
+ok ipad 6-series
+com.faris.fzytv: 22340
+Detected file type 'PNG' from extension
+Wrote screenshot to: shots/ipad-8-settings.png
+ok ipad 8-settings
+2026-10-26 21:37:53.270 E  FzyTV[19169:e88e] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:53.271 E  FzyTV[19169:e88e] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:53.314 E  FzyTV[19169:e943] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:53.315 E  FzyTV[19169:e943] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:55.880 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:55.880 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:55.889 E  FzyTV[19169:e88a] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:55.891 E  FzyTV[19169:e88a] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:56.036 E  FzyTV[19169:e88a] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:56.036 E  FzyTV[19169:e88a] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:56.105 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:37:56.105 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:01.881 E  FzyTV[19169:e885] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:01.881 E  FzyTV[19169:e885] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:01.887 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:01.888 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:01.994 E  FzyTV[19169:e8b4] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-10-26 21:38:02.046 E  FzyTV[19169:e889] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:02.047 E  FzyTV[19169:e889] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:02.163 E  FzyTV[19169:e885] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:02.164 E  FzyTV[19169:e885] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:07.878 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:07.878 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:07.885 E  FzyTV[19169:e889] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:07.885 E  FzyTV[19169:e889] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:08.031 E  FzyTV[19169:e886] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:08.032 E  FzyTV[19169:e886] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:08.119 E  FzyTV[19169:e889] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:08.120 E  FzyTV[19169:e889] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:13.885 E  FzyTV[19169:e886] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:13.888 E  FzyTV[19169:e886] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:13.905 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:13.905 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:14.039 E  FzyTV[19169:e885] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:14.040 E  FzyTV[19169:e885] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:14.100 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:14.100 E  FzyTV[19169:e888] [com.apple.network:connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-10-26 21:38:42.237 E  FzyTV[21604:100bd] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-10-26 21:38:42.581 E  FzyTV[21604:100c4] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-10-26 21:38:43.273 E  FzyTV[21604:100b6] [com.apple.coreanimation:API] Failed to create 0x88 image slot (alpha=1 wide=1) (client=0x4a9015c8) [0x5 (os/kern) failure]
