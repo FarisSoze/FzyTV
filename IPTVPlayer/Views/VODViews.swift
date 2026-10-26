@@ -34,25 +34,25 @@ struct MoviesView: View {
 
     var body: some View {
         NavigationStack {
-            HStack(spacing: 0) {
+            HStack(spacing: 0.k) {
                 CategoryColumn(items: categories, selected: $selected)
                 let list = movies
                 if list.isEmpty {
                     EmptyState(icon: "film", text: lib.loading ? "جاري تحميل الأفلام…" : "ما فيه أفلام هنا")
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: posterColumns, spacing: 50) {
+                        LazyVGrid(columns: posterColumns, spacing: 50.k) {
                             ForEach(list) { m in
                                 NavigationLink(value: m) {
                                     PosterCard(title: m.name, poster: m.poster, badge: m.rating.flatMap(ratingBadge),
                                                progress: store.resumeTime("movie-" + m.id) > 0 ? 0.5 : 0)
                                 }
-                                .buttonStyle(.card)
+                                .cardButton()
                             }
                         }
-                        .padding(40)
+                        .padding(40.k)
                     }
-                    .focusSection()
+                    .tvFocusSection()
                 }
             }
             .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
@@ -84,14 +84,14 @@ struct MovieDetailView: View {
                 .blur(radius: info.backdrop == nil ? 40 : 0)
                 .overlay(LinearGradient(colors: [.black.opacity(0.95), .black.opacity(0.55)], startPoint: .trailing, endPoint: .leading).ignoresSafeArea())
 
-            HStack(alignment: .top, spacing: 70) {
+            HStack(alignment: .top, spacing: 70.k) {
                 PosterCard(title: movie.name, poster: movie.poster)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .clipShape(RoundedRectangle(cornerRadius: 16.k))
                     .scaleEffect(1.25)
-                    .padding(.top, 50)
-                VStack(alignment: .leading, spacing: 22) {
+                    .padding(.top, 50.k)
+                VStack(alignment: .leading, spacing: 22.k) {
                     Text(movie.name).font(.th(70, .medium)).lineLimit(2)
-                    HStack(spacing: 24) {
+                    HStack(spacing: 24.k) {
                         if let r = movie.rating.flatMap(ratingBadge) { Text(r) }
                         if let y = info.year { Text(y) }
                         if let d = info.duration { Text(d) }
@@ -101,7 +101,7 @@ struct MovieDetailView: View {
                     if let p = info.plot { Text(p).font(.th(29)).lineLimit(6).foregroundStyle(.secondary) }
                     if let c = info.cast { Text("بطولة: \(c)").font(.th(27)).lineLimit(2).foregroundStyle(.tertiary) }
 
-                    HStack(spacing: 24) {
+                    HStack(spacing: 24.k) {
                         Button { play = .movie(movie) } label: {
                             Label(resume > 0 ? "متابعة من \(Fmt.clock(resume))" : "تشغيل", systemImage: "play.fill")
                         }
@@ -115,11 +115,11 @@ struct MovieDetailView: View {
                                   systemImage: store.isFav("movie", movie.id) ? "star.fill" : "star")
                         }
                     }
-                    .padding(.top, 20)
+                    .padding(.top, 20.k)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(80)
+            .padding(80.k)
         }
         .task {
             if let sid = movie.streamId, let acc = store.active, acc.kind == .xtream {
@@ -158,24 +158,24 @@ struct SeriesView: View {
 
     var body: some View {
         NavigationStack {
-            HStack(spacing: 0) {
+            HStack(spacing: 0.k) {
                 CategoryColumn(items: categories, selected: $selected)
                 let items = list
                 if items.isEmpty {
                     EmptyState(icon: "rectangle.stack", text: lib.loading ? "جاري تحميل المسلسلات…" : "ما فيه مسلسلات هنا")
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: posterColumns, spacing: 50) {
+                        LazyVGrid(columns: posterColumns, spacing: 50.k) {
                             ForEach(items) { s in
                                 NavigationLink(value: s) {
                                     PosterCard(title: s.name, poster: s.poster, badge: s.rating.flatMap(ratingBadge))
                                 }
-                                .buttonStyle(.card)
+                                .cardButton()
                             }
                         }
-                        .padding(40)
+                        .padding(40.k)
                     }
-                    .focusSection()
+                    .tvFocusSection()
                 }
             }
             .navigationDestination(for: Series.self) { SeriesDetailView(series: $0) }
@@ -199,43 +199,43 @@ struct SeriesDetailView: View {
     private var seasonEpisodes: [Episode] { episodes.filter { $0.season == season } }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 60) {
-            VStack(alignment: .leading, spacing: 20) {
-                PosterCard(title: series.name, poster: series.poster).clipShape(RoundedRectangle(cornerRadius: 16))
-                Text(series.name).font(.th(46, .medium)).lineLimit(2).frame(width: 300, alignment: .leading)
-                if let p = series.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(8).frame(width: 300, alignment: .leading) }
+        HStack(alignment: .top, spacing: 60.k) {
+            VStack(alignment: .leading, spacing: 20.k) {
+                PosterCard(title: series.name, poster: series.poster).clipShape(RoundedRectangle(cornerRadius: 16.k))
+                Text(series.name).font(.th(46, .medium)).lineLimit(2).frame(width: 300.k, alignment: .leading)
+                if let p = series.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(8).frame(width: 300.k, alignment: .leading) }
                 Button { store.toggleFav("series", series.id) } label: {
                     Label(store.isFav("series", series.id) ? "في المفضلة" : "المفضلة",
                           systemImage: store.isFav("series", series.id) ? "star.fill" : "star")
                 }
             }
-            .frame(width: 320)
+            .frame(width: 320.k)
 
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 24.k) {
                 if loading {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if episodes.isEmpty {
                     EmptyState(icon: "rectangle.stack", text: "ما فيه حلقات")
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 16) {
+                        HStack(spacing: 16.k) {
                             ForEach(seasons, id: \.self) { s in
                                 Button { season = s } label: { Text("الموسم \(s)").font(.th(29, season == s ? .medium : .regular)) }
                                     .buttonStyle(.bordered)
                                     .tint(season == s ? Theme.accent : nil)
                             }
                         }
-                        .padding(.vertical, 20)
+                        .padding(.vertical, 20.k)
                     }
-                    .focusSection()
+                    .tvFocusSection()
                     List(seasonEpisodes) { e in
                         Button { play = .episode(e, series: series, list: seasonEpisodes) } label: {
-                            HStack(spacing: 24) {
+                            HStack(spacing: 24.k) {
                                 RemoteImage(url: e.image, maxPixel: 320) {
                                     ZStack { Color(white: 0.15); Text("\(e.number)").font(.th(46, .medium)) }
                                 }
-                                .frame(width: 200, height: 112).clipShape(RoundedRectangle(cornerRadius: 10))
-                                VStack(alignment: .leading, spacing: 6) {
+                                .frame(width: 200.k, height: 112.k).clipShape(RoundedRectangle(cornerRadius: 10.k))
+                                VStack(alignment: .leading, spacing: 6.k) {
                                     Text("\(e.number). \(e.title)").font(.th(30, .medium)).lineLimit(1)
                                     if let p = e.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(2) }
                                     let r = store.resumeTime("ep-" + e.id)
@@ -244,11 +244,11 @@ struct SeriesDetailView: View {
                             }
                         }
                     }
-                    .focusSection()
+                    .tvFocusSection()
                 }
             }
         }
-        .padding(60)
+        .padding(60.k)
         .task { await load() }
         .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
     }

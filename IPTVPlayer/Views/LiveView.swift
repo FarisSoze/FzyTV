@@ -36,7 +36,7 @@ struct LiveView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 0.k) {
             CategoryColumn(items: categories, selected: $selected)
 
             let list = channels
@@ -52,7 +52,7 @@ struct LiveView: View {
                         Button(store.isFav("live", ch.id) ? "إزالة من المفضلة" : "إضافة للمفضلة") { store.toggleFav("live", ch.id) }
                     }
                 }
-                .focusSection()
+                .tvFocusSection()
             }
         }
         .onChange(of: focusedChannel) { id in

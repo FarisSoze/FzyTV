@@ -1,4 +1,7 @@
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 /// Demo mode for simulator screenshots (launch arguments, never used in normal runs):
 ///   -demo            use sample content instead of a subscription
@@ -18,6 +21,17 @@ enum Demo {
     private static func value(_ key: String) -> String? {
         guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
         return args[i + 1]
+    }
+
+    /// iPad screenshots: turn the simulator to landscape.
+    static func forceLandscape() {
+        #if os(iOS)
+        guard on, args.contains("-landscape") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+        }
+        #endif
     }
 
     /// Sets up the sample account (call once at launch).

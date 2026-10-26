@@ -22,51 +22,51 @@ struct FavoritesView: View {
                 EmptyState(icon: "star", text: "ما أضفت شي للمفضلة للحين.\nاضغط ضغطة طويلة على أي قناة، أو استخدم زر المفضلة في صفحة الفيلم.")
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 50) {
+                    VStack(alignment: .leading, spacing: 50.k) {
                         if !channels.isEmpty {
                             Text("القنوات".tw).font(.th(38, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 40) {
+                                LazyHStack(spacing: 40.k) {
                                     ForEach(channels) { ch in
                                         Button { play = .live(ch, list: channels) } label: {
-                                            VStack(spacing: 12) {
+                                            VStack(spacing: 12.k) {
                                                 RemoteImage(url: ch.logo, maxPixel: 240, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
-                                                    .frame(width: 200, height: 120)
+                                                    .frame(width: 200.k, height: 120.k)
                                                 Text(ch.name).font(.th(25, .medium)).lineLimit(1)
                                                 Text(epg.now(ch)?.title ?? " ").font(.th(22)).foregroundStyle(.secondary).lineLimit(1)
                                             }
-                                            .frame(width: 260, height: 220)
+                                            .frame(width: 260.k, height: 220.k)
                                         }
-                                        .buttonStyle(.card)
+                                        .cardButton()
                                     }
                                 }
-                                .padding(.vertical, 30)
+                                .padding(.vertical, 30.k)
                             }
                         }
                         if !movies.isEmpty {
                             Text("الأفلام".tw).font(.th(38, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 40) {
+                                LazyHStack(spacing: 40.k) {
                                     ForEach(movies) { m in
-                                        NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.buttonStyle(.card)
+                                        NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.cardButton()
                                     }
                                 }
-                                .padding(.vertical, 30)
+                                .padding(.vertical, 30.k)
                             }
                         }
                         if !series.isEmpty {
                             Text("المسلسلات".tw).font(.th(38, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 40) {
+                                LazyHStack(spacing: 40.k) {
                                     ForEach(series) { s in
-                                        NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.buttonStyle(.card)
+                                        NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.cardButton()
                                     }
                                 }
-                                .padding(.vertical, 30)
+                                .padding(.vertical, 30.k)
                             }
                         }
                     }
-                    .padding(60)
+                    .padding(60.k)
                 }
                 .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
                 .navigationDestination(for: Series.self) { SeriesDetailView(series: $0) }
@@ -89,55 +89,55 @@ struct SearchView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: 40.k) {
                     if query.count < 2 {
-                        EmptyState(icon: "magnifyingglass", text: "اكتب اسم قناة أو فيلم أو مسلسل").frame(height: 500)
+                        EmptyState(icon: "magnifyingglass", text: "اكتب اسم قناة أو فيلم أو مسلسل").frame(height: 500.k)
                     } else if results.live.isEmpty && results.movies.isEmpty && results.series.isEmpty {
-                        EmptyState(icon: "magnifyingglass", text: "ما لقيت نتائج").frame(height: 500)
+                        EmptyState(icon: "magnifyingglass", text: "ما لقيت نتائج").frame(height: 500.k)
                     }
                     if !results.live.isEmpty {
                         Text("القنوات".tw).font(.th(38, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 30) {
+                            LazyHStack(spacing: 30.k) {
                                 ForEach(results.live) { ch in
                                     Button { play = .live(ch, list: results.live) } label: {
-                                        VStack(spacing: 10) {
+                                        VStack(spacing: 10.k) {
                                             RemoteImage(url: ch.logo, maxPixel: 220, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
-                                                .frame(width: 180, height: 110)
+                                                .frame(width: 180.k, height: 110.k)
                                             Text(ch.name).font(.th(25, .medium)).lineLimit(1)
                                         }
-                                        .frame(width: 240, height: 190)
+                                        .frame(width: 240.k, height: 190.k)
                                     }
-                                    .buttonStyle(.card)
+                                    .cardButton()
                                 }
                             }
-                            .padding(.vertical, 30)
+                            .padding(.vertical, 30.k)
                         }
                     }
                     if !results.movies.isEmpty {
                         Text("الأفلام".tw).font(.th(38, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 40) {
+                            LazyHStack(spacing: 40.k) {
                                 ForEach(results.movies) { m in
-                                    NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.buttonStyle(.card)
+                                    NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.cardButton()
                                 }
                             }
-                            .padding(.vertical, 30)
+                            .padding(.vertical, 30.k)
                         }
                     }
                     if !results.series.isEmpty {
                         Text("المسلسلات".tw).font(.th(38, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 40) {
+                            LazyHStack(spacing: 40.k) {
                                 ForEach(results.series) { s in
-                                    NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.buttonStyle(.card)
+                                    NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.cardButton()
                                 }
                             }
-                            .padding(.vertical, 30)
+                            .padding(.vertical, 30.k)
                         }
                     }
                 }
-                .padding(.horizontal, 60)
+                .padding(.horizontal, 60.k)
             }
             .searchable(text: $query, prompt: "ابحث في القنوات والأفلام والمسلسلات")
             .onChange(of: query) { q in
@@ -174,7 +174,7 @@ struct SettingsView: View {
                             HStack {
                                 Image(systemName: store.active?.id == a.id ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(store.active?.id == a.id ? Theme.accent : .secondary)
-                                VStack(alignment: .leading, spacing: 4) {
+                                VStack(alignment: .leading, spacing: 4.k) {
                                     Text(a.name)
                                     Text(a.kind == .xtream ? "Xtream · \(a.username)" : "M3U").font(.th(25)).foregroundStyle(.secondary)
                                 }
@@ -188,7 +188,7 @@ struct SettingsView: View {
                 Section("التشغيل".tw) {
                     Toggle("إظهار بيانات البث دائماً", isOn: $store.settings.showStats)
                     Toggle("فحص جودة القناة في القائمة (مثل 4K · 50)", isOn: $store.settings.probeQuality)
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 12.k) {
                         Text("صيغة البث المباشر").foregroundStyle(.secondary)
                         Picker("صيغة البث المباشر", selection: $store.settings.liveFormat) {
                             Text("TS (أسرع)").tag("ts")
@@ -196,7 +196,7 @@ struct SettingsView: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 12.k) {
                         Text("التخزين المؤقت").foregroundStyle(.secondary)
                         Picker("التخزين المؤقت", selection: $store.settings.bufferMs) {
                             Text("منخفض · تبديل أسرع").tag(500)
@@ -217,7 +217,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: 1100)
+            .frame(maxWidth: 1100.k)
             .onChange(of: store.settings.liveFormat) { _ in lib.load(store.active, force: true) }
             .navigationDestination(isPresented: $demoAdd) { AddAccountView() }
             .onAppear { if Demo.on, Demo.open == "add" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { demoAdd = true } } }

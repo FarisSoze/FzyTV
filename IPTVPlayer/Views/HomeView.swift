@@ -23,46 +23,46 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 44) {
+                VStack(alignment: .leading, spacing: 44.k) {
                     // Matches
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 8.k) {
                         Text("أبرز المباريات".tw).font(.th(44, .medium))
                         Text("مباشر الحين أو خلال اليومين الجاية").font(.th(24)).foregroundStyle(.secondary)
                     }
                     if matches.top.isEmpty {
-                        HStack(spacing: 16) {
+                        HStack(spacing: 16.k) {
                             if matches.loading { ProgressView() }
                             Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات بارزة خلال اليومين الجاية")
                                 .font(.th(28)).foregroundStyle(.secondary)
                         }
-                        .frame(height: 300)
+                        .frame(height: 300.k)
                     } else {
-                        HStack(spacing: 40) {
+                        HStack(spacing: 40.k) {
                             ForEach(matches.top) { m in
                                 Button { pickFor = m } label: { MatchCard(match: m) }
-                                    .buttonStyle(.card)
+                                    .cardButton()
                             }
                         }
-                        .focusSection()
+                        .tvFocusSection()
                     }
 
                     channelRow("آخر القنوات".tw, recents)
                     if !continueMovies.isEmpty {
                         Text("متابعة المشاهدة".tw).font(.th(38, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 40) {
+                            LazyHStack(spacing: 40.k) {
                                 ForEach(continueMovies) { m in
                                     NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster, progress: 0.5) }
-                                        .buttonStyle(.card)
+                                        .cardButton()
                                 }
                             }
-                            .padding(.vertical, 30)
+                            .padding(.vertical, 30.k)
                         }
                     }
                     channelRow("قنواتك المفضلة".tw, favChannels)
                 }
-                .padding(.horizontal, 60)
-                .padding(.vertical, 40)
+                .padding(.horizontal, 60.k)
+                .padding(.vertical, 40.k)
             }
             .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
         }
@@ -88,21 +88,21 @@ struct HomeView: View {
         if !list.isEmpty {
             Text(title).font(.th(38, .medium))
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 36) {
+                LazyHStack(spacing: 36.k) {
                     ForEach(list) { ch in
                         Button { play = .live(ch, list: list) } label: {
-                            VStack(spacing: 10) {
+                            VStack(spacing: 10.k) {
                                 RemoteImage(url: ch.logo, maxPixel: 240, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
-                                    .frame(width: 190, height: 110)
+                                    .frame(width: 190.k, height: 110.k)
                                 Text(ch.name).font(.th(24, .medium)).lineLimit(1)
                                 QualityBadge(quality: quality.quality(ch))
                             }
-                            .frame(width: 250, height: 220)
+                            .frame(width: 250.k, height: 220.k)
                         }
-                        .buttonStyle(.card)
+                        .cardButton()
                     }
                 }
-                .padding(.vertical, 30)
+                .padding(.vertical, 30.k)
             }
         }
     }
@@ -122,25 +122,25 @@ struct MatchCard: View {
     }
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 18.k) {
             HStack {
                 Text(match.league).font(.th(22, .medium)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 if match.state == .live {
-                    HStack(spacing: 8) {
-                        Circle().fill(.red).frame(width: 12, height: 12)
+                    HStack(spacing: 8.k) {
+                        Circle().fill(.red).frame(width: 12.k, height: 12.k)
                         Text("مباشر").font(.th(22, .medium))
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .padding(.horizontal, 12.k).padding(.vertical, 4.k)
                     .background(Color.red.opacity(0.22), in: Capsule())
                 }
             }
 
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 10.k) {
                 TeamView(team: match.home)
-                VStack(spacing: 6) {
+                VStack(spacing: 6.k) {
                     if match.state == .live {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 12.k) {
                             Text(match.home.score ?? "0")
                             Text("-").foregroundStyle(.secondary)
                             Text(match.away.score ?? "0")
@@ -152,12 +152,12 @@ struct MatchCard: View {
                         Text(dayLabel).font(.th(22)).foregroundStyle(.secondary)
                     }
                 }
-                .frame(width: 150)
+                .frame(width: 150.k)
                 TeamView(team: match.away)
             }
         }
-        .padding(28)
-        .frame(width: 560, height: 310)
+        .padding(28.k)
+        .frame(width: 560.k, height: 310.k)
         .background(
             LinearGradient(colors: [Color.white.opacity(0.10), Color.white.opacity(0.03)], startPoint: .top, endPoint: .bottom)
         )
@@ -167,11 +167,11 @@ struct MatchCard: View {
 private struct TeamView: View {
     let team: Team
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 12.k) {
             RemoteImage(url: team.logo, maxPixel: 240, contentMode: .fit) {
-                Image(systemName: "shield.fill").font(.system(size: 60)).foregroundStyle(.secondary)
+                Image(systemName: "shield.fill").font(.system(size: 60.k)).foregroundStyle(.secondary)
             }
-            .frame(width: 110, height: 110)
+            .frame(width: 110.k, height: 110.k)
             Text(MatchesService.arabic(team.name)).font(.th(25, .medium)).lineLimit(2).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -208,7 +208,7 @@ struct MatchChannelPicker: View {
 
     var body: some View {
         let list = channels
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 24.k) {
             Text("\(MatchesService.arabic(match.home.name)) × \(MatchesService.arabic(match.away.name))").font(.th(44, .medium))
             Text(match.broadcasts.isEmpty ? "اختر قناة رياضية" : "الناقل: " + match.broadcasts.joined(separator: "، "))
                 .font(.th(26)).foregroundStyle(.secondary)
@@ -222,7 +222,7 @@ struct MatchChannelPicker: View {
                 }
             }
         }
-        .padding(60)
+        .padding(60.k)
         .environment(\.layoutDirection, .rightToLeft)
         .font(.th(29))
     }

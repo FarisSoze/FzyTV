@@ -4,6 +4,7 @@
 Pods/
 Podfile.lock
 IPTVPlayer/Info.plist
+iPad/
 build/
 Payload/
 *.ipa

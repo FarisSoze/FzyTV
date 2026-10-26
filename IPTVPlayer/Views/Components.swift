@@ -13,7 +13,7 @@ struct CategoryColumn: View {
                     HStack {
                         Text(c.name).lineLimit(1)
                         Spacer(minLength: 8)
-                        if selected == c.id { Circle().fill(Theme.accent).frame(width: 12, height: 12) }
+                        if selected == c.id { Circle().fill(Theme.accent).frame(width: 12.k, height: 12.k) }
                     }
                 }
                 .focused($focused, equals: c.id)
@@ -24,8 +24,8 @@ struct CategoryColumn: View {
             }
             .onAppear { proxy.scrollTo(selected, anchor: .center) }
         }
-        .frame(width: 440)
-        .focusSection()
+        .frame(width: 440.k)
+        .tvFocusSection()
     }
 }
 
@@ -36,25 +36,25 @@ struct ChannelRow: View {
     var quality: Quality? = nil
 
     var body: some View {
-        HStack(spacing: 22) {
-            Text("\(channel.number)").font(.th(26).monospacedDigit()).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
-            VStack(spacing: 6) {
+        HStack(spacing: 22.k) {
+            Text("\(channel.number)").font(.th(26).monospacedDigit()).foregroundStyle(.secondary).frame(width: 70.k, alignment: .leading)
+            VStack(spacing: 6.k) {
                 RemoteImage(url: channel.logo, maxPixel: 180, contentMode: .fit) {
                     Image(systemName: "tv").foregroundStyle(.secondary)
                 }
-                .frame(width: 96, height: 60)
+                .frame(width: 96.k, height: 60.k)
                 QualityBadge(quality: quality)
             }
-            .frame(width: 120)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
+            .frame(width: 120.k)
+            VStack(alignment: .leading, spacing: 4.k) {
+                HStack(spacing: 8.k) {
                     Text(channel.name).font(.th(30, .medium)).lineLimit(1)
                     if isFav { Image(systemName: "star.fill").font(.th(25)).foregroundStyle(Theme.accent) }
                 }
                 if let n = now {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 10.k) {
                         Text(n.title).lineLimit(1)
-                        ProgressView(value: n.progress).frame(width: 120)
+                        ProgressView(value: n.progress).frame(width: 120.k)
                     }
                     .font(.th(25))
                     .foregroundStyle(.secondary)
@@ -62,7 +62,7 @@ struct ChannelRow: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 4.k)
     }
 }
 
@@ -75,14 +75,14 @@ struct QualityBadge: View {
             Text(q.label)
                 .font(.th(19, .medium).monospacedDigit())
                 .environment(\.layoutDirection, .leftToRight)
-                .padding(.horizontal, 10).padding(.vertical, 3)
+                .padding(.horizontal, 10.k).padding(.vertical, 3.k)
                 .foregroundStyle(q.tier >= 2 ? Color.black : Color.white)
                 .background(color(q.tier), in: Capsule())
                 .opacity(q.source == .guessed ? 0.5 : 1)
                 .lineLimit(1)
                 .fixedSize()
         } else {
-            Color.clear.frame(height: 24)
+            Color.clear.frame(height: 24.k)
         }
     }
 
@@ -107,25 +107,25 @@ struct PosterCard: View {
             RemoteImage(url: poster, maxPixel: 420) {
                 ZStack {
                     LinearGradient(colors: [Color(white: 0.18), Color(white: 0.1)], startPoint: .top, endPoint: .bottom)
-                    Text(title).font(.th(30, .medium)).multilineTextAlignment(.center).padding(14)
+                    Text(title).font(.th(30, .medium)).multilineTextAlignment(.center).padding(14.k)
                 }
             }
-            .frame(width: 240, height: 360)
+            .frame(width: 240.k, height: 360.k)
             .clipped()
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 6.k) {
                 Text(title).font(.th(25, .medium)).lineLimit(2).multilineTextAlignment(.leading)
                 if progress > 0 { ProgressView(value: progress).tint(Theme.accent) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
+            .padding(12.k)
             .background(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom))
         }
-        .frame(width: 240, height: 360)
+        .frame(width: 240.k, height: 360.k)
         .overlay(alignment: .topLeading) {
             if let b = badge {
-                Text(b).font(.th(22, .medium)).padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(Theme.accent, in: Capsule()).foregroundStyle(.black).padding(10)
+                Text(b).font(.th(22, .medium)).padding(.horizontal, 10.k).padding(.vertical, 4.k)
+                    .background(Theme.accent, in: Capsule()).foregroundStyle(.black).padding(10.k)
             }
         }
     }
@@ -135,12 +135,12 @@ struct EmptyState: View {
     let icon: String
     let text: String
     var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: icon).font(.system(size: 70)).foregroundStyle(.secondary)
+        VStack(spacing: 18.k) {
+            Image(systemName: icon).font(.system(size: 70.k)).foregroundStyle(.secondary)
             Text(text).font(.th(36)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-let posterColumns = [GridItem(.adaptive(minimum: 240, maximum: 260), spacing: 44)]
+let posterColumns = [GridItem(.adaptive(minimum: 240.k, maximum: 260.k), spacing: 44.k)]

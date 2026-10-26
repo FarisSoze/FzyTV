@@ -15,15 +15,16 @@ enum ThWeight {
 
 extension Font {
     static func th(_ size: CGFloat, _ weight: ThWeight = .regular) -> Font {
-        .custom(weight.name, size: size)
+        .custom(weight.name, size: size * UI.k)
     }
 }
 
 enum Typography {
     /// Tab bar titles are UIKit, so they're styled through UIKit.
     static func applyUIKit() {
-        let normal = UIFont(name: ThWeight.regular.name, size: 30) ?? .systemFont(ofSize: 30)
-        let strong = UIFont(name: ThWeight.medium.name, size: 30) ?? .boldSystemFont(ofSize: 30)
+        let size = 30 * UI.k
+        let normal = UIFont(name: ThWeight.regular.name, size: size) ?? .systemFont(ofSize: size)
+        let strong = UIFont(name: ThWeight.medium.name, size: size) ?? .boldSystemFont(ofSize: size)
         let item = UITabBarItem.appearance()
         item.setTitleTextAttributes([.font: normal], for: .normal)
         item.setTitleTextAttributes([.font: strong], for: .selected)

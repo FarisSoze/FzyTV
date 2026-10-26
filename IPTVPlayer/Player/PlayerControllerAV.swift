@@ -1,4 +1,4 @@
-#if !canImport(TVVLCKit)
+#if !canImport(TVVLCKit) && !canImport(MobileVLCKit)
 import UIKit
 import AVFoundation
 

@@ -1,6 +1,10 @@
-#if canImport(TVVLCKit)
+#if canImport(TVVLCKit) || canImport(MobileVLCKit)
 import UIKit
+#if canImport(TVVLCKit)
 import TVVLCKit
+#else
+import MobileVLCKit
+#endif
 
 /// Wraps VLC: plays a URL into a view, reports time/state, and measures the stream.
 final class PlayerController: NSObject, ObservableObject {

@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: com.faris
   deploymentTarget:
     tvOS: "16.0"
+    iOS: "16.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -41,8 +42,51 @@ targets:
         TARGETED_DEVICE_FAMILY: "3"
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         ENABLE_BITCODE: NO
+
+  # iPad version: same code, touch controls, scaled layout
+  FzyTV:
+    type: application
+    platform: iOS
+    sources:
+      - path: IPTVPlayer
+        excludes: ["Info.plist"]
+    info:
+      path: iPad/Info.plist
+      properties:
+        CFBundleDisplayName: FzyTV
+        CFBundleName: FzyTV
+        CFBundleDevelopmentRegion: ar
+        UIUserInterfaceStyle: Dark
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: يستخدم التطبيق الشبكة المحلية عشان تدخل بيانات الاشتراك من جوالك.
+        ITSAppUsesNonExemptEncryption: false
+        UIAppFonts:
+          - thmanyahsans-Regular.otf
+          - thmanyahsans-Medium.otf
+          - thmanyahsans-Light.otf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.faris.fzytv
+        TARGETED_DEVICE_FAMILY: "2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_BITCODE: NO
+
 schemes:
   IPTVPlayer:
     build:
       targets:
         IPTVPlayer: all
+  FzyTV:
+    build:
+      targets:
+        FzyTV: all

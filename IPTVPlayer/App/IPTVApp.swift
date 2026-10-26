@@ -47,7 +47,7 @@ struct RootView: View {
             }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .onAppear { lib.load(store.active) }
+        .onAppear { lib.load(store.active); Demo.forceLandscape() }
         .onChange(of: store.activeId) { _ in lib.load(store.active) }
     }
 }
@@ -59,15 +59,15 @@ struct StatusBadge: View {
     var body: some View {
         Group {
             if lib.loading {
-                HStack(spacing: 12) { ProgressView(); Text(lib.catalog.isEmpty ? "جاري تحميل القوائم…" : "جاري التحديث…") }
+                HStack(spacing: 12.k) { ProgressView(); Text(lib.catalog.isEmpty ? "جاري تحميل القوائم…" : "جاري التحديث…") }
             } else if let e = lib.error {
                 Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
             }
         }
         .font(.th(27))
-        .padding(.horizontal, 24).padding(.vertical, 12)
+        .padding(.horizontal, 24.k).padding(.vertical, 12.k)
         .background(lib.loading || lib.error != nil ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.clear), in: Capsule())
-        .padding(40)
+        .padding(40.k)
         .allowsHitTesting(false)
     }
 }

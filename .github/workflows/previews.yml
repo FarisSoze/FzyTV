@@ -72,6 +72,33 @@ jobs:
           shot 0-welcome 8 -demo -welcome
           ls -la shots
 
+      - name: iPad screenshots
+        run: |
+          set -o pipefail
+          xcodebuild -project IPTVPlayer.xcodeproj -scheme FzyTV -configuration Debug             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build-ipad.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Debug-iphonesimulator/FzyTV.app || { grep -E "error:" -A3 build-ipad.log | head -80; exit 1; }
+          PAD=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPad Pro' in x['name'] and '13' in x['name']]
+          c=c or [x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPad' in x['name']]
+          print(c[-1])")
+          xcrun simctl boot "$PAD"; xcrun simctl bootstatus "$PAD" -b
+          xcrun simctl install "$PAD" build/Build/Products/Debug-iphonesimulator/FzyTV.app
+          pshot() {
+            name=$1; wait=$2; shift 2
+            xcrun simctl terminate "$PAD" com.faris.fzytv 2>/dev/null || true
+            xcrun simctl launch "$PAD" com.faris.fzytv -landscape "$@" >/dev/null
+            sleep "$wait"
+            xcrun simctl io "$PAD" screenshot "shots/ipad-$name.png" && echo "✓ ipad $name"
+          }
+          pshot 3-player 25 -demo -tab 1 -open player -stats
+          pshot 1-home 14 -demo -tab 0
+          pshot 2-live 8 -demo -tab 1
+          pshot 4-movies 8 -demo -tab 2
+          pshot 6-series 8 -demo -tab 3 -open series
+          pshot 8-settings 8 -demo -tab 6
+
       - name: Publish to the previews branch
         run: |
           git config user.name "github-actions"

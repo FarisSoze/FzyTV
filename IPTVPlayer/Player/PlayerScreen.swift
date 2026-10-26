@@ -41,33 +41,40 @@ struct PlayerScreen: View {
             Button(action: { toggleOverlay() }) { Color.clear.contentShape(Rectangle()) }
                 .buttonStyle(BareButtonStyle())
                 .focused($focus, equals: .surface)
-                .disabled(overlay)
+                .disabled(UI.isTV && overlay)
                 .ignoresSafeArea()
+                #if !os(tvOS)
+                .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { v in
+                    // iPad: swipe up / down to change channel
+                    guard isLive, abs(v.translation.height) > abs(v.translation.width) else { return }
+                    zap(v.translation.height < 0 ? 1 : -1)
+                })
+                #endif
 
             if pc.isLoading && !pc.failed {
                 ProgressView().scaleEffect(1.6)
             }
             if pc.failed {
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 60)).foregroundStyle(.yellow)
+                VStack(spacing: 12.k) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 60.k)).foregroundStyle(.yellow)
                     Text("ما قدرت أشغّل هذا البث").font(.th(38, .medium))
                     Text(isLive ? "جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات" : "الملف غير متاح حالياً").foregroundStyle(.secondary)
                 }
-                .padding(40)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30))
+                .padding(40.k)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30.k))
             }
 
             if showStats {
                 StatsPanel(stats: pc.stats)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .padding(50)
+                    .padding(50.k)
                     .allowsHitTesting(false)
             }
 
             if zapBanner, let ch = channel, !overlay {
                 ZapBanner(channel: ch, now: epg.now(ch))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 50)
+                    .padding(.top, 50.k)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
@@ -75,12 +82,16 @@ struct PlayerScreen: View {
                 bottomBar
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+                #if !os(tvOS)
+                touchControls.transition(.opacity)
+                #endif
             }
         }
         .font(.th(29))
         .environment(\.layoutDirection, .rightToLeft)
         .onAppear(perform: start)
         .onDisappear(perform: finish)
+        #if os(tvOS)
         .onMoveCommand(perform: move)
         .onPlayPauseCommand {
             if isLive { showStats.toggle() } else { pc.togglePause(); showOverlay() }
@@ -88,6 +99,10 @@ struct PlayerScreen: View {
         .onExitCommand {
             if overlay { hideOverlay() } else { dismiss() }
         }
+        #else
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        #endif
         .animation(.easeOut(duration: 0.22), value: overlay)
         .animation(.easeOut(duration: 0.22), value: zapBanner)
         .sheet(isPresented: $showTracks) { TracksSheet(pc: pc) }
@@ -100,35 +115,41 @@ struct PlayerScreen: View {
 
     // MARK: Bottom bar
     private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center, spacing: 24) {
+        VStack(alignment: .leading, spacing: 18.k) {
+            HStack(alignment: .center, spacing: 24.k) {
                 if isLive, let ch = channel {
                     RemoteImage(url: ch.logo, maxPixel: 200, contentMode: .fit) {
-                        Image(systemName: "tv").font(.system(size: 40)).foregroundStyle(.secondary)
+                        Image(systemName: "tv").font(.system(size: 40.k)).foregroundStyle(.secondary)
                     }
-                    .frame(width: 110, height: 80)
-                    VStack(alignment: .leading, spacing: 6) {
+                    .frame(width: 110.k, height: 80.k)
+                    VStack(alignment: .leading, spacing: 6.k) {
                         Text("\(ch.number)  \(ch.name)").font(.th(46, .medium)).lineLimit(1)
                         if let now = epg.now(ch) {
                             Text(now.title).font(.th(30, .medium)).foregroundStyle(.secondary).lineLimit(1)
-                            ProgressView(value: now.progress).tint(.orange).frame(maxWidth: 520)
+                            ProgressView(value: now.progress).tint(.orange).frame(maxWidth: 520.k)
                             Text("\(Fmt.time.string(from: now.start)) – \(Fmt.time.string(from: now.end))")
                                 .font(.th(25)).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
                     if let next = epg.items(ch).dropFirst().first {
-                        VStack(alignment: .trailing, spacing: 4) {
+                        VStack(alignment: .trailing, spacing: 4.k) {
                             Text("التالي · \(Fmt.time.string(from: next.start))").font(.th(25)).foregroundStyle(.secondary)
                             Text(next.title).font(.th(30, .medium)).lineLimit(1)
-                        }.frame(maxWidth: 420, alignment: .trailing)
+                        }.frame(maxWidth: 420.k, alignment: .trailing)
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 8.k) {
                         Text(title).font(.th(46, .medium)).lineLimit(1)
-                        HStack(spacing: 16) {
+                        HStack(spacing: 16.k) {
                             Text(Fmt.clock(pc.time)).monospacedDigit()
+                            #if os(tvOS)
                             ProgressView(value: pc.length > 0 ? pc.time / pc.length : 0).tint(.orange)
+                            #else
+                            Slider(value: Binding(get: { pc.length > 0 ? pc.time / pc.length : 0 },
+                                                  set: { pc.seek(to: $0); showOverlay(focused: false) }))
+                                .tint(.orange)
+                            #endif
                             Text(Fmt.clock(pc.length)).monospacedDigit()
                         }
                         .font(.th(30, .medium))
@@ -137,7 +158,7 @@ struct PlayerScreen: View {
                 }
             }
 
-            HStack(spacing: 20) {
+            HStack(spacing: 20.k) {
                 Button { showStats.toggle(); showOverlay() } label: {
                     Label(showStats ? "إخفاء بيانات البث" : "بيانات البث", systemImage: "waveform.path.ecg")
                 }
@@ -158,14 +179,57 @@ struct PlayerScreen: View {
             }
             .buttonStyle(.bordered)
         }
-        .padding(.horizontal, 70)
-        .padding(.top, 40)
-        .padding(.bottom, 50)
+        .padding(.horizontal, 70.k)
+        .padding(.top, 40.k)
+        .padding(.bottom, 50.k)
         .background(
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
         )
     }
+
+    #if !os(tvOS)
+    /// iPad: close, change channel, play / pause, ±10 s.
+    private var touchControls: some View {
+        VStack {
+            HStack(spacing: 18) {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                Spacer()
+                if isLive, liveList.count > 1 {
+                    Button { zap(-1) } label: {
+                        Image(systemName: "chevron.up").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                            .background(.ultraThinMaterial, in: Circle())
+                    }
+                    Button { zap(1) } label: {
+                        Image(systemName: "chevron.down").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                            .background(.ultraThinMaterial, in: Circle())
+                    }
+                }
+            }
+            .padding(24)
+            Spacer()
+            if !isLive {
+                HStack(spacing: 60) {
+                    Button { pc.seek(by: -10); showOverlay(focused: false) } label: { Image(systemName: "gobackward.10") }
+                    Button { pc.togglePause(); showOverlay(focused: false) } label: {
+                        Image(systemName: pc.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 54))
+                    }
+                    Button { pc.seek(by: 10); showOverlay(focused: false) } label: { Image(systemName: "goforward.10") }
+                }
+                .font(.system(size: 38))
+                .foregroundStyle(.white)
+                .environment(\.layoutDirection, .leftToRight)
+            }
+            Spacer()
+            Spacer()
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+    }
+    #endif
 
     private var title: String {
         switch item {
@@ -294,7 +358,7 @@ struct StatsPanel: View {
     let stats: StreamStats
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10.k) {
             Label("بيانات البث".tw, systemImage: "waveform.path.ecg").font(.th(30, .medium)).foregroundStyle(.orange)
             row("الفيديو", stats.videoCodec)
             row("الدقة", stats.resolution)
@@ -306,9 +370,9 @@ struct StatsPanel: View {
             if stats.buffering { Text("يحمّل…").font(.th(25)).foregroundStyle(.yellow) }
         }
         .font(.th(24))
-        .padding(28)
-        .frame(width: 560, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
+        .padding(28.k)
+        .frame(width: 560.k, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26.k))
     }
 
     private func row(_ k: String, _ v: String) -> some View {
@@ -325,15 +389,15 @@ struct ZapBanner: View {
     let now: EPGItem?
 
     var body: some View {
-        HStack(spacing: 20) {
+        HStack(spacing: 20.k) {
             RemoteImage(url: channel.logo, maxPixel: 160, contentMode: .fit) { Image(systemName: "tv") }
-                .frame(width: 80, height: 56)
-            VStack(alignment: .leading, spacing: 4) {
+                .frame(width: 80.k, height: 56.k)
+            VStack(alignment: .leading, spacing: 4.k) {
                 Text("\(channel.number)  \(channel.name)").font(.th(38, .medium))
                 if let n = now { Text(n.title).foregroundStyle(.secondary).lineLimit(1) }
             }
         }
-        .padding(.horizontal, 30).padding(.vertical, 18)
+        .padding(.horizontal, 30.k).padding(.vertical, 18.k)
         .background(.ultraThinMaterial, in: Capsule())
     }
 }
@@ -343,8 +407,8 @@ struct TracksSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        HStack(alignment: .top, spacing: 60) {
-            VStack(alignment: .leading, spacing: 16) {
+        HStack(alignment: .top, spacing: 60.k) {
+            VStack(alignment: .leading, spacing: 16.k) {
                 Text("الصوت".tw).font(.th(38, .medium))
                 ForEach(pc.audioTracks) { t in
                     Button { pc.setAudio(t.id); dismiss() } label: {
@@ -352,7 +416,7 @@ struct TracksSheet: View {
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 16.k) {
                 Text("الترجمة".tw).font(.th(38, .medium))
                 ForEach(pc.subtitleTracks) { t in
                     Button { pc.setSubtitle(t.id); dismiss() } label: {
@@ -361,7 +425,7 @@ struct TracksSheet: View {
                 }
             }
         }
-        .padding(60)
+        .padding(60.k)
         .environment(\.layoutDirection, .rightToLeft)
     }
 }

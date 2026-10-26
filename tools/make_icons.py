@@ -87,6 +87,13 @@ stack('App Icon', [("1x", (400, 240)), ("2x", (800, 480))], "tv")
 stack('App Icon - App Store', [("1x", (1280, 768))], "tv")
 shelf('Top Shelf Image', [("1x", (1920, 720)), ("2x", (3840, 1440))])
 shelf('Top Shelf Image Wide', [("1x", (2320, 720)), ("2x", (4640, 1440))])
+# iPad app icon (single 1024 image)
+ip = os.path.join(A, 'AppIcon.appiconset')
+os.makedirs(ip, exist_ok=True)
+sq = back(1024, 1024).convert('RGBA'); fr = front(1024, 1024); sq.paste(fr, (0, 0), fr)
+sq.convert('RGB').save(os.path.join(ip, 'icon-1024.png'))
+w(os.path.join(ip, 'Contents.json'), {"images": [{"filename": "icon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}], **INFO})
+
 w(os.path.join(BA, 'Contents.json'), {"assets": [
     {"filename": "App Icon - App Store.imagestack", "idiom": "tv", "role": "primary-app-icon", "size": "1280x768"},
     {"filename": "App Icon.imagestack", "idiom": "tv", "role": "primary-app-icon", "size": "400x240"},
