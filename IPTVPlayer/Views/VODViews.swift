@@ -36,6 +36,7 @@ struct MoviesView: View {
         NavigationStack {
             HStack(spacing: 0.k) {
                 CategoryColumn(items: categories, selected: $selected)
+                    .frame(width: 520.k)
                 let list = movies
                 if list.isEmpty {
                     EmptyState(icon: "film", text: lib.loading ? "جاري تحميل الأفلام…" : "ما فيه أفلام هنا")
@@ -160,6 +161,7 @@ struct SeriesView: View {
         NavigationStack {
             HStack(spacing: 0.k) {
                 CategoryColumn(items: categories, selected: $selected)
+                    .frame(width: 520.k)
                 let items = list
                 if items.isEmpty {
                     EmptyState(icon: "rectangle.stack", text: lib.loading ? "جاري تحميل المسلسلات…" : "ما فيه مسلسلات هنا")

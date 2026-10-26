@@ -11,7 +11,7 @@ struct CategoryColumn: View {
             List(items) { c in
                 Button { selected = c.id } label: {
                     HStack {
-                        Text(c.name).lineLimit(1)
+                        Text(c.name).lineLimit(1).minimumScaleFactor(0.85)
                         Spacer(minLength: 8)
                         if selected == c.id { Circle().fill(Theme.accent).frame(width: 12.k, height: 12.k) }
                     }

@@ -60,9 +60,13 @@ struct HomeView: View {
                             Spacer()
                             if !matches.all.isEmpty {
                                 Button { showAllMatches = true } label: {
-                                    Label("عرض الكل", systemImage: "chevron.left").font(.th(24))
+                                    HStack(spacing: 10.k) {
+                                        Text("عرض الكل").font(.th(22, .medium))
+                                        Image(systemName: "chevron.left").font(.system(size: 18.k, weight: .semibold))
+                                    }
+                                    .padding(.horizontal, 26.k).padding(.vertical, 12.k)
                                 }
-                                .buttonStyle(GlassButtonStyle(radius: 18))
+                                .buttonStyle(GlassButtonStyle(radius: 30))
                             }
                         }
                         if matches.top.isEmpty {
@@ -73,7 +77,7 @@ struct HomeView: View {
                                 HStack(spacing: 26.k) {
                                     ForEach(matches.top) { m in
                                         Button { pickFor = m } label: { MatchCard(match: m) }
-                                            .buttonStyle(GlassButtonStyle(radius: 26))
+                                            .buttonStyle(GlassButtonStyle(radius: 22))
                                     }
                                 }
                                 .padding(.vertical, 26.k).padding(.horizontal, 12.k)
@@ -191,13 +195,13 @@ struct BigCard<Art: View>: View {
             art()
             LinearGradient(colors: [.clear, .black.opacity(0.15), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
             HStack(alignment: .bottom, spacing: 18.k) {
-                Image(systemName: icon).font(.system(size: 50.k, weight: .semibold))
+                Image(systemName: icon).font(.system(size: 42.k, weight: .semibold))
                 VStack(alignment: .leading, spacing: 4.k) {
-                    Text(title).font(.th(48, .medium))
-                    Text(subtitle).font(.th(24)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                    Text(title).font(.th(40, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(subtitle).font(.th(22)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Text(detail).font(.th(20)).foregroundStyle(.white.opacity(0.7))
+                Text(detail).font(.th(16)).foregroundStyle(.white.opacity(0.55))
             }
             .padding(30.k)
         }
@@ -319,47 +323,54 @@ struct MatchCard: View {
     }
 
     var body: some View {
-        VStack(spacing: 12.k) {
-            HStack(spacing: 10.k) {
-                Text(match.league).font(.th(20)).foregroundStyle(.secondary).lineLimit(1)
-                RemoteImage(url: match.leagueLogo, maxPixel: 80, contentMode: .fit) { EmptyView() }
-                    .frame(width: 30.k, height: 30.k)
-            }
+        VStack(spacing: 10.k) {
+            // league + broadcaster
             HStack(spacing: 8.k) {
+                RemoteImage(url: match.leagueLogo, maxPixel: 60, contentMode: .fit) { EmptyView() }
+                    .frame(width: 24.k, height: 24.k)
+                Text(match.league).font(.th(17)).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 6.k)
+                BroadcasterBadge(name: match.regional).scaleEffect(0.8)
+            }
+            // home · score/time · away
+            HStack(spacing: 10.k) {
                 team(match.home)
-                Text("vs").font(.th(22)).foregroundStyle(.secondary)
+                center.frame(width: 130.k)
                 team(match.away)
             }
+        }
+        .padding(.horizontal, 20.k).padding(.vertical, 14.k)
+        .frame(width: 470.k, height: 170.k)
+    }
+
+    @ViewBuilder private var center: some View {
+        VStack(spacing: 6.k) {
             if match.state == .live {
-                Text("\(match.home.score ?? "0")  -  \(match.away.score ?? "0")")
-                    .font(.th(40, .medium).monospacedDigit())
+                Text("\(match.home.score ?? "0") - \(match.away.score ?? "0")")
+                    .font(.th(34, .medium).monospacedDigit())
                     .environment(\.layoutDirection, .leftToRight)
-                HStack(spacing: 8.k) {
-                    Circle().fill(.red).frame(width: 10.k, height: 10.k)
-                    Text("مباشر · \(match.clock.isEmpty ? "الآن" : match.clock)").font(.th(20, .medium))
+                HStack(spacing: 6.k) {
+                    Circle().fill(.red).frame(width: 8.k, height: 8.k)
+                    Text(match.clock.isEmpty ? "مباشر" : match.clock).font(.th(16, .medium))
+                        .environment(\.layoutDirection, .leftToRight)
                 }
                 .foregroundStyle(.red)
-                .padding(.horizontal, 16.k).padding(.vertical, 4.k)
+                .padding(.horizontal, 12.k).padding(.vertical, 3.k)
                 .background(Color.red.opacity(0.18), in: Capsule())
             } else {
-                Text(Fmt.time.string(from: match.date)).font(.th(38, .medium))
-                Text(dayLabel).font(.th(20))
-                    .padding(.horizontal, 22.k).padding(.vertical, 4.k)
-                    .background(Color.white.opacity(0.12), in: Capsule())
+                Text(Fmt.time.string(from: match.date)).font(.th(30, .medium))
+                Text(dayLabel).font(.th(16)).foregroundStyle(.secondary)
             }
-            BroadcasterBadge(name: match.regional)
         }
-        .padding(.horizontal, 18.k).padding(.vertical, 14.k)
-        .frame(width: 360.k, height: 290.k)
     }
 
     private func team(_ t: Team) -> some View {
-        VStack(spacing: 8.k) {
-            RemoteImage(url: t.logo, maxPixel: 140, contentMode: .fit) {
-                Image(systemName: "shield.fill").font(.system(size: 40.k)).foregroundStyle(.secondary)
+        VStack(spacing: 6.k) {
+            RemoteImage(url: t.logo, maxPixel: 120, contentMode: .fit) {
+                Image(systemName: "shield.fill").font(.system(size: 32.k)).foregroundStyle(.secondary)
             }
-            .frame(width: 60.k, height: 60.k)
-            Text(MatchesService.arabic(t.name)).font(.th(21, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: 48.k, height: 48.k)
+            Text(MatchesService.arabic(t.name)).font(.th(18, .medium)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
     }
@@ -406,7 +417,7 @@ struct AllMatchesView: View {
                     Spacer()
                     CloseButton { dismiss() }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 360.k), spacing: 26.k)], spacing: 30.k) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 470.k), spacing: 26.k)], spacing: 30.k) {
                     ForEach(matches.all) { m in
                         Button { onPick(m) } label: { MatchCard(match: m) }
                             .buttonStyle(GlassButtonStyle(radius: 26))
