@@ -1,4 +1,4 @@
-## 📺 IPTV Player لجهاز Apple TV
+## 📺 FzyTV لجهاز Apple TV
 
 مشغّل IPTV سريع ونظيف لجهاز Apple TV. يشتغل باشتراكك أنت (Xtream Codes أو رابط M3U)، والتطبيق نفسه ما فيه أي قنوات.
 

@@ -1,8 +1,8 @@
 <div dir="rtl" align="center">
 
-<img src="docs/icon.png" width="220" alt="IPTV Player">
+<img src="docs/icon.png" width="220" alt="FzyTV">
 
-# IPTV Player 📺
+# FzyTV 📺
 
 **مشغّل IPTV سريع ونظيف لجهاز Apple TV**
 
@@ -24,6 +24,14 @@
 | 📊 **بيانات البث** | الترميز والدقة والفريمات ومعدل البيانات والصوت والفريمات الضايعة. |
 | ⚡ **سريع** | القوائم محفوظة في الجهاز فيفتح فوراً، والصور تتحمّل على قد حجمها. |
 | 📱 **من الجوال** | تضيف الاشتراك وتسوي نسخة احتياطية بباركود، بدون كتابة بالريموت. |
+
+## شكل التطبيق
+
+<sub>صور معاينة للتصميم. القنوات والأفلام فيها أمثلة، وفي التطبيق تطلع قنوات اشتراكك.</sub>
+
+<img src="docs/1-live.jpg" width="49%"> <img src="docs/4-player.jpg" width="49%">
+<img src="docs/2-movies.jpg" width="49%"> <img src="docs/3-movie.jpg" width="49%">
+<img src="docs/5-setup.jpg" width="49%">
 
 ## الريموت في المشغّل
 

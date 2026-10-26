@@ -20,7 +20,7 @@ targets:
     info:
       path: IPTVPlayer/Info.plist
       properties:
-        CFBundleDisplayName: IPTV Player
+        CFBundleDisplayName: FzyTV
         CFBundleName: IPTVPlayer
         CFBundleDevelopmentRegion: ar
         UIUserInterfaceStyle: Dark

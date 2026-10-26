@@ -7,7 +7,7 @@ struct WelcomeView: View {
         VStack(spacing: 30) {
             HStack(spacing: 18) {
                 Image(systemName: "play.tv.fill").font(.system(size: 70)).foregroundStyle(Theme.accent)
-                Text("IPTV Player").font(.system(size: 64, weight: .heavy))
+                Text("FzyTV").font(.system(size: 64, weight: .heavy))
             }
             Text("أضف اشتراكك عشان تبدأ").font(.title3).foregroundStyle(.secondary)
             PhoneLinkView(mode: .add)

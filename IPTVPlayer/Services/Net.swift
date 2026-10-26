@@ -19,7 +19,7 @@ enum Net {
         c.timeoutIntervalForRequest = 25
         c.timeoutIntervalForResource = 180
         c.httpMaximumConnectionsPerHost = 6
-        c.httpAdditionalHeaders = ["User-Agent": "IPTVPlayer/1.0 (AppleTV)"]
+        c.httpAdditionalHeaders = ["User-Agent": "FzyTV/1.0 (AppleTV)"]
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: c)
     }()

@@ -203,7 +203,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("IPTV Player \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                    Text("FzyTV \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(.secondary)
                 }
             }
