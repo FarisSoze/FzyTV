@@ -1,24 +1,68 @@
 import SwiftUI
 import CoreImage.CIFilterBuiltins
 
+/// App name on screen: "FzyTvOS" on Apple TV, "FzyTV" on iPad.
+let appDisplayName = UI.isTV ? "FzyTvOS" : "FzyTV"
+
 /// First launch: nothing set up yet.
+/// Apple TV: QR code (typing with the remote is slow). iPad: type the subscription directly.
 struct WelcomeView: View {
     var body: some View {
-        VStack(spacing: 30.k) {
-            HStack(spacing: 18.k) {
-                Image(systemName: "play.tv.fill").font(.system(size: 70.k)).foregroundStyle(Theme.accent)
-                Text("FzyTvOS").font(.th(64, .medium))
+        ScrollView {
+            VStack(spacing: 30.k) {
+                HStack(spacing: 18.k) {
+                    Image(systemName: "play.tv.fill").font(.system(size: 70.k)).foregroundStyle(Theme.accent)
+                    Text(appDisplayName).font(.th(64, .medium))
+                }
+                Text("أضف اشتراكك عشان تبدأ".tw).font(.th(36)).foregroundStyle(.secondary)
+                if UI.isTV {
+                    PhoneLinkView(mode: .add)
+                } else {
+                    AccountForm()
+                        .padding(28.k)
+                        .glass(30)
+                        .frame(maxWidth: 620)
+                }
             }
-            Text("أضف اشتراكك عشان تبدأ".tw).font(.th(36)).foregroundStyle(.secondary)
-            PhoneLinkView(mode: .add)
+            .padding(60.k)
+            .frame(maxWidth: .infinity)
         }
-        .padding(60.k)
     }
 }
 
-/// Add an account: scan the QR with your phone (fast) or type it with the remote.
+/// Add an account. Apple TV: scan the QR with your phone (fast) or type it with the remote. iPad: the form only.
 struct AddAccountView: View {
     @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        if UI.isTV {
+            HStack(alignment: .top, spacing: 80.k) {
+                PhoneLinkView(mode: .add, onDone: { dismiss() })
+                    .frame(width: 720.k)
+                VStack(alignment: .leading, spacing: 24.k) {
+                    Text("أو أدخلها بالريموت".tw).font(.th(38, .medium))
+                    AccountForm { dismiss() }
+                }
+                .frame(maxWidth: 800.k)
+            }
+            .padding(60.k)
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24.k) {
+                    Text("إضافة اشتراك".tw).font(.th(38, .medium))
+                    AccountForm { dismiss() }
+                }
+                .padding(40)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+/// Xtream Codes (server + username + password) or an M3U link, typed in.
+struct AccountForm: View {
+    var onDone: (() -> Void)? = nil
     @ObservedObject private var store = AppStore.shared
     @State private var kind: AccountKind = .xtream
     @State private var name = ""
@@ -29,38 +73,63 @@ struct AddAccountView: View {
     @State private var error: String?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 80.k) {
-            PhoneLinkView(mode: .add, onDone: { dismiss() })
-                .frame(width: 720.k)
-
-            VStack(alignment: .leading, spacing: 24.k) {
-                Text("أو أدخلها بالريموت".tw).font(.th(38, .medium))
-                Picker("النوع", selection: $kind) {
-                    Text("Xtream Codes").tag(AccountKind.xtream)
-                    Text("رابط M3U").tag(AccountKind.m3u)
-                }
-                .pickerStyle(.segmented)
-                TextField("اسم الحساب (اختياري)", text: $name)
-                TextField(kind == .xtream ? "رابط السيرفر  http://host:port" : "رابط M3U", text: $server)
-                    .keyboardType(.URL)
-                if kind == .xtream {
-                    TextField("اسم المستخدم", text: $user)
-                    SecureField("كلمة السر", text: $pass)
-                } else {
-                    TextField("رابط دليل البرامج XMLTV (اختياري)", text: $epg).keyboardType(.URL)
-                }
-                if let e = error { Text(e).foregroundStyle(.red) }
-                Button {
-                    if let a = Account.make(name: name, kind: kind, server: server, username: user, password: pass, epg: epg) {
-                        store.add(a); dismiss()
-                    } else {
-                        error = "تأكد من الرابط واسم المستخدم وكلمة السر"
-                    }
-                } label: { Label("حفظ", systemImage: "checkmark") }
+        VStack(alignment: .leading, spacing: 18.k) {
+            Picker("النوع", selection: $kind) {
+                Text("Xtream Codes").tag(AccountKind.xtream)
+                Text("رابط M3U").tag(AccountKind.m3u)
             }
-            .frame(maxWidth: 800.k)
+            .pickerStyle(.segmented)
+            field("اسم الحساب (اختياري)", $name, url: false)
+            field(kind == .xtream ? "رابط السيرفر  http://host:port" : "رابط M3U", $server, url: true)
+            if kind == .xtream {
+                field("اسم المستخدم", $user, url: true)
+                SecureField("كلمة السر", text: $pass)
+                    .modifier(FormFieldStyle())
+                    .onSubmit(save)
+            } else {
+                field("رابط دليل البرامج XMLTV (اختياري)", $epg, url: true)
+            }
+            if let e = error { Text(e).foregroundStyle(.red) }
+            Button(action: save) {
+                Label("حفظ", systemImage: "checkmark").frame(maxWidth: UI.isTV ? nil : .infinity)
+            }
+            #if os(iOS)
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            #endif
         }
-        .padding(60.k)
+    }
+
+    private func field(_ title: String, _ text: Binding<String>, url: Bool) -> some View {
+        TextField(title, text: text)
+            .keyboardType(url ? .URL : .default)
+            .textInputAutocapitalization(url ? .never : .sentences)
+            .autocorrectionDisabled(url)
+            .modifier(FormFieldStyle())
+            .environment(\.layoutDirection, url ? .leftToRight : .rightToLeft)
+    }
+
+    private func save() {
+        if let a = Account.make(name: name, kind: kind, server: server, username: user, password: pass, epg: epg) {
+            store.add(a)
+            onDone?()
+        } else {
+            error = "تأكد من الرابط واسم المستخدم وكلمة السر"
+        }
+    }
+}
+
+/// Rounded text boxes on iPad (tvOS draws its own).
+struct FormFieldStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .font(.th(18))
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+        #else
+        content
+        #endif
     }
 }
 

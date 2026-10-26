@@ -122,7 +122,7 @@ final class LinkServer: ObservableObject {
     static let page = #"""
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FzyTvOS</title>
+<title>FzyTV</title>
 <style>
 :root{--a:#ff8c38;--bg:#0b0b10;--card:#17171f;--t:#fff;--t2:#a0a0ad;--line:#2a2a35}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t);padding:20px 16px 40px}
@@ -140,7 +140,7 @@ button.sec{width:100%;margin-top:10px;padding:13px;border:1px solid var(--line);
 .msg{margin-top:12px;font-weight:700;text-align:center}.ok{color:#5ee08a}.bad{color:#ff6b6b}
 .hide{display:none}
 </style></head><body>
-<h1>📺 FzyTvOS</h1><p class="s">الصفحة هذي من جهاز Apple TV حقك، وتشتغل على الواي فاي البيتي بس.</p>
+<h1>📺 FzyTV</h1><p class="s">الصفحة هذي من جهازك (Apple TV أو الآيباد)، وتشتغل على الواي فاي البيتي بس.</p>
 
 <div class="card" id="add">
 <h2>إضافة اشتراك</h2>
@@ -150,7 +150,7 @@ button.sec{width:100%;margin-top:10px;padding:13px;border:1px solid var(--line);
 <div id="xf"><label>اسم المستخدم</label><input id="username" autocapitalize="off" autocorrect="off">
 <label>كلمة السر</label><input id="password" autocapitalize="off" autocorrect="off"></div>
 <div id="mf" class="hide"><label>رابط دليل البرامج XMLTV (اختياري)</label><input id="epg" inputmode="url"></div>
-<button class="main" onclick="send()">أرسل للتلفزيون</button>
+<button class="main" onclick="send()">أرسل للجهاز</button>
 <div class="msg" id="m1"></div>
 </div>
 
@@ -173,10 +173,10 @@ async function send(){const v=id=>document.getElementById(id).value.trim();
 const body={kind,name:v('name'),server:v('server'),username:v('username'),password:v('password'),epg:v('epg')};
 if(!body.server){msg('m1','اكتب الرابط',false);return}
 try{const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-if(r.ok)msg('m1','✓ وصل للتلفزيون',true);else msg('m1','تأكد من البيانات',false);}catch(e){msg('m1','ما قدرت أوصل للتلفزيون',false)}}
+if(r.ok)msg('m1','✓ وصل للجهاز',true);else msg('m1','تأكد من البيانات',false);}catch(e){msg('m1','ما قدرت أوصل للجهاز',false)}}
 async function restore(file){if(!file)return;const text=await file.text();
 try{const r=await fetch('/api/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:text});
-if(r.ok)msg('m2','✓ رجعت الإعدادات',true);else msg('m2','الملف غير صالح',false);}catch(e){msg('m2','ما قدرت أوصل للتلفزيون',false)}}
+if(r.ok)msg('m2','✓ رجعت الإعدادات',true);else msg('m2','الملف غير صالح',false);}catch(e){msg('m2','ما قدرت أوصل للجهاز',false)}}
 if(location.hash==='#backup'){document.getElementById('backup').scrollIntoView();}
 </script></body></html>
 """#

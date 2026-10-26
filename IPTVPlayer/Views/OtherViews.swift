@@ -217,7 +217,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("FzyTvOS \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                    Text("\(appDisplayName) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(.secondary)
                 }
             }

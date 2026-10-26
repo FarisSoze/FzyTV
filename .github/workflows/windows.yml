@@ -95,6 +95,7 @@ jobs:
             *)
               REL="v$VER"   # final: next to the Apple TV / iPad files
               if gh release view "$REL" >/dev/null 2>&1; then gh release upload "$REL" $FILES --clobber
-              else gh release create "$REL" $FILES --title "FzyTV $VER" --notes "FzyTV $VER"; fi
+              else gh release create "$REL" $FILES --title "FzyTV $VER" --notes-file ../.github/release-notes.md; fi
+              gh release edit "$REL" --title "FzyTV $VER" --notes-file ../.github/release-notes.md
               ;;
           esac
