@@ -1,0 +1,433 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/models.dart';
+import '../core/ui.dart';
+import '../player/player_screen.dart';
+import '../services/library.dart';
+import '../services/store.dart';
+import '../services/xtream.dart';
+import 'home.dart';
+import 'live.dart';
+import 'root.dart';
+
+String? ratingBadge(String? r) {
+  final v = double.tryParse(r ?? '');
+  if (v == null || v <= 0) return null;
+  return '★ ${(v > 10 ? v / 10 : v).toStringAsFixed(1)}';
+}
+
+class PosterCard extends StatelessWidget {
+  const PosterCard({super.key, required this.title, this.poster, this.badge, this.progress = 0, this.width = 170});
+  final String title;
+  final String? poster;
+  final String? badge;
+  final double progress;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = width * 1.5;
+    return SizedBox(
+      width: width,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            width: width, height: h,
+            child: Stack(fit: StackFit.expand, children: [
+              Container(color: Colors.white.withValues(alpha: 0.06)),
+              NetImage(poster, cacheWidth: (width * 2).round(),
+                  fallback: Center(child: Padding(padding: const EdgeInsets.all(10), child: Text(title, textAlign: TextAlign.center, style: th(15, color: AppColors.text2))))),
+              if (badge != null)
+                Positioned(
+                  top: 8, left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(8)),
+                    child: Text(badge!, style: th(12, w: 500, color: const Color(0xFFFFC94D))),
+                  ),
+                ),
+              if (progress > 0)
+                Positioned(left: 0, right: 0, bottom: 0, child: LinearProgressIndicator(value: progress, minHeight: 4, color: AppColors.accent, backgroundColor: Colors.black54)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(title, style: th(15, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+      ]),
+    );
+  }
+}
+
+/// Category list + poster grid, shared by Movies and Series.
+class _VodBrowser<T> extends StatelessWidget {
+  const _VodBrowser({required this.cats, required this.selected, required this.onSelect, required this.items, required this.card, required this.emptyText, required this.icon});
+  final List<Category> cats;
+  final String selected;
+  final ValueChanged<String> onSelect;
+  final List<T> items;
+  final Widget Function(T) card;
+  final String emptyText;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      SizedBox(width: 330, child: CategoryColumn(items: cats, selected: selected, onSelect: onSelect)),
+      Expanded(
+        child: items.isEmpty
+            ? EmptyState(icon: icon, text: emptyText)
+            : GridView.builder(
+                key: PageStorageKey('grid-$selected'),
+                padding: const EdgeInsets.fromLTRB(30, 14, 20, 40),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 196, mainAxisExtent: 300, crossAxisSpacing: 22, mainAxisSpacing: 22),
+                itemCount: items.length,
+                itemBuilder: (_, i) => card(items[i]),
+              ),
+      ),
+    ]);
+  }
+}
+
+class MoviesView extends StatefulWidget {
+  const MoviesView({super.key});
+  @override
+  State<MoviesView> createState() => _MoviesViewState();
+}
+
+class _MoviesViewState extends State<MoviesView> {
+  String selected = '__all';
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Library.shared, AppStore.shared]),
+      builder: (context, _) {
+        final lib = Library.shared, store = AppStore.shared;
+        final favs = store.favIds('movie').map((id) => lib.movieById[id]).whereType<Movie>().toList();
+        final cats = [
+          if (favs.isNotEmpty) const Category('__fav', '⭐ المفضلة'),
+          const Category('__all', 'كل الأفلام'),
+          ...lib.catalog.movieCats,
+        ];
+        final list = switch (selected) { '__fav' => favs, '__all' => lib.catalog.movies, _ => lib.movies(selected) };
+        return _VodBrowser<Movie>(
+          cats: cats,
+          selected: selected,
+          onSelect: (id) => setState(() => selected = id),
+          items: list,
+          icon: Icons.movie_rounded,
+          emptyText: lib.loading ? 'جاري تحميل الأفلام…' : 'ما فيه أفلام هنا',
+          card: (m) => Tap(
+            onTap: () => Navigator.of(context).push(fadeRoute(MovieDetailView(movie: m))),
+            onSecondary: () => store.toggleFav('movie', m.id),
+            radius: 14,
+            child: PosterCard(title: m.name, poster: m.poster, badge: ratingBadge(m.rating), progress: store.resumeTime('movie-${m.id}') > 0 ? 0.5 : 0),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class SeriesView extends StatefulWidget {
+  const SeriesView({super.key});
+  @override
+  State<SeriesView> createState() => _SeriesViewState();
+}
+
+class _SeriesViewState extends State<SeriesView> {
+  String selected = '__all';
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Library.shared, AppStore.shared]),
+      builder: (context, _) {
+        final lib = Library.shared, store = AppStore.shared;
+        final favs = store.favIds('series').map((id) => lib.seriesById[id]).whereType<Series>().toList();
+        final cats = [
+          if (favs.isNotEmpty) const Category('__fav', '⭐ المفضلة'),
+          const Category('__all', 'كل المسلسلات'),
+          ...lib.catalog.seriesCats,
+        ];
+        final list = switch (selected) { '__fav' => favs, '__all' => lib.catalog.series, _ => lib.series(selected) };
+        return _VodBrowser<Series>(
+          cats: cats,
+          selected: selected,
+          onSelect: (id) => setState(() => selected = id),
+          items: list,
+          icon: Icons.video_library_rounded,
+          emptyText: lib.loading ? 'جاري تحميل المسلسلات…' : 'ما فيه مسلسلات هنا',
+          card: (s) => Tap(
+            onTap: () => Navigator.of(context).push(fadeRoute(SeriesDetailView(series: s))),
+            onSecondary: () => store.toggleFav('series', s.id),
+            radius: 14,
+            child: PosterCard(title: s.name, poster: s.poster, badge: ratingBadge(s.rating)),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Page frame for detail pages: background, back button, Escape to go back.
+class DetailFrame extends StatelessWidget {
+  const DetailFrame({super.key, required this.child, this.backdrop});
+  final Widget child;
+  final String? backdrop;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: AppBackground(
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+              const SingleActivator(LogicalKeyboardKey.backspace): () => Navigator.of(context).maybePop(),
+            },
+            child: Focus(
+              autofocus: true,
+              child: Stack(fit: StackFit.expand, children: [
+                if (backdrop != null) ...[
+                  NetImage(backdrop),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [Color(0xF2000000), Color(0x8C000000)]),
+                    ),
+                  ),
+                ],
+                child,
+                Positioned(
+                  top: 22, right: 26,
+                  child: Tap(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    glass: true,
+                    radius: 22,
+                    child: const SizedBox(width: 44, height: 44, child: Icon(Icons.arrow_forward_rounded)),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class MovieDetailView extends StatefulWidget {
+  const MovieDetailView({super.key, required this.movie});
+  final Movie movie;
+  @override
+  State<MovieDetailView> createState() => _MovieDetailViewState();
+}
+
+class _MovieDetailViewState extends State<MovieDetailView> {
+  VodInfo info = VodInfo();
+
+  @override
+  void initState() {
+    super.initState();
+    final acc = AppStore.shared.active, sid = widget.movie.streamId;
+    if (acc != null && sid != null && acc.kind == AccountKind.xtream) {
+      XtreamClient(acc).vodInfo(sid).then((v) {
+        if (mounted) setState(() => info = v);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.movie;
+    return ListenableBuilder(
+      listenable: AppStore.shared,
+      builder: (context, _) {
+        final store = AppStore.shared;
+        final resume = store.resumeTime('movie-${m.id}');
+        final fav = store.isFav('movie', m.id);
+        return DetailFrame(
+          backdrop: info.backdrop ?? m.poster,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(70, 80, 70, 40),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              PosterCard(title: m.name, poster: m.poster, width: 250),
+              const SizedBox(width: 50),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(m.name, style: th(44, w: 500), maxLines: 2),
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 20, children: [
+                      for (final t in [ratingBadge(m.rating), info.year, info.duration, info.genre])
+                        if (t != null) Text(t, style: th(17, color: AppColors.text2)),
+                    ]),
+                    if (info.plot != null) Padding(padding: const EdgeInsets.only(top: 18), child: Text(info.plot!, style: th(18, color: AppColors.text2, height: 1.6))),
+                    if (info.cast != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text('بطولة: ${info.cast}', style: th(16, color: AppColors.text3), maxLines: 2)),
+                    const SizedBox(height: 28),
+                    Wrap(spacing: 14, runSpacing: 12, children: [
+                      GlassButton(
+                        icon: Icons.play_arrow_rounded,
+                        label: resume > 0 ? 'متابعة من ${fmtClock(resume)}' : 'تشغيل',
+                        tint: AppColors.accent,
+                        autofocus: true,
+                        onTap: () => openPlayer(context, PlayMovie(m)),
+                      ),
+                      if (resume > 0)
+                        GlassButton(
+                          icon: Icons.replay_rounded,
+                          label: 'من البداية',
+                          onTap: () {
+                            store.setResume('movie-${m.id}', 0);
+                            openPlayer(context, PlayMovie(m));
+                          },
+                        ),
+                      GlassButton(
+                        icon: fav ? Icons.star_rounded : Icons.star_border_rounded,
+                        label: fav ? 'في المفضلة' : 'المفضلة',
+                        onTap: () => store.toggleFav('movie', m.id),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class SeriesDetailView extends StatefulWidget {
+  const SeriesDetailView({super.key, required this.series});
+  final Series series;
+  @override
+  State<SeriesDetailView> createState() => _SeriesDetailViewState();
+}
+
+class _SeriesDetailViewState extends State<SeriesDetailView> {
+  List<Episode> episodes = [];
+  int season = 1;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final s = widget.series;
+    var eps = s.episodes;
+    final acc = AppStore.shared.active;
+    if (eps == null && s.seriesId != null && acc != null) {
+      try {
+        eps = await XtreamClient(acc).seriesEpisodes(s.seriesId!);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      episodes = eps ?? [];
+      final seasons = _seasons;
+      season = seasons.isEmpty ? 1 : seasons.first;
+      loading = false;
+    });
+  }
+
+  List<int> get _seasons => (episodes.map((e) => e.season).toSet().toList()..sort());
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.series;
+    final seasonEps = episodes.where((e) => e.season == season).toList();
+    return ListenableBuilder(
+      listenable: AppStore.shared,
+      builder: (context, _) {
+        final store = AppStore.shared;
+        final fav = store.isFav('series', s.id);
+        return DetailFrame(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(60, 80, 60, 20),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 260,
+                child: SingleChildScrollView(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    PosterCard(title: s.name, poster: s.poster, width: 240),
+                    if (s.plot != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(s.plot!, style: th(15, color: AppColors.text2, height: 1.5), maxLines: 10, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(height: 16),
+                    GlassButton(
+                      icon: fav ? Icons.star_rounded : Icons.star_border_rounded,
+                      label: fav ? 'في المفضلة' : 'المفضلة',
+                      onTap: () => store.toggleFav('series', s.id),
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 40),
+              Expanded(
+                child: loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : episodes.isEmpty
+                        ? const EmptyState(icon: Icons.video_library_rounded, text: 'ما فيه حلقات')
+                        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(s.name, style: th(34, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 12),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(children: [
+                                for (final n in _seasons)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(end: 10),
+                                    child: GlassButton(label: 'الموسم $n', tint: n == season ? AppColors.accent : null, size: 15, onTap: () => setState(() => season = n)),
+                                  ),
+                              ]),
+                            ),
+                            const SizedBox(height: 12),
+                            Expanded(
+                              child: ListView.builder(
+                                itemCount: seasonEps.length,
+                                itemBuilder: (context, i) {
+                                  final e = seasonEps[i];
+                                  final r = store.resumeTime('ep-${e.id}');
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                    child: Tap(
+                                      onTap: () => openPlayer(context, PlayEpisode(e, s, seasonEps)),
+                                      radius: 16,
+                                      scale: 1.01,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
+                                        child: Row(children: [
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(10),
+                                            child: SizedBox(
+                                              width: 150, height: 84,
+                                              child: NetImage(e.image, cacheWidth: 300,
+                                                  fallback: Container(color: Colors.white10, alignment: Alignment.center, child: Text('${e.number}', style: th(30, w: 500)))),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 16),
+                                          Expanded(
+                                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                              Text('${e.number}. ${e.title}', style: th(17, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                              if (e.plot != null) Text(e.plot!, style: th(14, color: AppColors.text2), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                              if (r > 0) Text('متابعة من ${fmtClock(r)}', style: th(13, color: AppColors.accent)),
+                                            ]),
+                                          ),
+                                        ]),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ]),
+              ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}

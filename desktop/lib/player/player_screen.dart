@@ -1,0 +1,807 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:window_manager/window_manager.dart';
+
+import '../core/models.dart';
+import '../core/ui.dart';
+import '../services/epg.dart';
+import '../services/library.dart';
+import '../services/quality.dart';
+import '../services/store.dart';
+import 'controller.dart';
+
+Future<void> openPlayer(BuildContext context, PlayItem item) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+      pageBuilder: (_, __, ___) => PlayerScreen(item: item),
+      transitionDuration: const Duration(milliseconds: 200),
+      reverseTransitionDuration: const Duration(milliseconds: 160),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+    ));
+
+class PlayerScreen extends StatefulWidget {
+  const PlayerScreen({super.key, required this.item});
+  final PlayItem item;
+  @override
+  State<PlayerScreen> createState() => _PlayerScreenState();
+}
+
+class _PlayerScreenState extends State<PlayerScreen> {
+  final pc = PlayerController();
+  final store = AppStore.shared;
+  final epg = EpgService.shared;
+  final focus = FocusNode();
+
+  List<Channel> liveList = [];
+  int liveIndex = 0;
+  int episodeIndex = 0;
+  bool overlay = true;
+  bool showStats = AppStore.shared.settings.showStats;
+  bool showTracks = false;
+  bool zapBanner = false;
+  bool fullScreen = false;
+  Timer? _hide, _zap, _save;
+  StreamSubscription? _completed;
+  double? _dragValue;
+  int _mutedFrom = 0;
+
+  bool get isLive => widget.item is PlayLive;
+  Channel? get channel => liveIndex >= 0 && liveIndex < liveList.length ? liveList[liveIndex] : null;
+
+  String get title => switch (widget.item) {
+        PlayLive(:final channel) => this.channel?.name ?? channel.name,
+        PlayMovie(:final movie) => movie.name,
+        PlayEpisode(:final series, :final list) => '${series.name} · ${list[episodeIndex].title}',
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    pc.addListener(_onPc);
+    _completed = pc.player.stream.completed.listen((done) {
+      if (!done) return;
+      final item = widget.item;
+      if (item is PlayEpisode && store.settings.autoplayNext && episodeIndex + 1 < item.list.length) {
+        _playEpisode(episodeIndex + 1);
+      } else if (!isLive) {
+        _resumeKey.isNotEmpty ? store.setResume(_resumeKey, 0) : null;
+      }
+    });
+    windowManager.isFullScreen().then((v) => fullScreen = v);
+    _start();
+  }
+
+  void _onPc() {
+    final s = pc.stats, ch = channel;
+    if (isLive && ch != null && s.height > 0) {
+      QualityStore.shared.record(ch, width: s.width, height: s.height, fps: s.fps, codec: s.codecShort);
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _start() {
+    switch (widget.item) {
+      case PlayLive(:final channel, :final list):
+        liveList = list.isEmpty ? [channel] : list;
+        liveIndex = liveList.indexWhere((c) => c.id == channel.id).clamp(0, liveList.length - 1);
+        _playLive();
+      case PlayMovie(:final movie):
+        pc.play(movie.url, startAt: store.resumeTime('movie-${movie.id}'), live: false);
+        _startSaving();
+      case PlayEpisode(:final episode, :final list):
+        episodeIndex = list.indexWhere((e) => e.id == episode.id).clamp(0, list.length - 1);
+        pc.play(episode.url, startAt: store.resumeTime('ep-${episode.id}'), live: false);
+        _startSaving();
+    }
+    _showOverlay();
+  }
+
+  void _playLive() {
+    final ch = channel;
+    if (ch == null) return;
+    pc.play(ch.url, live: true);
+    store.addRecent(ch.id);
+    epg.request(ch);
+  }
+
+  void _playEpisode(int i) {
+    final item = widget.item;
+    if (item is! PlayEpisode || i < 0 || i >= item.list.length) return;
+    _saveProgress();
+    setState(() => episodeIndex = i);
+    final e = item.list[i];
+    pc.play(e.url, startAt: store.resumeTime('ep-${e.id}'), live: false);
+    _showOverlay();
+  }
+
+  void _zapBy(int step) {
+    if (liveList.length < 2) return;
+    setState(() {
+      liveIndex = (liveIndex + step + liveList.length) % liveList.length;
+      zapBanner = true;
+    });
+    _playLive();
+    _zap?.cancel();
+    _zap = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => zapBanner = false);
+    });
+  }
+
+  // Resume points
+  String get _resumeKey => switch (widget.item) {
+        PlayMovie(:final movie) => 'movie-${movie.id}',
+        PlayEpisode(:final list) => 'ep-${list[episodeIndex].id}',
+        _ => '',
+      };
+
+  void _startSaving() {
+    _save?.cancel();
+    _save = Timer.periodic(const Duration(seconds: 10), (_) => _saveProgress());
+  }
+
+  void _saveProgress() {
+    if (isLive || _resumeKey.isEmpty) return;
+    final t = pc.time, len = pc.length;
+    if (len <= 0 || t <= 0) return;
+    if (t > len * 0.95) {
+      store.setResume(_resumeKey, 0);
+    } else if (t > 30) {
+      store.setResume(_resumeKey, t);
+    }
+  }
+
+  // Overlay
+  void _showOverlay() {
+    if (!overlay) setState(() => overlay = true);
+    _hide?.cancel();
+    _hide = Timer(const Duration(seconds: 4), () {
+      if (mounted && !showTracks && _dragValue == null) setState(() => overlay = false);
+    });
+  }
+
+  void _hideOverlay() {
+    _hide?.cancel();
+    setState(() => overlay = false);
+  }
+
+  Future<void> _toggleFullScreen() async {
+    fullScreen = !(await windowManager.isFullScreen());
+    await windowManager.setFullScreen(fullScreen);
+    if (mounted) setState(() {});
+  }
+
+  void _close() async {
+    if (await windowManager.isFullScreen()) await windowManager.setFullScreen(false);
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
+  void _toggleMute() {
+    if (pc.volume > 0) {
+      _mutedFrom = pc.volume;
+      pc.setVolume(0);
+    } else {
+      pc.setVolume(_mutedFrom > 0 ? _mutedFrom : 80);
+    }
+    _showOverlay();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (showTracks) {
+      if (k == LogicalKeyboardKey.escape) {
+        setState(() => showTracks = false);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored; // the panel (and its search box) gets the keys
+    }
+    if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.backspace || k == LogicalKeyboardKey.browserBack) {
+      if (fullScreen && k == LogicalKeyboardKey.escape) {
+        _toggleFullScreen();
+      } else {
+        _close();
+      }
+    } else if (k == LogicalKeyboardKey.space || k == LogicalKeyboardKey.keyK || k == LogicalKeyboardKey.mediaPlayPause) {
+      pc.togglePause();
+      _showOverlay();
+    } else if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
+      if (!isLive) {
+        final big = HardwareKeyboard.instance.isShiftPressed ? 60.0 : 10.0;
+        pc.seekBy(k == LogicalKeyboardKey.arrowRight ? big : -big);
+      }
+      _showOverlay();
+    } else if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.pageUp || k == LogicalKeyboardKey.pageDown) {
+      final up = k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.pageUp;
+      if (isLive) {
+        _zapBy(up ? -1 : 1);
+      } else {
+        pc.changeVolume(up ? 5 : -5);
+        _showOverlay();
+      }
+    } else if (k == LogicalKeyboardKey.keyF || k == LogicalKeyboardKey.f11) {
+      _toggleFullScreen();
+    } else if (k == LogicalKeyboardKey.keyI) {
+      setState(() => showStats = !showStats);
+    } else if (k == LogicalKeyboardKey.keyA) {
+      setState(() => showTracks = true);
+    } else if (k == LogicalKeyboardKey.keyM) {
+      _toggleMute();
+    } else if (k == LogicalKeyboardKey.keyN) {
+      _playEpisode(episodeIndex + 1);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void dispose() {
+    _saveProgress();
+    _hide?.cancel();
+    _zap?.cancel();
+    _save?.cancel();
+    _completed?.cancel();
+    pc.removeListener(_onPc);
+    pc.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = channel;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Focus(
+        focusNode: focus,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: MouseRegion(
+          cursor: overlay || showTracks ? SystemMouseCursors.basic : SystemMouseCursors.none,
+          onHover: (_) => _showOverlay(),
+          child: Stack(fit: StackFit.expand, children: [
+            GestureDetector(
+              onTap: () {
+                focus.requestFocus();
+                overlay ? _hideOverlay() : _showOverlay();
+              },
+              onDoubleTap: _toggleFullScreen,
+              child: Video(controller: pc.video, controls: NoVideoControls, fill: Colors.black),
+            ),
+            if (pc.stalled && !pc.failed) const Center(child: SizedBox(width: 54, height: 54, child: CircularProgressIndicator(strokeWidth: 3))),
+            if (pc.failed)
+              Center(
+                child: Glass(
+                  radius: 24,
+                  blur: 0,
+                  padding: const EdgeInsets.all(30),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.warning_amber_rounded, size: 46, color: Colors.amber),
+                    const SizedBox(height: 10),
+                    Text('ما قدرت أشغّل هذا البث', style: th(26, w: 500)),
+                    Text(isLive ? 'جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات' : 'الملف غير متاح حالياً', style: th(16, color: AppColors.text2)),
+                  ]),
+                ),
+              ),
+            if (showStats && !showTracks) Positioned(top: 90, left: 30, child: StatsPanel(stats: pc.stats)),
+            if (zapBanner && ch != null && !overlay)
+              Positioned(top: 30, left: 0, right: 0, child: Center(child: ZapBanner(channel: ch, now: epg.now(ch)))),
+            AnimatedOpacity(
+              opacity: overlay && !showTracks ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: IgnorePointer(ignoring: !overlay || showTracks, child: _overlay(ch)),
+            ),
+            if (showTracks)
+              TracksPanel(
+                pc: pc,
+                currentCategory: ch?.categoryId,
+                close: () {
+                  setState(() => showTracks = false);
+                  focus.requestFocus();
+                  _showOverlay();
+                },
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _overlay(Channel? ch) {
+    return Stack(fit: StackFit.expand, children: [
+      // top: back + title
+      Positioned(
+        top: 0, left: 0, right: 0,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(26, 20, 26, 40),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xB3000000), Colors.transparent])),
+          child: Row(children: [
+            _iconBtn(Icons.arrow_forward_rounded, 'رجوع (Esc)', _close),
+            const SizedBox(width: 14),
+            Expanded(child: Text(title, style: th(20, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            _iconBtn(fullScreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, 'ملء الشاشة (F)', _toggleFullScreen),
+          ]),
+        ),
+      ),
+      // bottom bar
+      Positioned(
+        left: 0, right: 0, bottom: 0,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(44, 50, 44, 30),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xD9000000)])),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (isLive && ch != null) _liveInfo(ch) else _seekBar(),
+            const SizedBox(height: 16),
+            _buttons(ch),
+          ]),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _iconBtn(IconData icon, String tip, VoidCallback onTap) => Tooltip(
+        message: tip,
+        child: Tap(onTap: onTap, glass: true, blur: 0, radius: 22, child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 24))),
+      );
+
+  Widget _liveInfo(Channel ch) {
+    final now = epg.now(ch);
+    final next = epg.items(ch).where((e) => e.start.isAfter(DateTime.now())).firstOrNull;
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      SizedBox(width: 96, height: 64, child: NetImage(ch.logo, fit: BoxFit.contain, fallback: const Icon(Icons.tv_rounded, size: 36, color: AppColors.text3))),
+      const SizedBox(width: 18),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${ch.number}  ${ch.name}', style: th(30, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (pc.externalAudio != null)
+            Row(children: [
+              Icon(Icons.volume_up_rounded, size: 18, color: pc.externalFailed ? Colors.orange : AppColors.accent),
+              const SizedBox(width: 6),
+              Text('الصوت من: ${pc.externalAudio!.name}  (${delayText(pc.audioDelay)})',
+                  style: th(16, color: pc.externalFailed ? Colors.orange : AppColors.accent)),
+            ]),
+          if (now != null) ...[
+            Text(now.title, style: th(19, w: 500, color: AppColors.text2), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: 420,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(value: now.progress, minHeight: 4, color: AppColors.accent, backgroundColor: Colors.white24),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text('${fmtTime(now.start)} – ${fmtTime(now.end)}', style: th(14, color: AppColors.text2)),
+          ],
+        ]),
+      ),
+      if (next != null)
+        SizedBox(
+          width: 340,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('التالي · ${fmtTime(next.start)}', style: th(15, color: AppColors.text2)),
+            Text(next.title, style: th(18, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+    ]);
+  }
+
+  Widget _seekBar() {
+    return StreamBuilder<Duration>(
+      stream: pc.player.stream.position,
+      builder: (context, _) {
+        final len = pc.length;
+        final t = _dragValue != null ? _dragValue! * len : pc.time;
+        return Directionality(
+          textDirection: TextDirection.ltr, // timeline runs left -> right
+          child: Row(children: [
+            Text(fmtClock(t), style: th(17, w: 500, color: _dragValue != null ? AppColors.accent : Colors.white)),
+            Expanded(
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 5,
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                  activeTrackColor: AppColors.accent,
+                  inactiveTrackColor: Colors.white24,
+                  thumbColor: Colors.white,
+                ),
+                child: Slider(
+                  value: len > 0 ? (t / len).clamp(0.0, 1.0) : 0,
+                  onChanged: len > 0
+                      ? (v) {
+                          setState(() => _dragValue = v);
+                          _showOverlay();
+                        }
+                      : null,
+                  onChangeEnd: (v) {
+                    pc.seekTo(v);
+                    setState(() => _dragValue = null);
+                  },
+                ),
+              ),
+            ),
+            Text(fmtClock(len), style: th(17, w: 500)),
+          ]),
+        );
+      },
+    );
+  }
+
+  Widget _buttons(Channel? ch) {
+    final item = widget.item;
+    final hasNext = item is PlayEpisode && episodeIndex + 1 < item.list.length;
+    return Wrap(spacing: 12, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      GlassButton(blur: 0, 
+        icon: pc.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        label: pc.isPlaying ? 'إيقاف مؤقت' : 'تشغيل',
+        size: 15,
+        onTap: () {
+          pc.togglePause();
+          _showOverlay();
+        },
+      ),
+      GlassButton(blur: 0, 
+        icon: Icons.monitor_heart_outlined,
+        label: showStats ? 'إخفاء بيانات البث' : 'بيانات البث',
+        size: 15,
+        onTap: () => setState(() => showStats = !showStats),
+      ),
+      if (isLive && ch != null)
+        ListenableBuilder(
+          listenable: store,
+          builder: (_, __) => GlassButton(blur: 0, 
+            icon: store.isFav('live', ch.id) ? Icons.star_rounded : Icons.star_border_rounded,
+            label: store.isFav('live', ch.id) ? 'إزالة من المفضلة' : 'المفضلة',
+            size: 15,
+            onTap: () => store.toggleFav('live', ch.id),
+          ),
+        ),
+      GlassButton(blur: 0, icon: Icons.subtitles_outlined, label: 'الصوت والترجمة', size: 15, onTap: () => setState(() => showTracks = true)),
+      Glass(
+        radius: 40,
+        blur: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: 'كتم (M)',
+              onPressed: _toggleMute,
+              icon: Icon(pc.volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 22),
+            ),
+            SizedBox(
+              width: 140,
+              child: Slider(
+                value: pc.volume.toDouble(),
+                max: 100,
+                activeColor: Colors.white,
+                inactiveColor: Colors.white24,
+                onChanged: (v) {
+                  pc.setVolume(v.round());
+                  _showOverlay();
+                },
+              ),
+            ),
+            SizedBox(width: 44, child: Text('${pc.volume}%', style: th(14, w: 500))),
+          ]),
+        ),
+      ),
+      if (hasNext) GlassButton(blur: 0, icon: Icons.skip_next_rounded, label: 'الحلقة التالية', size: 15, onTap: () => _playEpisode(episodeIndex + 1)),
+    ]);
+  }
+}
+
+String delayText(double d) {
+  if (d == 0) return 'بدون تأخير';
+  final s = d.abs() == d.abs().roundToDouble() ? d.abs().toStringAsFixed(0) : d.abs().toStringAsFixed(2);
+  return '${d > 0 ? '+' : '−'}$s ث';
+}
+
+class StatsPanel extends StatelessWidget {
+  const StatsPanel({super.key, required this.stats});
+  final StreamStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(String k, String v) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Text(k, style: th(15, color: AppColors.text2)),
+            const Spacer(),
+            Directionality(textDirection: TextDirection.ltr, child: Text(v, style: th(15, w: 500))),
+          ]),
+        );
+    return SizedBox(
+      width: 380,
+      child: Glass(
+        radius: 20,
+        blur: 0,
+        opacity: 0.12,
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            const Icon(Icons.monitor_heart_outlined, color: Colors.orange, size: 22),
+            const SizedBox(width: 8),
+            Text('بيانات البث'.tw, style: th(20, w: 500, color: Colors.orange)),
+          ]),
+          const SizedBox(height: 8),
+          row('الفيديو', stats.videoCodec),
+          row('الدقة', stats.resolution),
+          row('الفريمات', stats.nominalFps == '—' ? stats.measuredFps : '${stats.nominalFps} (فعلي ${stats.measuredFps})'),
+          row('نوع المسح', stats.scanType),
+          row('معدل البيانات', stats.bitrate),
+          row('الصوت', stats.audioCodec),
+          row('قنوات الصوت', stats.audioDetail),
+          row('فك التشفير', stats.decoder),
+          row('فريمات ضايعة', '${stats.dropped}'),
+        ]),
+      ),
+    );
+  }
+}
+
+class ZapBanner extends StatelessWidget {
+  const ZapBanner({super.key, required this.channel, this.now});
+  final Channel channel;
+  final EpgItem? now;
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        radius: 40,
+        blur: 0,
+        opacity: 0.14,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: 64, height: 42, child: NetImage(channel.logo, fit: BoxFit.contain, fallback: const Icon(Icons.tv_rounded))),
+          const SizedBox(width: 14),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('${channel.number}  ${channel.name}', style: th(24, w: 500)),
+            if (now != null) Text(now!.title, style: th(15, color: AppColors.text2)),
+          ]),
+        ]),
+      );
+}
+
+/// Audio / subtitle picker inside the player, plus "sound from another channel".
+class TracksPanel extends StatefulWidget {
+  const TracksPanel({super.key, required this.pc, required this.close, this.currentCategory});
+  final PlayerController pc;
+  final VoidCallback close;
+  final String? currentCategory;
+  @override
+  State<TracksPanel> createState() => _TracksPanelState();
+}
+
+class _TracksPanelState extends State<TracksPanel> {
+  bool choosing = false;
+
+  PlayerController get pc => widget.pc;
+
+  Widget _option(String label, bool on, VoidCallback onTap, {bool autofocus = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Tap(
+          onTap: onTap,
+          radius: 12,
+          scale: 1.02,
+          autofocus: autofocus,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Expanded(child: Text(label, style: th(16, w: on ? 500 : 400, color: on ? Colors.black : Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (on) const Icon(Icons.check_rounded, size: 18, color: Colors.black),
+            ]),
+          ),
+        ),
+      );
+
+  String _trackName(String? title, String? lang, int i) {
+    final parts = [if (title != null && title.isNotEmpty) title, if (lang != null && lang.isNotEmpty) lang.toUpperCase()];
+    return parts.isEmpty ? 'مسار ${i + 1}' : parts.join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.close,
+      child: Container(
+        color: Colors.black.withValues(alpha: 0.45),
+        alignment: Alignment.center,
+        child: GestureDetector(
+          onTap: () {},
+          child: SizedBox(
+            width: 1040,
+            height: 600,
+            child: Glass(
+              radius: 28,
+              blur: 0,
+              opacity: 0.32,
+              padding: const EdgeInsets.all(26),
+              child: choosing
+                  ? SourceChooser(
+                      initialCategory: widget.currentCategory,
+                      pick: (ch) {
+                        pc.startExternalAudio(ch);
+                        setState(() => choosing = false);
+                      },
+                      back: () => setState(() => choosing = false),
+                    )
+                  : ListenableBuilder(listenable: pc, builder: (_, __) => _main()),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _main() {
+    final audio = pc.audioTracks, subs = pc.subtitleTracks;
+    final ext = pc.externalAudio;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Text('الصوت والترجمة'.tw, style: th(26, w: 500)),
+        const Spacer(),
+        Tap(onTap: widget.close, glass: true, blur: 0, radius: 20, child: const SizedBox(width: 40, height: 40, child: Icon(Icons.close_rounded))),
+      ]),
+      const SizedBox(height: 14),
+      Expanded(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: ListView(children: [
+              Text('الصوت', style: th(17, w: 500, color: AppColors.accent)),
+              const SizedBox(height: 6),
+              if (audio.isEmpty) Text('مسار واحد', style: th(15, color: AppColors.text2)),
+              for (var i = 0; i < audio.length; i++)
+                _option(_trackName(audio[i].title, audio[i].language, i), ext == null && (pc.currentAudio == audio[i].id || (i == 0 && pc.currentAudio == 'auto')), () => pc.setAudio(audio[i]), autofocus: i == 0),
+            ]),
+          ),
+          const SizedBox(width: 22),
+          Expanded(
+            child: ListView(children: [
+              Text('الترجمة', style: th(17, w: 500, color: AppColors.accent)),
+              const SizedBox(height: 6),
+              _option('بدون ترجمة', pc.currentSubtitle == 'no' || subs.every((s) => s.id != pc.currentSubtitle), () => pc.setSubtitle(SubtitleTrack.no())),
+              for (var i = 0; i < subs.length; i++)
+                _option(_trackName(subs[i].title, subs[i].language, i), pc.currentSubtitle == subs[i].id, () => pc.setSubtitle(subs[i])),
+            ]),
+          ),
+          const SizedBox(width: 22),
+          Expanded(
+            child: ListView(children: [
+              Text('صوت من قناة ثانية', style: th(17, w: 500, color: AppColors.accent)),
+              const SizedBox(height: 6),
+              Text(
+                ext == null ? 'تسمع صوت قناة ثانية (مثلاً معلق آخر) مع صورة هذي القناة.' : 'الصوت الحين من: ${ext.name}${pc.externalFailed ? ' (ما اشتغل)' : ''}',
+                style: th(15, color: pc.externalFailed ? Colors.orange : AppColors.text2, height: 1.5),
+              ),
+              const SizedBox(height: 10),
+              _option('اختيار قناة…', false, () => setState(() => choosing = true)),
+              if (ext != null) ...[
+                const SizedBox(height: 12),
+                Text('تأخير الصوت: ${delayText(pc.audioDelay)}', style: th(16, w: 500)),
+                const SizedBox(height: 8),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final (l, v) in const [('−1', -1.0), ('−¼', -0.25), ('+¼', 0.25), ('+1', 1.0)])
+                      GlassButton(blur: 0, label: l, size: 15, onTap: () => pc.setAudioDelay(pc.audioDelay + v)),
+                    GlassButton(blur: 0, label: '0', size: 15, onTap: () => pc.setAudioDelay(0)),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                _option('رجّع صوت القناة', false, () => pc.stopExternalAudio()),
+              ],
+            ]),
+          ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// Pick the channel whose sound to play: search all channels, or browse by category.
+class SourceChooser extends StatefulWidget {
+  const SourceChooser({super.key, required this.pick, required this.back, this.initialCategory});
+  final ValueChanged<Channel> pick;
+  final VoidCallback back;
+  final String? initialCategory;
+  @override
+  State<SourceChooser> createState() => _SourceChooserState();
+}
+
+class _SourceChooserState extends State<SourceChooser> {
+  final q = TextEditingController();
+  String query = '';
+  late String cat;
+
+  @override
+  void initState() {
+    super.initState();
+    final favs = AppStore.shared.favIds('live');
+    cat = favs.isNotEmpty ? '__fav' : (widget.initialCategory ?? '');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lib = Library.shared;
+    final favs = AppStore.shared.favIds('live').map((id) => lib.channelById[id]).whereType<Channel>().toList();
+    final cats = [if (favs.isNotEmpty) const Category('__fav', '⭐ المفضلة'), ...lib.catalog.liveCats];
+    final needle = query.trim().toLowerCase();
+    final List<Channel> list = needle.length >= 2
+        ? lib.catalog.live.where((c) => c.name.toLowerCase().contains(needle)).take(80).toList()
+        : cat == '__fav'
+            ? favs
+            : lib.channels(cat);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Tap(onTap: widget.back, glass: true, blur: 0, radius: 20, child: const SizedBox(width: 40, height: 40, child: Icon(Icons.arrow_forward_rounded))),
+        const SizedBox(width: 12),
+        Text('اختر القناة اللي تبي صوتها'.tw, style: th(24, w: 500)),
+      ]),
+      const SizedBox(height: 10),
+      TextField(
+        controller: q,
+        autofocus: true,
+        style: th(16),
+        onChanged: (v) => setState(() => query = v),
+        decoration: InputDecoration(
+          hintText: 'ابحث في كل القنوات',
+          hintStyle: th(15, color: AppColors.text3),
+          prefixIcon: const Icon(Icons.search_rounded),
+          filled: true,
+          fillColor: Colors.black.withValues(alpha: 0.35),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        ),
+      ),
+      const SizedBox(height: 10),
+      if (needle.length < 2)
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: cats.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => Center(
+              child: GlassButton(blur: 0, 
+                label: cats[i].name,
+                size: 14,
+                tint: cats[i].id == cat ? AppColors.purple : null,
+                onTap: () => setState(() => cat = cats[i].id),
+              ),
+            ),
+          ),
+        ),
+      const SizedBox(height: 8),
+      Expanded(
+        child: list.isEmpty
+            ? const EmptyState(icon: Icons.tv_off_rounded, text: 'ما فيه قنوات')
+            : ListView.builder(
+                itemCount: list.length,
+                itemBuilder: (_, i) {
+                  final ch = list[i];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Tap(
+                      onTap: () => widget.pick(ch),
+                      radius: 12,
+                      scale: 1.01,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
+                        child: Row(children: [
+                          SizedBox(width: 60, height: 36, child: NetImage(ch.logo, fit: BoxFit.contain, cacheWidth: 120, fallback: const Icon(Icons.tv_rounded, color: AppColors.text3))),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text('${ch.number}  ${ch.name}', style: th(16), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        ]),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    ]);
+  }
+}

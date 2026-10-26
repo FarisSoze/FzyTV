@@ -1,0 +1,100 @@
+# Builds FzyTV for Windows (Flutter + mpv) on a Windows runner.
+# - Push to main that touches desktop/: build and keep the files as a workflow artifact.
+# - Tag win-v1.1-beta1: publish a test (pre-)release "FzyTV Windows 1.1-beta1".
+# - Tag win-v1.1: attach the Windows files to the main release v1.1 (next to the Apple TV / iPad files).
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/windows.yml']
+    tags: ['win-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.8
+          cache: true
+
+      - name: "Version from tag (win-v1.1-beta1 -> 1.1-beta1)"
+        run: |
+          case "$GITHUB_REF" in refs/tags/win-v*) VER="${GITHUB_REF_NAME#win-v}";; *) VER="1.1-dev";; esac
+          NUM="${VER%%-*}"; case "$NUM" in *.*.*) ;; *) NUM="$NUM.0";; esac
+          echo "VER=$VER" >> "$GITHUB_ENV"; echo "NUM=$NUM" >> "$GITHUB_ENV"
+          echo "Version $VER ($NUM)"
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Check code
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings | tee analyze.txt || true
+          grep -E "^\s*error " analyze.txt | while read -r l; do echo "::error::$l"; done || true
+          ! grep -qE "^\s*error " analyze.txt
+
+      - name: Build Windows app
+        run: |
+          flutter build windows --release --build-name="$NUM" --build-number="$GITHUB_RUN_NUMBER" --dart-define=APP_VERSION="$VER" 2>&1 | tee build.txt
+          grep -E "error|Error:" build.txt | head -20 | while read -r l; do echo "::error::$l"; done || true
+          test -f build/windows/x64/runner/Release/FzyTV.exe || { echo "::error::FzyTV.exe was not built"; exit 1; }
+          test -f build/windows/x64/runner/Release/libmpv-2.dll || { echo "::error::libmpv-2.dll missing (video engine)"; exit 1; }
+
+      - name: Package (zip + installer)
+        run: |
+          ZIP="FzyTV-Windows-v$VER.zip"
+          (cd build/windows/x64/runner/Release && 7z a -tzip "../../../../../$ZIP" . >/dev/null)
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || { choco install innosetup -y --no-progress >/dev/null; }
+          "$ISCC" //Q installer.iss
+          ls -la *.zip *.exe
+          for f in "$ZIP" "FzyTV-Windows-v$VER-Setup.exe"; do
+            [ $(stat -c%s "$f") -gt 15000000 ] || { echo "::error::$f is too small"; exit 1; }
+          done
+
+      - name: Upload files
+        uses: actions/upload-artifact@v4
+        with:
+          name: FzyTV-Windows
+          path: |
+            desktop/FzyTV-Windows-*.zip
+            desktop/FzyTV-Windows-*-Setup.exe
+          retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/win-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILES="FzyTV-Windows-v$VER.zip FzyTV-Windows-v$VER-Setup.exe"
+          case "$VER" in
+            *beta*)
+              REL="win-v$VER"
+              cat > notes.md <<EOF
+          نسخة تجريبية من FzyTV لويندوز.
+
+          - FzyTV-Windows-v$VER-Setup.exe: مثبّت (اختصار في قائمة ابدأ وسطح المكتب).
+          - FzyTV-Windows-v$VER.zip: بدون تثبيت، فك الضغط وشغّل FzyTV.exe.
+          EOF
+              if gh release view "$REL" >/dev/null 2>&1; then gh release upload "$REL" $FILES --clobber
+              else gh release create "$REL" $FILES --title "FzyTV Windows $VER" --notes-file notes.md --prerelease; fi
+              ;;
+            *)
+              REL="v$VER"   # final: next to the Apple TV / iPad files
+              if gh release view "$REL" >/dev/null 2>&1; then gh release upload "$REL" $FILES --clobber
+              else gh release create "$REL" $FILES --title "FzyTV $VER" --notes "FzyTV $VER"; fi
+              ;;
+          esac

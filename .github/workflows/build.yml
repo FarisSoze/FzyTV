@@ -6,6 +6,7 @@ name: Build tvOS IPA
 on:
   push:
     branches: [main]
+    paths-ignore: ['desktop/**', '.github/workflows/windows.yml']
     tags: ['v*', 'publish-*']   # publish-1.0 = rebuild and attach files to release v1.0
   workflow_dispatch:
 

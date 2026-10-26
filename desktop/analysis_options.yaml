@@ -1,0 +1,6 @@
+analyzer:
+  exclude:
+    - build/**
+    - windows/**
+  errors:
+    unused_import: warning

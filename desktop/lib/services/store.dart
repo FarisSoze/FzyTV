@@ -1,0 +1,190 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../core/models.dart';
+
+class Settings {
+  bool showStats = false; // stream info panel always on
+  String liveFormat = 'ts'; // "ts" (fastest) or "m3u8"
+  int bufferMs = 1000; // network caching
+  bool autoplayNext = true;
+  bool probeQuality = true; // read a second of a focused channel to show "4K · 50"
+  String userName = '';
+  bool askedName = false;
+  int volume = 100;
+
+  Map<String, dynamic> toJson() => {
+        'showStats': showStats, 'liveFormat': liveFormat, 'bufferMs': bufferMs, 'autoplayNext': autoplayNext,
+        'probeQuality': probeQuality, 'userName': userName, 'askedName': askedName, 'volume': volume,
+      };
+
+  // Missing keys (older backups, Apple TV backups) fall back to defaults.
+  static Settings fromJson(Map<String, dynamic>? j) {
+    final s = Settings();
+    if (j == null) return s;
+    s.showStats = j['showStats'] is bool ? j['showStats'] as bool : false;
+    s.liveFormat = j['liveFormat'] is String ? j['liveFormat'] as String : 'ts';
+    s.bufferMs = j['bufferMs'] is int ? j['bufferMs'] as int : 1000;
+    s.autoplayNext = j['autoplayNext'] is bool ? j['autoplayNext'] as bool : true;
+    s.probeQuality = j['probeQuality'] is bool ? j['probeQuality'] as bool : true;
+    s.userName = j['userName'] is String ? j['userName'] as String : '';
+    s.askedName = j['askedName'] is bool ? j['askedName'] as bool : false;
+    s.volume = j['volume'] is int ? j['volume'] as int : 100;
+    return s;
+  }
+}
+
+/// Accounts, favorites, resume points and settings. Saved as JSON in the app's data folder.
+/// The file format is the same as the Apple TV backup, so a backup works on both.
+class AppStore extends ChangeNotifier {
+  AppStore._();
+  static final AppStore shared = AppStore._();
+
+  List<Account> accounts = [];
+  String? activeId;
+  List<String> favorites = []; // "<account>|<kind>|<id>"
+  Set<String> _favSet = {};
+  Map<String, double> resume = {};
+  List<String> recents = [];
+  Settings settings = Settings();
+
+  late Directory dataDir;
+  File get _file => File('${dataDir.path}${Platform.pathSeparator}state.json');
+
+  Future<void> init() async {
+    final base = await getApplicationSupportDirectory();
+    dataDir = base;
+    if (!dataDir.existsSync()) dataDir.createSync(recursive: true);
+    try {
+      if (_file.existsSync()) _apply(jsonDecode(_file.readAsStringSync()) as Map<String, dynamic>);
+    } catch (_) {}
+  }
+
+  Account? get active {
+    for (final a in accounts) {
+      if (a.id == activeId) return a;
+    }
+    return accounts.isEmpty ? null : accounts.first;
+  }
+
+  void setActive(String id) {
+    activeId = id;
+    changed();
+  }
+
+  // Favorites / resume
+  String favKey(String kind, String id) => '${active?.id ?? ''}|$kind|$id';
+  bool isFav(String kind, String id) => _favSet.contains(favKey(kind, id));
+  void toggleFav(String kind, String id) {
+    final k = favKey(kind, id);
+    if (!favorites.remove(k)) favorites.insert(0, k);
+    _favSet = favorites.toSet();
+    changed();
+  }
+
+  List<String> favIds(String kind) {
+    final p = '${active?.id ?? ''}|$kind|';
+    return favorites.where((f) => f.startsWith(p)).map((f) => f.substring(p.length)).toList();
+  }
+
+  String _resumeKey(String id) => '${active?.id ?? ''}|$id';
+  double resumeTime(String id) => resume[_resumeKey(id)] ?? 0;
+  void setResume(String id, double t) {
+    final k = _resumeKey(id);
+    if (t <= 0) {
+      resume.remove(k);
+    } else {
+      resume[k] = t;
+    }
+    if (resume.length > 400) {
+      final keep = resume.entries.toList().sublist(resume.length - 300);
+      resume = {for (final e in keep) e.key: e.value};
+    }
+    _saveSoon();
+  }
+
+  void addRecent(String channelId) {
+    recents.remove(channelId);
+    recents.insert(0, channelId);
+    if (recents.length > 30) recents = recents.sublist(0, 30);
+    _saveSoon();
+  }
+
+  // Accounts
+  void add(Account a) {
+    final i = accounts.indexWhere((x) => x.server == a.server && x.username == a.username);
+    if (i >= 0) {
+      accounts[i] = Account(id: accounts[i].id, name: a.name, kind: a.kind, server: a.server, username: a.username, password: a.password, epgUrl: a.epgUrl);
+      activeId = accounts[i].id;
+    } else {
+      accounts.add(a);
+      activeId = a.id;
+    }
+    changed();
+  }
+
+  void remove(String id) {
+    accounts.removeWhere((a) => a.id == id);
+    favorites.removeWhere((f) => f.startsWith('$id|'));
+    _favSet = favorites.toSet();
+    if (activeId == id) activeId = accounts.isEmpty ? null : accounts.first.id;
+    changed();
+  }
+
+  // Backup
+  Map<String, dynamic> _snapshot() => {
+        'accounts': accounts.map((a) => a.toJson()).toList(),
+        'activeId': activeId,
+        'favorites': favorites,
+        'resume': resume,
+        'recents': recents,
+        'settings': settings.toJson(),
+      };
+
+  String exportJson() => const JsonEncoder.withIndent('  ').convert(_snapshot());
+
+  bool importJson(String text) {
+    try {
+      final j = jsonDecode(text) as Map<String, dynamic>;
+      if (j['accounts'] is! List) return false;
+      _apply(j);
+      changed();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _apply(Map<String, dynamic> j) {
+    accounts = ((j['accounts'] as List?) ?? []).map((e) => Account.fromJson(e as Map<String, dynamic>)).toList();
+    activeId = j['activeId'] as String?;
+    favorites = ((j['favorites'] as List?) ?? []).cast<String>().toList();
+    _favSet = favorites.toSet();
+    resume = ((j['resume'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as num).toDouble()));
+    recents = ((j['recents'] as List?) ?? []).cast<String>().toList();
+    settings = Settings.fromJson(j['settings'] as Map<String, dynamic>?);
+  }
+
+  /// Something visible changed: redraw and save.
+  void changed() {
+    notifyListeners();
+    _saveSoon();
+  }
+
+  bool _pending = false;
+  void _saveSoon() {
+    if (_pending) return;
+    _pending = true;
+    Future.delayed(const Duration(milliseconds: 400), () {
+      _pending = false;
+      try {
+        final tmp = File('${_file.path}.tmp');
+        tmp.writeAsStringSync(jsonEncode(_snapshot()));
+        tmp.renameSync(_file.path);
+      } catch (_) {}
+    });
+  }
+}

@@ -1,0 +1,350 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+
+import '../core/models.dart';
+import '../core/ui.dart';
+import '../main.dart';
+import '../player/player_screen.dart';
+import '../services/epg.dart';
+import '../services/library.dart';
+import '../services/store.dart';
+import 'home.dart';
+import 'root.dart';
+import 'vod.dart';
+
+/// A titled horizontal row (favorites / search results).
+class _Shelf extends StatelessWidget {
+  const _Shelf({required this.title, required this.children, this.height = 300});
+  final String title;
+  final List<Widget> children;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title.tw, style: th(24, w: 500)),
+        SizedBox(
+          height: height,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+            itemCount: children.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 20),
+            itemBuilder: (_, i) => children[i],
+          ),
+        ),
+        const SizedBox(height: 10),
+      ]);
+}
+
+class _ChannelTile extends StatelessWidget {
+  const _ChannelTile({required this.ch, required this.list});
+  final Channel ch;
+  final List<Channel> list;
+
+  @override
+  Widget build(BuildContext context) {
+    EpgService.shared.request(ch);
+    return Tap(
+      onTap: () => openPlayer(context, PlayLive(ch, list)),
+      onSecondary: () => AppStore.shared.toggleFav('live', ch.id),
+      glass: true,
+      radius: 18,
+      child: SizedBox(
+        width: 200,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            SizedBox(height: 70, child: NetImage(ch.logo, fit: BoxFit.contain, cacheWidth: 240, fallback: const Icon(Icons.tv_rounded, size: 40, color: AppColors.text3))),
+            const SizedBox(height: 8),
+            Text(ch.name, style: th(15, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ListenableBuilder(
+              listenable: EpgService.shared,
+              builder: (_, __) => Text(EpgService.shared.now(ch)?.title ?? ' ', style: th(13, color: AppColors.text2), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _movieTile(BuildContext context, Movie m) => Tap(
+      onTap: () => Navigator.of(context).push(fadeRoute(MovieDetailView(movie: m))),
+      radius: 14,
+      child: PosterCard(title: m.name, poster: m.poster, width: 160),
+    );
+
+Widget _seriesTile(BuildContext context, Series s) => Tap(
+      onTap: () => Navigator.of(context).push(fadeRoute(SeriesDetailView(series: s))),
+      radius: 14,
+      child: PosterCard(title: s.name, poster: s.poster, width: 160),
+    );
+
+// MARK: Favorites
+
+class FavoritesView extends StatelessWidget {
+  const FavoritesView({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([Library.shared, AppStore.shared]),
+        builder: (context, _) {
+          final lib = Library.shared, store = AppStore.shared;
+          final channels = store.favIds('live').map((id) => lib.channelById[id]).whereType<Channel>().toList();
+          final movies = store.favIds('movie').map((id) => lib.movieById[id]).whereType<Movie>().toList();
+          final series = store.favIds('series').map((id) => lib.seriesById[id]).whereType<Series>().toList();
+          if (channels.isEmpty && movies.isEmpty && series.isEmpty) {
+            return const EmptyState(
+                icon: Icons.star_border_rounded, text: 'ما أضفت شي للمفضلة للحين.\nاضغط بالزر اليمين على أي قناة أو فيلم، أو استخدم زر النجمة.');
+          }
+          return ListView(padding: const EdgeInsets.fromLTRB(48, 24, 48, 30), children: [
+            if (channels.isNotEmpty) _Shelf(title: 'القنوات', height: 190, children: [for (final c in channels) _ChannelTile(ch: c, list: channels)]),
+            if (movies.isNotEmpty) _Shelf(title: 'الأفلام', children: [for (final m in movies) _movieTile(context, m)]),
+            if (series.isNotEmpty) _Shelf(title: 'المسلسلات', children: [for (final s in series) _seriesTile(context, s)]),
+          ]);
+        },
+      );
+}
+
+// MARK: Search
+
+class SearchView extends StatefulWidget {
+  const SearchView({super.key});
+  @override
+  State<SearchView> createState() => _SearchViewState();
+}
+
+class _SearchViewState extends State<SearchView> {
+  final q = TextEditingController();
+  Timer? _debounce;
+  int _gen = 0;
+  ({List<Channel> live, List<Movie> movies, List<Series> series}) results = (live: [], movies: [], series: []);
+
+  void _changed(String text) {
+    _debounce?.cancel();
+    if (text.trim().length < 2) {
+      setState(() => results = (live: [], movies: [], series: []));
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      final gen = ++_gen;
+      final r = await Library.shared.search(text.trim());
+      if (mounted && gen == _gen) setState(() => results = r);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = results.live.isEmpty && results.movies.isEmpty && results.series.isEmpty;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(48, 20, 48, 0),
+      child: Column(children: [
+        SizedBox(width: 640, child: Field(controller: q, label: 'ابحث في القنوات والأفلام والمسلسلات', onChanged: _changed)),
+        const SizedBox(height: 10),
+        Expanded(
+          child: empty
+              ? EmptyState(icon: Icons.search_rounded, text: q.text.trim().length < 2 ? 'اكتب اسم قناة أو فيلم أو مسلسل' : 'ما لقيت نتائج')
+              : ListView(children: [
+                  if (results.live.isNotEmpty) _Shelf(title: 'القنوات', height: 190, children: [for (final c in results.live) _ChannelTile(ch: c, list: results.live)]),
+                  if (results.movies.isNotEmpty) _Shelf(title: 'الأفلام', children: [for (final m in results.movies) _movieTile(context, m)]),
+                  if (results.series.isNotEmpty) _Shelf(title: 'المسلسلات', children: [for (final s in results.series) _seriesTile(context, s)]),
+                ]),
+        ),
+      ]),
+    );
+  }
+}
+
+// MARK: Settings
+
+Future<void> restoreBackup(BuildContext context) async {
+  final f = await openFile(acceptedTypeGroups: const [XTypeGroup(label: 'FzyTV backup', extensions: ['json'])]);
+  if (f == null) return;
+  final ok = AppStore.shared.importJson(await f.readAsString());
+  if (ok) Library.shared.load(AppStore.shared.active, force: true);
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'رجعت إعداداتك ✓' : 'الملف غير صالح', style: th(16))));
+  }
+}
+
+Future<void> exportBackup(BuildContext context) async {
+  final loc = await getSaveLocation(suggestedName: 'fzytv-backup.json', acceptedTypeGroups: const [XTypeGroup(label: 'JSON', extensions: ['json'])]);
+  if (loc == null) return;
+  await File(loc.path).writeAsString(AppStore.shared.exportJson());
+  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('انحفظت النسخة الاحتياطية ✓', style: th(16))));
+}
+
+class SettingsView extends StatefulWidget {
+  const SettingsView({super.key});
+  @override
+  State<SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends State<SettingsView> {
+  late final name = TextEditingController(text: AppStore.shared.settings.userName);
+
+  Widget _section(String title, List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Glass(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title.tw, style: th(21, w: 500, color: AppColors.accent)),
+            const SizedBox(height: 8),
+            ...children,
+          ]),
+        ),
+      );
+
+  Widget _choice<T>(String label, T value, List<(T, String)> options, ValueChanged<T> onChanged) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          Expanded(child: Text(label, style: th(16, color: AppColors.text2))),
+          SegmentedButton<T>(
+            segments: [for (final o in options) ButtonSegment(value: o.$1, label: Text(o.$2, style: th(14)))],
+            selected: {value},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: AppStore.shared,
+      builder: (context, _) {
+        final store = AppStore.shared, st = store.settings;
+        return Center(
+          child: SizedBox(
+            width: 820,
+            child: ListView(padding: const EdgeInsets.fromLTRB(0, 24, 0, 40), children: [
+              _section('الحسابات', [
+                for (final a in store.accounts)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    onTap: () => store.setActive(a.id),
+                    leading: Icon(store.active?.id == a.id ? Icons.check_circle_rounded : Icons.circle_outlined,
+                        color: store.active?.id == a.id ? AppColors.accent : AppColors.text3),
+                    title: Text(a.name, style: th(17, w: 500)),
+                    subtitle: Text(a.kind == AccountKind.xtream ? 'Xtream · ${a.username}' : 'M3U', style: th(14, color: AppColors.text2)),
+                    trailing: IconButton(
+                      tooltip: 'حذف الحساب',
+                      icon: const Icon(Icons.delete_outline_rounded, color: AppColors.text3),
+                      onPressed: () => _confirmDelete(a),
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GlassButton(icon: Icons.add_rounded, label: 'إضافة حساب', size: 15, onTap: _addAccount),
+                ),
+              ]),
+              _section('الملف الشخصي', [
+                Field(controller: name, label: 'اسمك (يطلع في الرئيسية)', onChanged: (v) {
+                  st.userName = v;
+                  store.changed();
+                }),
+              ]),
+              _section('التشغيل', [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('إظهار بيانات البث دائماً', style: th(16)),
+                  value: st.showStats,
+                  onChanged: (v) {
+                    st.showStats = v;
+                    store.changed();
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('فحص جودة القناة في القائمة (مثل 4K · 50)', style: th(16)),
+                  value: st.probeQuality,
+                  onChanged: (v) {
+                    st.probeQuality = v;
+                    store.changed();
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('تشغيل الحلقة التالية تلقائياً', style: th(16)),
+                  value: st.autoplayNext,
+                  onChanged: (v) {
+                    st.autoplayNext = v;
+                    store.changed();
+                  },
+                ),
+                _choice<String>('صيغة البث المباشر', st.liveFormat, const [('ts', 'TS (أسرع)'), ('m3u8', 'HLS (m3u8)')], (v) {
+                  st.liveFormat = v;
+                  store.changed();
+                  Library.shared.load(store.active, force: true);
+                }),
+                _choice<int>('التخزين المؤقت', st.bufferMs, const [(500, 'منخفض · تبديل أسرع'), (1000, 'عادي'), (3000, 'عالي · للإنترنت الضعيف')], (v) {
+                  st.bufferMs = v;
+                  store.changed();
+                }),
+              ]),
+              _section('القوائم والنسخ الاحتياطي', [
+                Wrap(spacing: 12, runSpacing: 12, children: [
+                  GlassButton(icon: Icons.refresh_rounded, label: 'تحديث القوائم الحين', size: 15, onTap: () => Library.shared.load(store.active, force: true)),
+                  GlassButton(icon: Icons.download_rounded, label: 'حفظ نسخة احتياطية', size: 15, onTap: () => exportBackup(context)),
+                  GlassButton(icon: Icons.upload_rounded, label: 'استرجاع نسخة احتياطية', size: 15, onTap: () => restoreBackup(context)),
+                ]),
+                const SizedBox(height: 8),
+                Text('النسخة الاحتياطية نفسها تشتغل على Apple TV وعلى ويندوز.', style: th(14, color: AppColors.text3)),
+              ]),
+              _section('اختصارات المشغّل', [
+                for (final (k, v) in const [
+                  ('مسافة', 'تشغيل / إيقاف مؤقت'),
+                  ('← →', 'تقديم وترجيع 10 ثواني (الأفلام والمسلسلات)'),
+                  ('↑ ↓', 'القناة السابقة / التالية (المباشر) · الصوت (الأفلام)'),
+                  ('F أو دبل كليك', 'ملء الشاشة'),
+                  ('I', 'بيانات البث'),
+                  ('A', 'الصوت والترجمة'),
+                  ('M', 'كتم الصوت'),
+                  ('Esc', 'رجوع'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(children: [
+                      SizedBox(width: 150, child: Text(k, style: th(15, w: 500))),
+                      Text(v, style: th(15, color: AppColors.text2)),
+                    ]),
+                  ),
+              ]),
+              Center(child: Text('FzyTV $appVersion · Windows', style: th(14, color: AppColors.text3))),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+
+  void _addAccount() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: SizedBox(width: 560, child: AddAccountForm(onDone: () => Navigator.of(ctx).pop())),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(Account a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('حذف الحساب؟', style: th(22, w: 500)),
+        content: Text(a.name, style: th(17)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('إلغاء', style: th(16))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.redAccent), onPressed: () => Navigator.pop(ctx, true), child: Text('حذف', style: th(16))),
+        ],
+      ),
+    );
+    if (ok == true) AppStore.shared.remove(a.id);
+  }
+}
