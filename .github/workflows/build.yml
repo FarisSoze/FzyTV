@@ -36,13 +36,16 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -workspace IPTVPlayer.xcworkspace -scheme IPTVPlayer -configuration Release             -sdk appletvos -destination 'generic/platform=tvOS' -derivedDataPath build             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""             build | tee build-tv.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-appletvos/IPTVPlayer.app || { grep -E "error:" -B2 -A4 build-tv.log | head -150; exit 1; }
+          grep -E "error:" build-tv.log | sort -u | head -20 | while read -r l; do echo "::error::$l"; done
+          # the app must contain its program, not just resources
+          test -f build/Build/Products/Release-appletvos/IPTVPlayer.app/IPTVPlayer || { echo "::error::Apple TV build failed"; exit 1; }
 
       - name: Build iPad app (no signing)
         run: |
           set -o pipefail
           xcodebuild -workspace IPTVPlayer.xcworkspace -scheme FzyTV -configuration Release             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""             build | tee build-ipad.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-iphoneos/FzyTV.app || { grep -E "error:" -B2 -A4 build-ipad.log | head -150; exit 1; }
+          grep -E "error:" build-ipad.log | sort -u | head -20 | while read -r l; do echo "::error::$l"; done
+          test -f build/Build/Products/Release-iphoneos/FzyTV.app/FzyTV || { echo "::error::iPad build failed"; exit 1; }
 
       - name: Package IPAs
         run: |
@@ -52,6 +55,8 @@ jobs:
           (cd tv && zip -qry ../FzyTvOS.ipa Payload)
           (cd ipad && zip -qry ../FzyTV.ipa Payload)
           ls -la *.ipa
+          # refuse to ship an IPA without the app inside (a real one is many MB)
+          for f in FzyTvOS.ipa FzyTV.ipa; do [ $(stat -f%z "$f") -gt 3000000 ] || { echo "::error::$f is too small"; exit 1; }; done
 
       - name: Upload IPAs
         uses: actions/upload-artifact@v4
