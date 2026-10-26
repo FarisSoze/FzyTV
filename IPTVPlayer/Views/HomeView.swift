@@ -287,42 +287,19 @@ struct PosterArt: View {
 }
 
 /// Deep purple background with slowly drifting glows.
-/// Black with soft orange light sweeping across, like the chosen wallpaper.
+/// The app background: your wallpaper (Art/bg-home.jpg), shown as-is.
 struct CalmBackground: View {
-    private let orange = Color(red: 1.0, green: 0.55, blue: 0.16)
+    private static let image: UIImage? = UIImage(named: "bg-home.jpg")
+        ?? Bundle.main.path(forResource: "bg-home.jpg", ofType: nil).flatMap(UIImage.init(contentsOfFile:))
 
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width, h = g.size.height
-            let sweep = Path { p in
-                p.move(to: CGPoint(x: w * 0.02, y: 0))
-                p.addCurve(to: CGPoint(x: w, y: h * 0.97),
-                           control1: CGPoint(x: w * 0.14, y: h * 0.55),
-                           control2: CGPoint(x: w * 0.42, y: h * 0.6))
+            if let img = Self.image {
+                Image(uiImage: img).resizable().scaledToFill()
+                    .frame(width: g.size.width, height: g.size.height).clipped()
+            } else {
+                Color.black
             }
-            let hill = Path { p in
-                p.move(to: CGPoint(x: w * 0.58, y: h * 0.74))
-                p.addQuadCurve(to: CGPoint(x: w, y: h * 0.64), control: CGPoint(x: w * 0.82, y: h * 0.63))
-            }
-            ZStack {
-                Color(red: 0.02, green: 0.015, blue: 0.012)
-                RadialGradient(colors: [orange.opacity(0.55), orange.opacity(0.12), .clear],
-                               center: UnitPoint(x: 1.0, y: 0.66), startRadius: 0, endRadius: w * 0.42)
-                // darker ground under the big sweep
-                Path { p in
-                    p.addPath(sweep)
-                    p.addLine(to: CGPoint(x: 0, y: h)); p.addLine(to: CGPoint(x: 0, y: 0)); p.closeSubpath()
-                }
-                .fill(LinearGradient(colors: [Color(red: 0.12, green: 0.06, blue: 0.02).opacity(0.55), .black.opacity(0.85)],
-                                     startPoint: .top, endPoint: .bottom))
-                sweep.stroke(orange.opacity(0.35), lineWidth: 18).blur(radius: 22)
-                sweep.stroke(orange.opacity(0.7), lineWidth: 2.5).blur(radius: 2)
-                hill.stroke(orange.opacity(0.45), lineWidth: 14).blur(radius: 18)
-                hill.stroke(orange.opacity(0.8), lineWidth: 2).blur(radius: 1.5)
-                // keep text readable at the top
-                LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .center)
-            }
-            .drawingGroup()
         }
         .ignoresSafeArea()
     }
