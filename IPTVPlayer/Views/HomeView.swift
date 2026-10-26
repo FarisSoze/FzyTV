@@ -1,66 +1,64 @@
 import SwiftUI
 
-/// Home: calm animated background, greeting + clock, your channels and shows,
-/// and small match cards at the bottom.
+/// Home: info bar at the top, three big glass cards (Live / Movies / Series),
+/// and the upcoming matches below.
 struct HomeView: View {
+    @Binding var tab: Int
     @ObservedObject private var matches = MatchesService.shared
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
     @State private var pickFor: Match?
+    @State private var reopenMatch: Match?
     @State private var play: PlayItem?
     @State private var appeared = false
 
-    private var recents: [Channel] { store.recents.compactMap { lib.channelById[$0] } }
-    private var continueMovies: [Movie] {
+    private var lastChannel: Channel? { store.recents.first.flatMap { lib.channelById[$0] } }
+    private var continueMovie: Movie? {
         let p = "\(store.active?.id ?? "")|movie-"
-        return store.resume.keys.filter { $0.hasPrefix(p) }.compactMap { lib.movieById[String($0.dropFirst(p.count))] }
-    }
-    private var favChannels: [Channel] {
-        let p = "\(store.active?.id ?? "")|live|"
-        return store.favorites.filter { $0.hasPrefix(p) }.compactMap { lib.channelById[String($0.dropFirst(p.count))] }
+        return store.resume.keys.filter { $0.hasPrefix(p) }.compactMap { lib.movieById[String($0.dropFirst(p.count))] }.first
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                CalmBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 46.k) {
-                        HStack(alignment: .center) {
-                            HomeHeader()
-                            Spacer(minLength: 30.k)
-                            SubscriptionBadge()
+        ZStack {
+            CalmBackground()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 44.k) {
+                    InfoBar().reveal(appeared, 0)
+
+                    HStack(spacing: 36.k) {
+                        Button { tab = 1 } label: {
+                            HomeCard(icon: "dot.radiowaves.left.and.right", color: Color(red: 0.25, green: 0.75, blue: 0.75),
+                                     title: "البث المباشر".tw,
+                                     subtitle: "\(lib.catalog.live.count) قناة · \(lib.catalog.liveCats.count) تصنيف",
+                                     detail: lastChannel.map { "آخر قناة: \($0.name)" })
                         }
-                        .reveal(appeared, 0)
+                        .buttonStyle(GlassButtonStyle(radius: 34, tint: Color(red: 0.2, green: 0.6, blue: 0.6)))
 
-                        channelRow("آخر القنوات".tw, recents).reveal(appeared, 1)
-
-                        if !continueMovies.isEmpty {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text("متابعة المشاهدة".tw).font(.th(34, .medium))
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    LazyHStack(spacing: 40.k) {
-                                        ForEach(continueMovies) { m in
-                                            NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster, progress: 0.5) }
-                                                .cardButton()
-                                        }
-                                    }
-                                    .padding(.vertical, 30.k)
-                                }
-                            }
-                            .reveal(appeared, 2)
+                        Button { tab = 2 } label: {
+                            HomeCard(icon: "film.stack", color: Color(red: 1.0, green: 0.62, blue: 0.32),
+                                     title: "الأفلام".tw,
+                                     subtitle: "\(lib.catalog.movies.count) فيلم · \(lib.catalog.movieCats.count) تصنيف",
+                                     detail: continueMovie.map { "كمّل: \($0.name)" })
                         }
+                        .buttonStyle(GlassButtonStyle(radius: 34, tint: Color(red: 0.8, green: 0.45, blue: 0.2)))
 
-                        channelRow("قنواتك المفضلة".tw, favChannels).reveal(appeared, 3)
-
-                        matchesSection.reveal(appeared, 4)
+                        Button { tab = 3 } label: {
+                            HomeCard(icon: "rectangle.stack.fill", color: Color(red: 0.6, green: 0.55, blue: 1.0),
+                                     title: "المسلسلات".tw,
+                                     subtitle: "\(lib.catalog.series.count) مسلسل · \(lib.catalog.seriesCats.count) تصنيف",
+                                     detail: nil)
+                        }
+                        .buttonStyle(GlassButtonStyle(radius: 34, tint: Color(red: 0.4, green: 0.35, blue: 0.8)))
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 70.k)
-                    .padding(.vertical, 50.k)
+                    .tvFocusSection()
+                    .reveal(appeared, 1)
+
+                    matchesSection.reveal(appeared, 2)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 70.k)
+                .padding(.vertical, 40.k)
             }
-            .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
         }
         .onAppear {
             matches.refresh()
@@ -75,40 +73,28 @@ struct HomeView: View {
         }
         .sheet(item: $pickFor) { m in
             MatchChannelPicker(match: m) { ch, list in
+                reopenMatch = m
                 pickFor = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { play = .live(ch, list: list) }
             }
         }
-        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
-    }
-
-    // MARK: Sections
-    @ViewBuilder
-    private func channelRow(_ title: String, _ list: [Channel]) -> some View {
-        if !list.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.th(34, .medium))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 34.k) {
-                        ForEach(list) { ch in
-                            Button { play = .live(ch, list: list) } label: { ChannelTile(channel: ch) }
-                                .cardButton()
-                        }
-                    }
-                    .padding(.vertical, 30.k)
-                }
+        // Back from the player: return to the same channel list for that match (no new search).
+        .fullScreenCover(item: $play, onDismiss: {
+            if let m = reopenMatch {
+                reopenMatch = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { pickFor = m }
             }
-        }
+        }) { PlayerScreen(item: $0) }
     }
 
     @ViewBuilder
     private var matchesSection: some View {
         VStack(alignment: .leading, spacing: 6.k) {
             HStack(alignment: .firstTextBaseline, spacing: 16.k) {
-                Text("مباريات اليوم وبكرة".tw).font(.th(30, .medium))
+                Text("المباريات القادمة".tw).font(.th(32, .medium))
                 if matches.loading { ProgressView().scaleEffect(0.7) }
             }
-            Text("اضغط على المباراة وأوديك للقنوات اللي تنقلها").font(.th(22)).foregroundStyle(.secondary)
+            Text("اضغط على المباراة وأوديك للقنوات اللي تنقلها حسب دليل البرامج").font(.th(22)).foregroundStyle(.secondary)
             if matches.top.isEmpty {
                 Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات بارزة خلال اليومين الجاية")
                     .font(.th(24)).foregroundStyle(.tertiary).padding(.vertical, 20.k)
@@ -117,10 +103,11 @@ struct HomeView: View {
                     HStack(spacing: 28.k) {
                         ForEach(matches.top) { m in
                             Button { pickFor = m } label: { MatchChip(match: m) }
-                                .cardButton()
+                                .buttonStyle(GlassButtonStyle(radius: 24))
                         }
                     }
-                    .padding(.vertical, 24.k)
+                    .padding(.vertical, 26.k)
+                    .padding(.horizontal, 10.k)
                 }
                 .tvFocusSection()
             }
@@ -128,7 +115,126 @@ struct HomeView: View {
     }
 }
 
+// MARK: - Top info bar
+
+/// Useful details at a glance: time and dates, subscription, connections, lists.
+struct InfoBar: View {
+    @ObservedObject private var lib = Library.shared
+    @ObservedObject private var store = AppStore.shared
+
+    private var greeting: (String, String) {
+        let h = Calendar.current.component(.hour, from: Date())
+        if h >= 4 && h < 12 { return ("صباح الخير", "sun.max.fill") }
+        if h >= 12 && h < 18 { return ("مساء الخير", "sun.haze.fill") }
+        return ("مساء الخير", "moon.stars.fill")
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { ctx in
+            HStack(spacing: 30.k) {
+                HStack(spacing: 18.k) {
+                    Image(systemName: greeting.1).font(.system(size: 40.k)).foregroundStyle(Theme.accent)
+                    VStack(alignment: .leading, spacing: 4.k) {
+                        Text(greeting.0).font(.th(40, .medium))
+                        Text(Fmt.time.string(from: ctx.date)).font(.th(26)).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 20.k)
+                chip("calendar", "التاريخ", "\(Self.day(ctx.date))\n\(Self.hijri(ctx.date))", .white)
+                subscriptionChip
+                if let info = lib.accountInfo, let max = info.maxConnections {
+                    chip("person.2.fill", "الاتصالات", "\(info.activeConnections ?? 0) من \(max)",
+                         (info.activeConnections ?? 0) >= max ? .orange : .white)
+                }
+                chip("arrow.clockwise", "تحديث القوائم", lib.loading ? "يحدّث الحين…" : Self.ago(lib.catalog.updated), .white)
+            }
+            .padding(.horizontal, 34.k).padding(.vertical, 22.k)
+            .glass(30)
+        }
+    }
+
+    @ViewBuilder private var subscriptionChip: some View {
+        if let acc = store.active {
+            let s = SubscriptionStatus.make(lib.accountInfo?.expiry ?? lib.catalog.expiry, isM3U: acc.kind == .m3u,
+                                            known: lib.accountInfo != nil || acc.kind == .m3u)
+            chip("person.crop.circle.fill", acc.name, s.text, s.color)
+        }
+    }
+
+    private func chip(_ icon: String, _ label: String, _ value: String, _ color: Color) -> some View {
+        HStack(alignment: .top, spacing: 12.k) {
+            Image(systemName: icon).font(.system(size: 24.k)).foregroundStyle(color.opacity(0.9)).padding(.top, 4.k)
+            VStack(alignment: .leading, spacing: 2.k) {
+                Text(label).font(.th(19)).foregroundStyle(.secondary).lineLimit(1)
+                Text(value).font(.th(22, .medium)).foregroundStyle(color).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 300.k, alignment: .leading)
+    }
+
+    static func day(_ d: Date) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "EEEE d MMMM"
+        return f.string(from: d)
+    }
+    static func hijri(_ d: Date) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.calendar = Calendar(identifier: .islamicUmmAlQura)
+        f.dateFormat = "d MMMM yyyy"
+        return f.string(from: d)
+    }
+    static func ago(_ d: Date) -> String {
+        guard d > .distantPast else { return "—" }
+        let f = RelativeDateTimeFormatter(); f.locale = Locale(identifier: "ar"); f.unitsStyle = .full
+        return f.localizedString(for: d, relativeTo: Date())
+    }
+}
+
+enum SubscriptionStatus {
+    static func make(_ expiry: Date?, isM3U: Bool, known: Bool) -> (text: String, color: Color) {
+        guard let exp = expiry else {
+            if isM3U { return ("قائمة M3U", .secondary) }
+            return (known ? "بدون تاريخ انتهاء" : "يجيب البيانات…", .secondary)
+        }
+        let days = Int((exp.timeIntervalSinceNow / 86400).rounded(.up))
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "d MMMM"
+        let date = f.string(from: exp)
+        let color: Color = days <= 3 ? .red : (days <= 14 ? .orange : .green)
+        if exp < Date() { return ("انتهى الاشتراك", .red) }
+        switch days {
+        case ..<1: return ("ينتهي اليوم", .red)
+        case 1: return ("باقي يوم واحد · \(date)", color)
+        case 2: return ("باقي يومين · \(date)", color)
+        case 3...10: return ("باقي \(days) أيام · \(date)", color)
+        default: return ("باقي \(days) يوم · \(date)", color)
+        }
+    }
+}
+
 // MARK: - Pieces
+
+/// Big home card: icon, title, counts, one useful line.
+struct HomeCard: View {
+    let icon: String
+    let color: Color
+    let title: String
+    let subtitle: String
+    let detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14.k) {
+            Image(systemName: icon)
+                .font(.system(size: 54.k, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 100.k, height: 100.k)
+                .background(color.opacity(0.16), in: Circle())
+            Spacer(minLength: 10.k)
+            Text(title).font(.th(46, .medium))
+            Text(subtitle).font(.th(24)).foregroundStyle(.secondary)
+            Text(detail ?? " ").font(.th(22)).foregroundStyle(color).lineLimit(1)
+        }
+        .padding(36.k)
+        .frame(maxWidth: .infinity, minHeight: 400.k, alignment: .leading)
+    }
+}
 
 /// Soft colors that drift slowly behind the home screen.
 struct CalmBackground: View {
@@ -152,95 +258,10 @@ struct CalmBackground: View {
 
     private func blob(_ c: Color, _ s: CGSize, x: CGFloat, y: CGFloat, r: CGFloat) -> some View {
         Circle()
-            .fill(c.opacity(0.22))
+            .fill(c.opacity(0.24))
             .frame(width: s.width * r, height: s.width * r)
             .blur(radius: s.width * 0.09)
             .position(x: s.width * x, y: s.height * y)
-    }
-}
-
-struct HomeHeader: View {
-    private var greeting: (String, String) {
-        let h = Calendar.current.component(.hour, from: Date())
-        if h >= 4 && h < 12 { return ("صباح الخير", "sun.max.fill") }
-        if h >= 12 && h < 18 { return ("مساء الخير", "sun.haze.fill") }
-        return ("مساء الخير", "moon.stars.fill")
-    }
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            HStack(alignment: .center, spacing: 22.k) {
-                Image(systemName: greeting.1).font(.system(size: 44.k)).foregroundStyle(Theme.accent.opacity(0.9))
-                VStack(alignment: .leading, spacing: 6.k) {
-                    Text(greeting.0).font(.th(58, .medium))
-                    Text("\(Fmt.time.string(from: ctx.date)) · \(Self.day(ctx.date)) · \(Self.hijri(ctx.date))")
-                        .font(.th(26)).foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    static func day(_ d: Date) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "EEEE d MMMM"
-        return f.string(from: d)
-    }
-    static func hijri(_ d: Date) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.calendar = Calendar(identifier: .islamicUmmAlQura)
-        f.dateFormat = "d MMMM yyyy"
-        return f.string(from: d)
-    }
-}
-
-/// Subscription name and days left, e.g. "اشتراك البيت · باقي 23 يوم".
-struct SubscriptionBadge: View {
-    @ObservedObject private var lib = Library.shared
-    @ObservedObject private var store = AppStore.shared
-
-    var body: some View {
-        if let acc = store.active {
-            let info = Self.status(lib.catalog.expiry, isM3U: acc.kind == .m3u)
-            HStack(spacing: 14.k) {
-                Image(systemName: "person.crop.circle.fill").font(.system(size: 34.k)).foregroundStyle(info.color)
-                VStack(alignment: .leading, spacing: 2.k) {
-                    Text(acc.name).font(.th(22, .medium)).lineLimit(1)
-                    Text(info.text).font(.th(20)).foregroundStyle(info.color)
-                }
-            }
-            .padding(.horizontal, 22.k).padding(.vertical, 12.k)
-            .background(.ultraThinMaterial, in: Capsule())
-        }
-    }
-
-    static func status(_ expiry: Date?, isM3U: Bool) -> (text: String, color: Color) {
-        guard let exp = expiry else { return (isM3U ? "قائمة M3U" : "بدون تاريخ انتهاء", .secondary) }
-        let days = Int((exp.timeIntervalSinceNow / 86400).rounded(.up))
-        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "d MMMM"
-        let date = f.string(from: exp)
-        let color: Color = days <= 3 ? .red : (days <= 14 ? .orange : .green)
-        switch days {
-        case ..<1 where exp < Date(): return ("انتهى الاشتراك", .red)
-        case ..<1: return ("ينتهي اليوم", .red)
-        case 1: return ("باقي يوم واحد · \(date)", color)
-        case 2: return ("باقي يومين · \(date)", color)
-        case 3...10: return ("باقي \(days) أيام · \(date)", color)
-        default: return ("باقي \(days) يوم · \(date)", color)
-        }
-    }
-}
-
-/// Channel card on home: logo, name, what's on now, quality.
-struct ChannelTile: View {
-    let channel: Channel
-    var body: some View {
-        VStack(spacing: 10.k) {
-            RemoteImage(url: channel.logo, maxPixel: 260, contentMode: .fit) { Image(systemName: "tv").font(.system(size: 44.k)) }
-                .frame(width: 190.k, height: 100.k)
-            Text(channel.name).font(.th(24, .medium)).lineLimit(1)
-            ChannelNow(channel: channel).lineLimit(1)
-            ChannelQuality(channel: channel)
-        }
-        .padding(.horizontal, 14.k)
-        .frame(width: 290.k, height: 260.k)
     }
 }
 
@@ -286,7 +307,6 @@ struct MatchChip: View {
         }
         .padding(.horizontal, 22.k).padding(.vertical, 16.k)
         .frame(width: 500.k, height: 150.k)
-        .background(Color.white.opacity(0.05))
     }
 
     private func team(_ t: Team) -> some View {
@@ -312,15 +332,22 @@ extension View {
 
 // MARK: - Which channels show this match?
 
-/// Finds the channels whose programme guide lists the match (team names around kick-off),
-/// then shows the other sports channels below.
+/// Remembers search results per match, so going back to the list doesn't search again.
+final class MatchScanCache {
+    static let shared = MatchScanCache()
+    struct Result { var sure: [Channel]; var maybe: [Channel]; var done: Bool; var at: Date }
+    var results: [String: Result] = [:]
+}
+
+/// Finds the channels whose programme guide lists the match:
+/// "sure" = both team names in a programme covering kick-off; "maybe" = one team.
 struct MatchChannelPicker: View {
     let match: Match
     let onPick: (Channel, [Channel]) -> Void
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
-    @State private var found: [Channel] = []
-    @State private var scores: [String: Int] = [:]
+    @State private var sure: [Channel] = []
+    @State private var maybe: [Channel] = []
     @State private var scanning = true
     @State private var checked = 0
 
@@ -347,8 +374,8 @@ struct MatchChannelPicker: View {
 
     var body: some View {
         let cands = candidates
-        let foundIds = Set(found.map { $0.id })
-        let others = cands.filter { !foundIds.contains($0.id) }
+        let shown = Set((sure + maybe).map { $0.id })
+        let others = cands.filter { !shown.contains($0.id) }
         VStack(alignment: .leading, spacing: 20.k) {
             Text("\(MatchesService.arabic(match.home.name)) × \(MatchesService.arabic(match.away.name))").font(.th(44, .medium))
             HStack(spacing: 14.k) {
@@ -359,21 +386,20 @@ struct MatchChannelPicker: View {
                 EmptyState(icon: "sportscourt", text: "ما لقيت قنوات رياضية في اشتراكك.\nدوّرها من تبويب المباشر.")
             } else {
                 List {
-                    if !found.isEmpty {
-                        Section("تنقل المباراة حسب دليل البرامج".tw) {
-                            ForEach(found) { ch in row(ch, found) }
-                        }
+                    if !sure.isEmpty {
+                        Section("تنقل المباراة (الفريقين في دليل البرامج)".tw) { ForEach(sure) { ch in row(ch, sure) } }
                     }
-                    Section("قنوات رياضية أخرى".tw) {
-                        ForEach(others) { ch in row(ch, others) }
+                    if !maybe.isEmpty {
+                        Section("ممكن تنقلها (فريق واحد في الدليل)".tw) { ForEach(maybe) { ch in row(ch, maybe) } }
                     }
+                    Section("قنوات رياضية أخرى".tw) { ForEach(others) { ch in row(ch, others) } }
                 }
             }
         }
         .padding(60.k)
         .environment(\.layoutDirection, .rightToLeft)
         .font(.th(29))
-        .task { await scan(cands) }
+        .task { await start(cands) }
     }
 
     private func row(_ ch: Channel, _ list: [Channel]) -> some View {
@@ -382,15 +408,19 @@ struct MatchChannelPicker: View {
     }
 
     private func status(_ total: Int) -> String {
-        if scanning { return "أدوّر في دليل البرامج عن القنوات اللي تنقلها… (\(checked)/\(total))" }
-        if found.isEmpty { return "ما لقيت المباراة في دليل البرامج. هذي القنوات الرياضية في اشتراكك." }
-        return "لقيتها على \(found.count) قناة"
+        if scanning { return "أدوّر في دليل البرامج… (\(checked)/\(total))" }
+        if sure.isEmpty && maybe.isEmpty { return "ما لقيت المباراة في دليل البرامج. هذي القنوات الرياضية في اشتراكك." }
+        if sure.isEmpty { return "ما لقيت قناة مؤكدة. فيه \(maybe.count) قناة ممكن تنقلها." }
+        return "لقيتها مؤكدة على \(sure.count) قناة"
     }
 
     // MARK: Guide search
-    private func scan(_ cands: [Channel]) async {
+    private func start(_ cands: [Channel]) async {
+        if let r = MatchScanCache.shared.results[match.id], r.done, Date().timeIntervalSince(r.at) < 20 * 60 {
+            sure = r.sure; maybe = r.maybe; scanning = false; return
+        }
         let home = Self.tokens(match.home.name), away = Self.tokens(match.away.name)
-        let from = match.date.addingTimeInterval(-40 * 60), to = match.date.addingTimeInterval(150 * 60)
+        let kickoff = match.date
         let batches = stride(from: 0, to: cands.count, by: 6).map { Array(cands[$0..<min($0 + 6, cands.count)]) }
         for batch in batches {
             if Task.isCancelled { return }
@@ -398,7 +428,7 @@ struct MatchChannelPicker: View {
                 for ch in batch {
                     group.addTask {
                         let items = await EPGService.shared.fetch(ch)
-                        return (ch, Self.score(items, home: home, away: away, from: from, to: to))
+                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
                     }
                 }
                 var out: [(Channel, Int)] = []
@@ -406,16 +436,19 @@ struct MatchChannelPicker: View {
                 return out
             }
             checked += batch.count
-            for (ch, s) in results where s > 0 { scores[ch.id] = s; found.append(ch) }
-            found.sort { (scores[$0.id] ?? 0) > (scores[$1.id] ?? 0) }
+            for (ch, s) in results {
+                if s == 2 { sure.append(ch) } else if s == 1 { maybe.append(ch) }
+            }
+            MatchScanCache.shared.results[match.id] = .init(sure: sure, maybe: maybe, done: false, at: Date())
         }
         scanning = false
+        MatchScanCache.shared.results[match.id] = .init(sure: sure, maybe: maybe, done: true, at: Date())
     }
 
-    /// 2 = both teams in a programme around kick-off, 1 = one team, 0 = none.
-    static func score(_ items: [EPGItem], home: [String], away: [String], from: Date, to: Date) -> Int {
+    /// 2 = both teams in a programme that covers kick-off, 1 = one team, 0 = none.
+    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
         var best = 0
-        for it in items where it.end > from && it.start < to {
+        for it in items where it.start <= kickoff.addingTimeInterval(15 * 60) && it.end >= kickoff.addingTimeInterval(20 * 60) {
             let text = (it.title + " " + it.desc).lowercased()
             let h = home.contains { text.contains($0) }, a = away.contains { text.contains($0) }
             best = max(best, (h && a) ? 2 : ((h || a) ? 1 : 0))
@@ -429,7 +462,7 @@ struct MatchChannelPicker: View {
         let en = name.lowercased()
         t.insert(en)
         let stripped = en.replacingOccurrences(of: "al-", with: "").replacingOccurrences(of: "al ", with: "")
-        let common: Set<String> = ["united", "city", "club", "real", "sporting", "athletic", "fc"]
+        let common: Set<String> = ["united", "city", "club", "real", "sporting", "athletic", "fc", "saudi"]
         for w in stripped.split(separator: " ") where w.count >= 4 && !common.contains(String(w)) { t.insert(String(w)) }
         let ar = MatchesService.arabic(name)
         if ar != name {

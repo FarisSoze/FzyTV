@@ -1,6 +1,7 @@
 #if canImport(TVVLCKit) || canImport(MobileVLCKit)
 import UIKit
 import AVFoundation
+import MediaPlayer
 #if canImport(TVVLCKit)
 import TVVLCKit
 #else
@@ -30,6 +31,9 @@ final class PlayerController: NSObject, ObservableObject {
     @Published private(set) var externalFailed = false
     @Published private(set) var audioDelay: Double = UserDefaults.standard.double(forKey: "fzy.extAudioDelay")
     private var audioPlayer: VLCMediaPlayer?
+    /// App volume 0…200 (100 = normal), applied to the picture and the borrowed sound.
+    @Published private(set) var volume: Int = 100
+    private var remoteReady = false
     private var externalStartedAt = Date()
     private var pendingSeek: Double = 0
     private var lastDisplayed = 0
@@ -74,6 +78,7 @@ final class PlayerController: NSObject, ObservableObject {
         poll?.invalidate(); poll = nil
         player.stop()
         stopExternalAudio()
+        clearNowPlaying()
         isPlaying = false
     }
 
@@ -83,6 +88,40 @@ final class PlayerController: NSObject, ObservableObject {
         } else {
             player.play(); audioPlayer?.play()
         }
+    }
+
+    func changeVolume(by delta: Int) {
+        volume = max(0, min(200, volume + delta))
+        Self.setVolume(player, volume)
+        if let ap = audioPlayer { Self.setVolume(ap, volume) }
+    }
+
+    private static func setVolume(_ p: VLCMediaPlayer, _ v: Int) {
+        let audio: VLCAudio? = p.audio      // optional or not depending on the VLCKit version
+        audio?.volume = Int32(v)
+    }
+
+    /// Tell tvOS what is playing. Being the "Now Playing" app is what makes the remote's
+    /// volume buttons control an AirPlay speaker (the same slider YouTube shows).
+    func setNowPlaying(title: String, subtitle: String, live: Bool) {
+        var info: [String: Any] = [MPMediaItemPropertyTitle: title, MPMediaItemPropertyArtist: subtitle,
+                                   MPNowPlayingInfoPropertyIsLiveStream: live,
+                                   MPNowPlayingInfoPropertyPlaybackRate: 1.0]
+        if !live, length > 0 { info[MPMediaItemPropertyPlaybackDuration] = length }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        guard !remoteReady else { return }
+        remoteReady = true
+        let rc = MPRemoteCommandCenter.shared()
+        rc.togglePlayPauseCommand.addTarget { [weak self] _ in self?.togglePause(); return .success }
+        rc.playCommand.addTarget { [weak self] _ in self?.player.play(); self?.audioPlayer?.play(); return .success }
+        rc.pauseCommand.addTarget { [weak self] _ in self?.player.pause(); self?.audioPlayer?.pause(); return .success }
+    }
+
+    private func clearNowPlaying() {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        let rc = MPRemoteCommandCenter.shared()
+        rc.togglePlayPauseCommand.removeTarget(nil); rc.playCommand.removeTarget(nil); rc.pauseCommand.removeTarget(nil)
+        remoteReady = false
     }
 
     /// Play only the sound of another channel, and mute this one.
@@ -98,6 +137,7 @@ final class PlayerController: NSObject, ObservableObject {
         media.addOption(":live-caching=\(ms)")
         media.addOption(":http-reconnect")
         ap.media = media
+        Self.setVolume(ap, volume)
         audioPlayer = ap
         externalAudio = ch
         externalFailed = false

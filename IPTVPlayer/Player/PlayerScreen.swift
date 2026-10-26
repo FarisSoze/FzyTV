@@ -27,7 +27,7 @@ struct PlayerScreen: View {
     @State private var episodeIndex = 0
     @FocusState private var focus: Focus?
 
-    enum Focus: Hashable { case surface, stats, fav, tracks, next }
+    enum Focus: Hashable { case surface, stats, fav, tracks, next, scrub }
 
     private var isLive: Bool { if case .live = item { return true } else { return false } }
     private var channel: Channel? { liveList.indices.contains(liveIndex) ? liveList[liveIndex] : nil }
@@ -150,19 +150,20 @@ struct PlayerScreen: View {
                 } else {
                     VStack(alignment: .leading, spacing: 8.k) {
                         Text(title).font(.th(46, .medium)).lineLimit(1)
+                        #if os(tvOS)
+                        ScrubBar(pc: pc) { showOverlay(focused: false) }
+                            .focused($focus, equals: .scrub)
+                        #else
                         HStack(spacing: 16.k) {
                             Text(Fmt.clock(pc.time)).monospacedDigit()
-                            #if os(tvOS)
-                            ProgressView(value: pc.length > 0 ? pc.time / pc.length : 0).tint(.orange)
-                            #else
                             Slider(value: Binding(get: { pc.length > 0 ? pc.time / pc.length : 0 },
                                                   set: { pc.seek(to: $0); showOverlay(focused: false) }))
                                 .tint(.orange)
-                            #endif
                             Text(Fmt.clock(pc.length)).monospacedDigit()
                         }
                         .font(.th(30, .medium))
                         .environment(\.layoutDirection, .leftToRight)   // timeline runs left → right, like Apple's player
+                        #endif
                     }
                 }
             }
@@ -184,6 +185,12 @@ struct PlayerScreen: View {
                 }
                 Button { overlay = false; showTracks = true } label: { Label("الصوت والترجمة", systemImage: "captions.bubble") }
                     .focused($focus, equals: .tracks)
+                HStack(spacing: 10.k) {
+                    Button { pc.changeVolume(by: -10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.1.fill") }
+                    Text("\(pc.volume)%").font(.th(24, .medium)).monospacedDigit().frame(minWidth: 80.k)
+                    Button { pc.changeVolume(by: 10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.3.fill") }
+                }
+                .environment(\.layoutDirection, .leftToRight)
                 if case .episode(_, _, let list) = item, episodeIndex + 1 < list.count {
                     Button { playEpisode(episodeIndex + 1) } label: { Label("الحلقة التالية", systemImage: "forward.end.fill") }
                         .focused($focus, equals: .next)
@@ -274,10 +281,12 @@ struct PlayerScreen: View {
             playLive()
         case .movie(let m):
             pc.play(m.url, startAt: store.resumeTime("movie-" + m.id), live: false)
+            pc.setNowPlaying(title: m.name, subtitle: "FzyTV", live: false)
             startSaving()
         case .episode(let e, _, let list):
             episodeIndex = list.firstIndex(of: e) ?? 0
             pc.play(e.url, startAt: store.resumeTime("ep-" + e.id), live: false)
+            if case .episode(_, let s, _) = item { pc.setNowPlaying(title: e.title, subtitle: s.name, live: false) }
             startSaving()
         }
         showOverlay()
@@ -286,6 +295,7 @@ struct PlayerScreen: View {
     private func playLive() {
         guard let ch = channel else { return }
         pc.play(ch.url, live: true)
+        pc.setNowPlaying(title: ch.name, subtitle: epg.now(ch)?.title ?? "FzyTV", live: true)
         store.addRecent(ch.id)
         epg.request(ch)
     }
@@ -531,3 +541,76 @@ struct TracksPanel: View {
         return (d > 0 ? "+" : "−") + v + " ث"
     }
 }
+
+#if os(tvOS)
+/// tvOS seek bar: select it, then press or swipe left / right to move (faster when you keep going);
+/// it jumps there a moment after you stop, or right away when you click.
+struct ScrubBar: View {
+    @ObservedObject var pc: PlayerController
+    let onActivity: () -> Void
+    @State private var target: Double?
+    @State private var commit: DispatchWorkItem?
+    @State private var lastMove = Date.distantPast
+    @State private var streak = 0
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let shown = target ?? pc.time
+        let frac = pc.length > 0 ? max(0, min(1, shown / pc.length)) : 0
+        HStack(spacing: 16.k) {
+            Text(Fmt.clock(shown)).monospacedDigit().foregroundStyle(target == nil ? Color.primary : Theme.accent)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.25))
+                    Capsule().fill(Theme.accent).frame(width: g.size.width * frac)
+                    Circle().fill(.white)
+                        .frame(width: focused ? 30.k : 18.k, height: focused ? 30.k : 18.k)
+                        .shadow(radius: 6)
+                        .offset(x: g.size.width * frac - (focused ? 15.k : 9.k))
+                }
+                .frame(height: focused ? 14.k : 8.k)
+                .frame(maxHeight: .infinity)
+            }
+            .frame(height: 40.k)
+            Text(Fmt.clock(pc.length)).monospacedDigit()
+        }
+        .font(.th(30, .medium))
+        .padding(.vertical, 8.k).padding(.horizontal, 12.k)
+        .background(Color.white.opacity(focused ? 0.12 : 0), in: Capsule())
+        .environment(\.layoutDirection, .leftToRight)
+        .focusable(true)
+        .focused($focused)
+        .onMoveCommand { d in
+            guard pc.length > 0 else { return }
+            switch d {
+            case .left: nudge(-1)
+            case .right: nudge(1)
+            default: break
+            }
+        }
+        .onPlayPauseCommand { apply() }
+        .onTapGesture { apply() }
+        .animation(.easeOut(duration: 0.15), value: focused)
+    }
+
+    private func nudge(_ dir: Double) {
+        onActivity()
+        streak = Date().timeIntervalSince(lastMove) < 0.6 ? streak + 1 : 0
+        lastMove = Date()
+        let step: Double = streak < 3 ? 10 : (streak < 8 ? 30 : 60)
+        target = max(0, min(pc.length - 2, (target ?? pc.time) + dir * step))
+        commit?.cancel()
+        let w = DispatchWorkItem { apply() }
+        commit = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: w)
+    }
+
+    private func apply() {
+        commit?.cancel()
+        guard let t = target, pc.length > 0 else { return }
+        pc.seek(to: t / pc.length)
+        target = nil
+        onActivity()
+    }
+}
+#endif

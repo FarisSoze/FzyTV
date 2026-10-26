@@ -22,6 +22,7 @@ final class PlayerController: NSObject, ObservableObject {
     @Published private(set) var externalFailed = false
     @Published private(set) var audioDelay: Double = UserDefaults.standard.double(forKey: "fzy.extAudioDelay")
     private var audioPlayer: AVPlayer?
+    @Published private(set) var volume: Int = 100
 
     override init() {
         super.init()
@@ -44,6 +45,14 @@ final class PlayerController: NSObject, ObservableObject {
     }
 
     func stop() { poll?.invalidate(); poll = nil; player.pause(); player.replaceCurrentItem(with: nil); stopExternalAudio(); isPlaying = false }
+
+    func changeVolume(by delta: Int) {
+        volume = max(0, min(200, volume + delta))
+        player.volume = Float(min(volume, 100)) / 100
+        audioPlayer?.volume = Float(min(volume, 100)) / 100
+    }
+
+    func setNowPlaying(title: String, subtitle: String, live: Bool) {}
 
     func startExternalAudio(_ ch: Channel) {
         stopExternalAudio()

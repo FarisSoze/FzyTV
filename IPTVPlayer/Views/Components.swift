@@ -25,7 +25,6 @@ struct CategoryColumn: View {
             }
             .onAppear { proxy.scrollTo(selected, anchor: .center) }
         }
-        .frame(width: 440.k)
         .tvFocusSection()
     }
 }

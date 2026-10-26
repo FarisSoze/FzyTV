@@ -7,6 +7,8 @@ final class Library: ObservableObject {
 
     @Published private(set) var catalog = Catalog()
     @Published private(set) var loading = false
+    /// Subscription status, refreshed on every launch (not only with the channel list).
+    @Published private(set) var accountInfo: AccountInfo?
     @Published var error: String?
 
     // Grouped once, so switching category is instant even with 50k items.
@@ -32,6 +34,7 @@ final class Library: ObservableObject {
         guard let account = account else { apply(Catalog()); loadedAccount = nil; return }
         let switching = loadedAccount != account.id
         loadedAccount = account.id
+        refreshAccountInfo(account)
         if account.server == Demo.server {          // simulator screenshots
             let c = Demo.catalog
             Task { await self.publish(c); EPGService.shared.injectDemo(Demo.guide(for: c)) }
@@ -69,6 +72,19 @@ final class Library: ObservableObject {
                 let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 await MainActor.run { self.loading = false; self.error = msg }
             }
+        }
+    }
+
+    func refreshAccountInfo(_ account: Account) {
+        if account.server == Demo.server {
+            accountInfo = AccountInfo(expiry: Date().addingTimeInterval(23 * 86400 + 3600), maxConnections: 2, activeConnections: 1, status: "Active")
+            return
+        }
+        guard account.kind == .xtream else { accountInfo = nil; return }
+        let client = XtreamClient(account: account, liveFormat: AppStore.shared.settings.liveFormat)
+        Task {
+            let info = await client.accountInfo()
+            await MainActor.run { if let info = info { self.accountInfo = info } }
         }
     }
 

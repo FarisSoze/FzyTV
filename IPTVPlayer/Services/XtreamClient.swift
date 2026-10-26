@@ -98,6 +98,19 @@ struct XtreamClient {
         return eps.sorted { ($0.season, $0.number) < ($1.season, $1.number) }
     }
 
+    /// Expiry, connections and status from user_info (one small request).
+    func accountInfo() async -> AccountInfo? {
+        guard let u = try? api(nil),
+              let obj = try? await Net.json(u) as? [String: Any],
+              let ui = obj["user_info"] as? [String: Any] else { return nil }
+        var info = AccountInfo()
+        if let exp = ui.i("exp_date"), exp > 0 { info.expiry = Date(timeIntervalSince1970: TimeInterval(exp)) }
+        info.maxConnections = ui.i("max_connections")
+        info.activeConnections = ui.i("active_cons")
+        info.status = ui.s("status")
+        return info
+    }
+
     struct VodInfo { var plot: String?; var genre: String?; var duration: String?; var year: String?; var cast: String?; var backdrop: String? }
 
     func vodInfo(_ streamId: Int) async -> VodInfo {

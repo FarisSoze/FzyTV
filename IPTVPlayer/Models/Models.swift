@@ -44,6 +44,14 @@ struct Account: Codable, Identifiable, Hashable {
     }
 }
 
+/// Live subscription status (Xtream), fetched every time the app opens.
+struct AccountInfo: Equatable {
+    var expiry: Date?
+    var maxConnections: Int?
+    var activeConnections: Int?
+    var status: String?
+}
+
 struct Category: Codable, Identifiable, Hashable {
     let id: String
     let name: String

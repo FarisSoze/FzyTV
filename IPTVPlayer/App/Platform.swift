@@ -70,3 +70,62 @@ enum AudioPolicy {
     static let longForm: AVAudioSession.RouteSharingPolicy = .longFormVideo
     #endif
 }
+
+// MARK: - Liquid glass
+
+extension View {
+    /// Apple's Liquid Glass on tvOS / iPadOS 26; frosted glass with a light edge before that.
+    @ViewBuilder func glass(_ radius: CGFloat, tint: Color? = nil) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        #if compiler(>=6.2)
+        if #available(tvOS 26.0, iOS 26.0, *) {
+            if let t = tint { self.glassEffect(.regular.tint(t.opacity(0.35)), in: shape) }
+            else { self.glassEffect(.regular, in: shape) }
+        } else {
+            self.modifier(FrostedGlass(shape: shape, tint: tint))
+        }
+        #else
+        self.modifier(FrostedGlass(shape: shape, tint: tint))
+        #endif
+    }
+}
+
+struct FrostedGlass<S: Shape>: ViewModifier {
+    let shape: S
+    let tint: Color?
+    func body(content: Content) -> some View {
+        content
+            .background((tint ?? .white).opacity(tint == nil ? 0.04 : 0.16), in: shape)
+            .background(.ultraThinMaterial, in: shape)
+            .overlay(shape.stroke(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.04)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+            .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
+    }
+}
+
+/// Glass card button: grows and brightens when focused (tvOS) or pressed (iPad).
+struct GlassButtonStyle: ButtonStyle {
+    var radius: CGFloat = 30
+    var tint: Color? = nil
+    func makeBody(configuration: Configuration) -> some View {
+        GlassButtonBody(configuration: configuration, radius: radius, tint: tint)
+    }
+}
+
+private struct GlassButtonBody: View {
+    let configuration: ButtonStyle.Configuration
+    let radius: CGFloat
+    let tint: Color?
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        configuration.label
+            .glass(radius.k, tint: tint)
+            .overlay(RoundedRectangle(cornerRadius: radius.k, style: .continuous)
+                .stroke(Color.white.opacity(focused ? 0.8 : 0), lineWidth: 3))
+            .scaleEffect(configuration.isPressed ? 0.97 : (focused ? 1.06 : 1))
+            .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 30, y: 16)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: focused)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}

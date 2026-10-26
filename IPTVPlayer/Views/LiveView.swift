@@ -8,12 +8,12 @@ struct LiveView: View {
     // (opening on "all channels" with thousands of rows is what made the screen slow).
     @State private var selected = ""
     @State private var play: PlayItem?
+    @State private var showAll = false
 
     private var categories: [Category] {
         var c: [Category] = []
         if !favs.isEmpty { c.append(Category(id: "__fav", name: "⭐ المفضلة")) }
         if !recents.isEmpty { c.append(Category(id: "__recent", name: "🕘 آخر مشاهدة")) }
-        c.append(Category(id: "__all", name: "كل القنوات"))
         return c + lib.catalog.liveCats
     }
 
@@ -27,14 +27,29 @@ struct LiveView: View {
         switch selected {
         case "__fav": return favs
         case "__recent": return recents
-        case "__all", "": return lib.catalog.live
+        case "": return []
         default: return lib.channels(selected)
         }
     }
 
     var body: some View {
         HStack(spacing: 0) {
-            CategoryColumn(items: categories, selected: $selected)
+            VStack(spacing: 10.k) {
+                // "All channels" is its own screen, so passing over it never loads thousands of rows.
+                Button { showAll = true } label: {
+                    HStack {
+                        Label("كل القنوات".tw, systemImage: "list.bullet.rectangle")
+                        Spacer()
+                        Text("\(lib.catalog.live.count)").foregroundStyle(.secondary)
+                    }
+                    .font(.th(28, .medium))
+                    .padding(.horizontal, 24.k).padding(.vertical, 18.k)
+                }
+                .buttonStyle(GlassButtonStyle(radius: 20))
+                .padding(.horizontal, 20.k).padding(.top, 10.k)
+                CategoryColumn(items: categories, selected: $selected)
+            }
+            .frame(width: 440.k)
 
             let list = channels
             if list.isEmpty {
@@ -55,6 +70,7 @@ struct LiveView: View {
         .onAppear(perform: pickStartCategory)
         .onChange(of: lib.catalog.liveCats.count) { _ in pickStartCategory() }
         .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
+        .fullScreenCover(isPresented: $showAll) { AllChannelsView() }
         .onAppear {
             if Demo.on, Demo.open == "player" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -68,5 +84,39 @@ struct LiveView: View {
         guard selected.isEmpty else { return }
         if !favs.isEmpty { selected = "__fav" }
         else if let first = lib.catalog.liveCats.first { selected = first.id }
+    }
+}
+
+/// Every channel in one list, with search. Opened on purpose from its own button.
+struct AllChannelsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var lib = Library.shared
+    @ObservedObject private var store = AppStore.shared
+    @State private var query = ""
+    @State private var play: PlayItem?
+
+    private var list: [Channel] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard q.count >= 2 else { return lib.catalog.live }
+        let needle = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        return lib.catalog.live.filter { $0.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).contains(needle) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            let items = list
+            List(items) { ch in
+                Button { play = .live(ch, list: items) } label: { ChannelRow(channel: ch, isFav: store.isFav("live", ch.id)) }
+                    .listButton()
+            }
+            .searchable(text: $query, prompt: "ابحث باسم القناة")
+            .navigationTitle("كل القنوات (\(items.count))")
+            #if !os(tvOS)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
+            #endif
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .font(.th(29))
+        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
     }
 }

@@ -35,7 +35,7 @@ struct RootView: View {
                 WelcomeView()
             } else {
                 TabView(selection: $tab) {
-                    HomeView().tabItem { Label("الرئيسية".tw, systemImage: "house") }.tag(0)
+                    HomeView(tab: $tab).tabItem { Label("الرئيسية".tw, systemImage: "house") }.tag(0)
                     LiveView().tabItem { Label("مباشر".tw, systemImage: "tv") }.tag(1)
                     MoviesView().tabItem { Label("أفلام".tw, systemImage: "film") }.tag(2)
                     SeriesView().tabItem { Label("مسلسلات".tw, systemImage: "rectangle.stack") }.tag(3)
