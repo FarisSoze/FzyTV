@@ -31,6 +31,7 @@ struct RootView: View {
                 WelcomeView()
             } else {
                 TabView {
+                    HomeView().tabItem { Label("الرئيسية".tw, systemImage: "house") }
                     LiveView().tabItem { Label("مباشر".tw, systemImage: "tv") }
                     MoviesView().tabItem { Label("أفلام".tw, systemImage: "film") }
                     SeriesView().tabItem { Label("مسلسلات".tw, systemImage: "rectangle.stack") }
