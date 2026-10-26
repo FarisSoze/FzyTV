@@ -20,6 +20,7 @@ struct IPTVApp: App {
 
 enum Theme {
     static let accent = Color(red: 1.0, green: 0.55, blue: 0.22)
+    static let purple = Color(red: 0.49, green: 0.42, blue: 1.0)
     static let bg = LinearGradient(colors: [Color(red: 0.07, green: 0.07, blue: 0.11), Color(red: 0.02, green: 0.02, blue: 0.04)],
                                    startPoint: .top, endPoint: .bottom)
 }
@@ -33,6 +34,8 @@ struct RootView: View {
         Group {
             if store.accounts.isEmpty {
                 WelcomeView()
+            } else if !store.settings.askedName && !Demo.on {
+                NameSetupView()
             } else {
                 TabView(selection: $tab) {
                     HomeView(tab: $tab).tabItem { Label("الرئيسية".tw, systemImage: "house") }.tag(0)
@@ -43,7 +46,9 @@ struct RootView: View {
                     SearchView().tabItem { Label("بحث".tw, systemImage: "magnifyingglass") }.tag(5)
                     SettingsView().tabItem { Label("الإعدادات".tw, systemImage: "gearshape") }.tag(6)
                 }
-                .overlay(alignment: .topLeading) { StatusBadge() }
+                .overlay(alignment: .topTrailing) {     // physical left in Arabic layout
+                    VStack(alignment: .trailing, spacing: 10) { TopCorner(); StatusBadge() }
+                }
             }
         }
         .background(Theme.bg.ignoresSafeArea())
@@ -69,5 +74,34 @@ struct StatusBadge: View {
         .background(lib.loading || lib.error != nil ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.clear), in: Capsule())
         .padding(40.k)
         .allowsHitTesting(false)
+    }
+}
+
+/// First launch: "what should we call you?" (can be changed later in settings).
+struct NameSetupView: View {
+    @ObservedObject private var store = AppStore.shared
+    @State private var name = ""
+
+    var body: some View {
+        VStack(spacing: 34.k) {
+            Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 90.k)).foregroundStyle(Theme.purple)
+            Text("وش نناديك؟".tw).font(.th(60, .medium))
+            Text("يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات").font(.th(28)).foregroundStyle(.secondary)
+            TextField("اسمك", text: $name)
+                .font(.th(34))
+                .frame(maxWidth: 700.k)
+            HStack(spacing: 30.k) {
+                Button {
+                    store.settings.userName = name.trimmingCharacters(in: .whitespaces)
+                    store.settings.askedName = true
+                } label: { Label("تم", systemImage: "checkmark").padding(.horizontal, 30.k) }
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button { store.settings.askedName = true } label: { Text("تخطي").padding(.horizontal, 30.k) }
+            }
+        }
+        .padding(80.k)
+        .glass(40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CalmBackground())
     }
 }

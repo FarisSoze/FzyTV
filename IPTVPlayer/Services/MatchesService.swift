@@ -16,6 +16,10 @@ struct Match: Identifiable, Hashable {
     let home: Team
     let away: Team
     let broadcasts: [String]
+    var leagueLogo: String? = nil
+
+    /// Who shows it in Saudi Arabia / MENA (ESPN only lists US channels).
+    var regional: String? { MatchesService.regionalBroadcaster(leagueSlug) }
 
     enum State: String { case pre, live, post }
 }
@@ -25,6 +29,8 @@ final class MatchesService: ObservableObject {
     static let shared = MatchesService()
 
     @Published private(set) var top: [Match] = []
+    /// Up to 12 notable matches for "عرض الكل".
+    @Published private(set) var all: [Match] = []
     @Published private(set) var loading = false
     private var lastLoad = Date.distantPast
 
@@ -60,6 +66,15 @@ final class MatchesService: ObservableObject {
         "Juventus": ("يوفنتوس", 20), "AC Milan": ("ميلان", 18), "Napoli": ("نابولي", 12),
         "Al Ain": ("العين", 12), "Al Sadd": ("السد", 12), "Saudi Arabia": ("السعودية", 45),
     ]
+
+    /// Rights holders in Saudi Arabia / MENA, by competition.
+    static func regionalBroadcaster(_ slug: String) -> String? {
+        switch slug {
+        case "ksa.1", "ksa.kings.cup", "afc.champions": return "SSC"
+        case "eng.1", "esp.1", "fra.1", "uefa.champions", "uefa.europa", "fifa.world": return "beIN SPORTS"
+        default: return nil
+        }
+    }
 
     static func arabic(_ name: String) -> String {
         if let hit = clubs[name] { return hit.ar }
@@ -110,11 +125,15 @@ final class MatchesService: ObservableObject {
                 let soon = max(0, 40 - Int(m.date.timeIntervalSince(now) / 3600))   // sooner = a bit higher
                 return live + league + clubs + soon
             }
-            let picked = Array(candidates.sorted { score($0) > score($1) }.prefix(3)).sorted {
-                ($0.state == .live ? 0 : 1, $0.date) < ($1.state == .live ? 0 : 1, $1.date)
+            let ranked = candidates.sorted { score($0) > score($1) }
+            func byTime(_ l: [Match]) -> [Match] {
+                l.sorted { ($0.state == .live ? 0 : 1, $0.date) < ($1.state == .live ? 0 : 1, $1.date) }
             }
+            let picked = byTime(Array(ranked.prefix(4)))
+            let more = byTime(Array(ranked.prefix(12)))
             await MainActor.run {
                 self.top = picked
+                self.all = more
                 self.loading = false
             }
         }
@@ -124,6 +143,7 @@ final class MatchesService: ObservableObject {
         guard let url = URL(string: "https://site.api.espn.com/apis/site/v2/sports/soccer/\(league)/scoreboard?dates=\(day)"),
               let obj = try? await Net.json(url) as? [String: Any],
               let events = obj["events"] as? [[String: Any]] else { return [] }
+        let leagueLogo = ((obj["leagues"] as? [[String: Any]])?.first?["logos"] as? [[String: Any]])?.first?.s("href")
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
         let isoShort = ISO8601DateFormatter()
@@ -146,7 +166,7 @@ final class MatchesService: ObservableObject {
             let away = teams.first { $0.s("homeAway") == "away" } ?? teams[1]
             let tv = (comp["broadcasts"] as? [[String: Any]] ?? []).flatMap { ($0["names"] as? [String]) ?? [] }
             return Match(id: id, league: name, leagueSlug: league, date: date, state: state,
-                         clock: status?.s("displayClock") ?? "", home: team(home), away: team(away), broadcasts: tv)
+                         clock: status?.s("displayClock") ?? "", home: team(home), away: team(away), broadcasts: tv, leagueLogo: leagueLogo)
         }
     }
 }

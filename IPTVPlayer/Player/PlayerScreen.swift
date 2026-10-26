@@ -311,6 +311,7 @@ struct PlayerScreen: View {
 
     #if os(tvOS)
     private func move(_ d: MoveCommandDirection) {
+        if showTracks { return }                 // arrows move inside the panel, never change channel
         if overlay { showOverlay(); return }
         if isLive {
             switch d {

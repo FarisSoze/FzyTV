@@ -11,6 +11,8 @@ final class AppStore: ObservableObject {
         var bufferMs = 1000              // network caching
         var autoplayNext = true
         var probeQuality = true          // read a second of a focused channel to show "4K · 50"
+        var userName = ""                // shown after the greeting on home
+        var askedName = false            // first-launch name question done
 
         init() {}
         // Missing keys (older backups / versions) fall back to defaults instead of failing.
@@ -21,6 +23,8 @@ final class AppStore: ObservableObject {
             bufferMs = (try? c.decode(Int.self, forKey: .bufferMs)) ?? 1000
             autoplayNext = (try? c.decode(Bool.self, forKey: .autoplayNext)) ?? true
             probeQuality = (try? c.decode(Bool.self, forKey: .probeQuality)) ?? true
+            userName = (try? c.decode(String.self, forKey: .userName)) ?? ""
+            askedName = (try? c.decode(Bool.self, forKey: .askedName)) ?? false
         }
     }
 

@@ -185,6 +185,10 @@ struct SettingsView: View {
                     NavigationLink { AddAccountView() } label: { Label("إضافة حساب", systemImage: "plus") }
                 }
 
+                Section("الملف الشخصي".tw) {
+                    TextField("اسمك (يطلع في الرئيسية)", text: $store.settings.userName)
+                }
+
                 Section("التشغيل".tw) {
                     Toggle("إظهار بيانات البث دائماً", isOn: $store.settings.showStats)
                     Toggle("فحص جودة القناة في القائمة (مثل 4K · 50)", isOn: $store.settings.probeQuality)
