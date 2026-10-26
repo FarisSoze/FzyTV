@@ -27,11 +27,11 @@
 
 ## شكل التطبيق
 
-<sub>صور معاينة للتصميم. القنوات والأفلام فيها أمثلة، وفي التطبيق تطلع قنوات اشتراكك.</sub>
+<sub>صور حقيقية من محاكي Apple TV في وضع العرض التجريبي. المباريات حقيقية، والقنوات والأفلام أمثلة.</sub>
 
-<img src="docs/1-live.jpg" width="49%"> <img src="docs/4-player.jpg" width="49%">
-<img src="docs/2-movies.jpg" width="49%"> <img src="docs/3-movie.jpg" width="49%">
-<img src="docs/5-setup.jpg" width="49%">
+<img src="docs/sim/1-home.jpg" width="49%"> <img src="docs/sim/2-live.jpg" width="49%">
+<img src="docs/sim/3-player.jpg" width="49%"> <img src="docs/sim/4-movies.jpg" width="49%">
+<img src="docs/sim/6-series.jpg" width="49%"> <img src="docs/sim/9-add-account.jpg" width="49%">
 
 ## الريموت في المشغّل
 
