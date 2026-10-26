@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Prepare project (no VLC: the simulator build uses AVPlayer)
+      - name: "Prepare project (simulator build uses AVPlayer, no VLC)"
         run: |
           brew install xcodegen
           python3 -m pip install --quiet pillow --break-system-packages 2>/dev/null || python3 -m pip install --quiet pillow
