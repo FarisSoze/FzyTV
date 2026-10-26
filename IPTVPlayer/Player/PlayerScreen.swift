@@ -273,6 +273,7 @@ struct PlayerScreen: View {
         showOverlay()
     }
 
+    #if os(tvOS)
     private func move(_ d: MoveCommandDirection) {
         if overlay { showOverlay(); return }
         if isLive {
@@ -289,6 +290,7 @@ struct PlayerScreen: View {
             }
         }
     }
+    #endif
 
     private func zap(_ step: Int) {
         guard liveList.count > 1 else { return }
