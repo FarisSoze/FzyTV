@@ -120,8 +120,8 @@ private struct GlassButtonBody: View {
 
     var body: some View {
         configuration.label
-            .glass(radius.k, tint: tint)
-            .overlay(RoundedRectangle(cornerRadius: radius.k, style: .continuous)
+            .glass((radius * UI.k), tint: tint)
+            .overlay(RoundedRectangle(cornerRadius: (radius * UI.k), style: .continuous)
                 .stroke(Color.white.opacity(focused ? 0.8 : 0), lineWidth: 3))
             .scaleEffect(configuration.isPressed ? 0.97 : (focused ? 1.06 : 1))
             .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 30, y: 16)
