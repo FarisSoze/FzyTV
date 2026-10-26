@@ -16,6 +16,7 @@ struct CategoryColumn: View {
                         if selected == c.id { Circle().fill(Theme.accent).frame(width: 12.k, height: 12.k) }
                     }
                 }
+                .listButton()
                 .focused($focused, equals: c.id)
                 .id(c.id)
             }

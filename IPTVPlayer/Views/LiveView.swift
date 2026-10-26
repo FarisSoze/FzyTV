@@ -47,6 +47,7 @@ struct LiveView: View {
                     Button { play = .live(ch, list: list) } label: {
                         ChannelRow(channel: ch, now: epg.now(ch), isFav: store.isFav("live", ch.id), quality: quality.quality(ch))
                     }
+                    .listButton()
                     .focused($focusedChannel, equals: ch.id)
                     .contextMenu {
                         Button(store.isFav("live", ch.id) ? "إزالة من المفضلة" : "إضافة للمفضلة") { store.toggleFav("live", ch.id) }

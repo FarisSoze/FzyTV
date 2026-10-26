@@ -37,11 +37,14 @@ struct HomeView: View {
                         }
                         .frame(height: 300.k)
                     } else {
-                        HStack(spacing: 40.k) {
-                            ForEach(matches.top) { m in
-                                Button { pickFor = m } label: { MatchCard(match: m) }
-                                    .cardButton()
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 40.k) {
+                                ForEach(matches.top) { m in
+                                    Button { pickFor = m } label: { MatchCard(match: m) }
+                                        .cardButton()
+                                }
                             }
+                            .padding(.vertical, 20.k)
                         }
                         .tvFocusSection()
                     }
@@ -61,6 +64,7 @@ struct HomeView: View {
                     }
                     channelRow("قنواتك المفضلة".tw, favChannels)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 60.k)
                 .padding(.vertical, 40.k)
             }
@@ -219,6 +223,7 @@ struct MatchChannelPicker: View {
                     Button { onPick(ch, list) } label: {
                         ChannelRow(channel: ch, now: EPGService.shared.now(ch), isFav: store.isFav("live", ch.id), quality: quality.quality(ch))
                     }
+                    .listButton()
                 }
             }
         }

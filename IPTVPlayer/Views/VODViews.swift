@@ -243,6 +243,7 @@ struct SeriesDetailView: View {
                                 }
                             }
                         }
+                        .listButton()
                     }
                     .tvFocusSection()
                 }

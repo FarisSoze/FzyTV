@@ -31,6 +31,15 @@ extension View {
         #endif
     }
 
+    /// List rows: keep normal text color on iPad (iPad tints list buttons with the accent color).
+    @ViewBuilder func listButton() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        self.buttonStyle(.plain)
+        #endif
+    }
+
     /// Groups focus on tvOS (no effect on iPad).
     @ViewBuilder func tvFocusSection() -> some View {
         #if os(tvOS)
