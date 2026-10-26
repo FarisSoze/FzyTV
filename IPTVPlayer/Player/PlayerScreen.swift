@@ -517,21 +517,7 @@ struct TracksPanel: View {
     }
 
     private var chooser: some View {
-        VStack(alignment: .leading, spacing: 16.k) {
-            Text("اختر القناة اللي تبي صوتها".tw).font(.th(36, .medium))
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 8.k) {
-                    ForEach(sources) { ch in
-                        Button { pc.startExternalAudio(ch); choosing = false } label: {
-                            ChannelRow(channel: ch, isFav: false).frame(width: 1100.k, alignment: .leading)
-                        }
-                    }
-                }
-                .padding(.vertical, 10.k)
-            }
-            .frame(maxHeight: 640.k)
-            Button { choosing = false } label: { Label("رجوع", systemImage: "chevron.backward") }
-        }
+        SourceChooser(favorites: sources) { ch in pc.startExternalAudio(ch); choosing = false } back: { choosing = false }
     }
 
     static func delayText(_ d: Double) -> String {
@@ -615,3 +601,62 @@ struct ScrubBar: View {
     }
 }
 #endif
+
+/// Pick the channel whose sound you want: search everything, or browse by category.
+struct SourceChooser: View {
+    let favorites: [Channel]
+    let pick: (Channel) -> Void
+    let back: () -> Void
+    @ObservedObject private var lib = Library.shared
+    @State private var query = ""
+    @State private var cat = "__fav"
+
+    private var list: [Channel] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if q.count >= 2 {
+            let needle = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            return Array(lib.catalog.live.lazy.filter {
+                $0.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).contains(needle)
+            }.prefix(80))
+        }
+        return cat == "__fav" ? favorites : lib.channels(cat)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16.k) {
+            Text("اختر القناة اللي تبي صوتها".tw).font(.th(36, .medium))
+            TextField("ابحث باسم القناة (مثلاً: SSC أو الكأس)", text: $query)
+                .font(.th(28))
+                .frame(maxWidth: 900.k)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12.k) {
+                    chip("__fav", "⭐ المفضلة والتصنيف الحالي")
+                    ForEach(lib.catalog.liveCats) { c in chip(c.id, c.name) }
+                }
+                .padding(.vertical, 10.k)
+            }
+            .tvFocusSection()
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8.k) {
+                    ForEach(list) { ch in
+                        Button { pick(ch) } label: {
+                            ChannelRow(channel: ch, isFav: false).frame(width: 1100.k, alignment: .leading)
+                        }
+                    }
+                }
+                .padding(.vertical, 10.k)
+            }
+            .frame(maxHeight: 520.k)
+            .tvFocusSection()
+            Button(action: back) { Label("رجوع", systemImage: "chevron.backward") }
+        }
+    }
+
+    private func chip(_ id: String, _ name: String) -> some View {
+        Button { cat = id; query = "" } label: {
+            Text(name).font(.th(24, cat == id ? .medium : .regular))
+                .padding(.horizontal, 20.k).padding(.vertical, 8.k)
+        }
+        .buttonStyle(GlassButtonStyle(radius: 16, tint: cat == id ? Theme.purple : nil))
+    }
+}

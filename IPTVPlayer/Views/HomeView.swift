@@ -30,14 +30,14 @@ struct HomeView: View {
                     HStack(spacing: 30.k) {
                         Button { tab = 1 } label: {
                             BigCard(title: "البث المباشر".tw, subtitle: "قنواتك في مكان واحد",
-                                    detail: "\(lib.catalog.live.count) قناة", icon: "tv", badge: "مباشر الآن") { LiveArt() }
+                                    detail: "\(lib.catalog.live.count) قناة", icon: "tv", badge: "مباشر الآن") { BundledArt(name: "card-live.jpg") }
                         }
                         .buttonStyle(GlassButtonStyle(radius: 34))
 
                         Button { tab = 3 } label: {
                             BigCard(title: "المسلسلات".tw, subtitle: "حكايات تستحق المتابعة",
                                     detail: "\(lib.catalog.series.count) مسلسل", icon: "film.stack", badge: nil) {
-                                PosterArt(url: seriesPoster, colors: [Color(red: 0.25, green: 0.15, blue: 0.45), Color(red: 0.08, green: 0.05, blue: 0.18)])
+                                BundledArt(name: "card-series.jpg")
                             }
                         }
                         .buttonStyle(GlassButtonStyle(radius: 34))
@@ -45,7 +45,7 @@ struct HomeView: View {
                         Button { tab = 2 } label: {
                             BigCard(title: "الأفلام".tw, subtitle: continueMovie.map { "كمّل: \($0.name)" } ?? "ليلتك تبدأ بفيلم",
                                     detail: "\(lib.catalog.movies.count) فيلم", icon: "film", badge: nil) {
-                                PosterArt(url: moviePoster, colors: [Color(red: 0.75, green: 0.42, blue: 0.2), Color(red: 0.2, green: 0.08, blue: 0.06)])
+                                BundledArt(name: "card-movies.jpg")
                             }
                         }
                         .buttonStyle(GlassButtonStyle(radius: 34))
@@ -98,24 +98,24 @@ struct HomeView: View {
                 matches.refresh(force: matches.top.contains { $0.state == .live })
             }
         }
-        .sheet(isPresented: $showAllMatches) {
+        .fullScreenCover(isPresented: $showAllMatches) {
             AllMatchesView { m in
                 showAllMatches = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { pickFor = m }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { pickFor = m }
             }
         }
-        .sheet(item: $pickFor) { m in
+        .fullScreenCover(item: $pickFor) { m in
             MatchChannelPicker(match: m) { ch, list in
                 reopenMatch = m
                 pickFor = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { play = .live(ch, list: list) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { play = .live(ch, list: list) }
             }
         }
         // Back from the player: return to the same channel list for that match (no new search).
         .fullScreenCover(item: $play, onDismiss: {
             if let m = reopenMatch {
                 reopenMatch = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { pickFor = m }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { pickFor = m }
             }
         }) { PlayerScreen(item: $0) }
     }
@@ -129,68 +129,29 @@ struct Greeting: View {
 
     private var greeting: (String, String) {
         let h = Calendar.current.component(.hour, from: Date())
-        if h >= 4 && h < 12 { return ("صباح الخير", "sun.max.fill") }
-        if h >= 12 && h < 18 { return ("مساء الخير", "sun.haze.fill") }
-        return ("مساء الخير", "moon.stars.fill")
+        if h >= 4 && h < 12 { return ("صــبـاح الـخــــيـر", "sun.max.fill") }
+        if h >= 12 && h < 18 { return ("مــسـاء الـخــــيـر", "sun.haze.fill") }
+        return ("مــسـاء الـخــــيـر", "moon.stars.fill")
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 20.k) {
-            Image(systemName: greeting.1).font(.system(size: 48.k)).foregroundStyle(.orange)
+        HStack(alignment: .center, spacing: 18.k) {
+            Image(systemName: greeting.1).font(.system(size: 40.k)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 4.k) {
                 let name = store.settings.userName.trimmingCharacters(in: .whitespaces)
-                Text(name.isEmpty ? greeting.0 : "\(greeting.0)، \(name)").font(.th(56, .medium))
-                Text("كل ما تحب، في مكان واحد").font(.th(26)).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 20.k)
-            if let acc = store.active {
-                let s = SubscriptionStatus.make(lib.accountInfo?.expiry ?? lib.catalog.expiry, isM3U: acc.kind == .m3u,
-                                                known: lib.accountInfo != nil || acc.kind == .m3u)
-                pill("person.crop.circle.fill", acc.name, s.text, s.color)
-            }
-            if let info = lib.accountInfo, let max = info.maxConnections {
-                pill("person.2.fill", "الاتصالات", "\(info.activeConnections ?? 0) من \(max)",
-                     (info.activeConnections ?? 0) >= max ? .orange : .white)
-            }
-        }
-    }
-
-    private func pill(_ icon: String, _ label: String, _ value: String, _ color: Color) -> some View {
-        HStack(spacing: 12.k) {
-            Image(systemName: icon).font(.system(size: 26.k)).foregroundStyle(color)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(label).font(.th(18)).foregroundStyle(.secondary).lineLimit(1)
-                Text(value).font(.th(22, .medium)).foregroundStyle(color).lineLimit(1)
-            }
-        }
-        .padding(.horizontal, 22.k).padding(.vertical, 12.k)
-        .glass(22)
-    }
-}
-
-/// Time, Wi-Fi and the profile initial, in the top corner like the system bar.
-struct TopCorner: View {
-    @ObservedObject private var store = AppStore.shared
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            HStack(spacing: 18.k) {
-                Text(Fmt.time.string(from: ctx.date)).font(.th(26, .medium))
-                Image(systemName: "wifi").font(.system(size: 24.k))
-                ZStack {
-                    Circle().fill(Theme.purple.opacity(0.35))
-                    if let c = store.settings.userName.trimmingCharacters(in: .whitespaces).first {
-                        Text(String(c)).font(.th(28, .medium))
-                    } else {
-                        Image(systemName: "person.fill").font(.system(size: 26.k))
+                Text(name.isEmpty ? greeting.0 : "\(greeting.0) ، \(name.stretched(5))").font(.th(44, .medium))
+                HStack(spacing: 10.k) {
+                    Text("كل ما تحب، في مكان واحد").foregroundStyle(.secondary)
+                    if let acc = store.active {
+                        let st = SubscriptionStatus.make(lib.accountInfo?.expiry ?? lib.catalog.expiry, isM3U: acc.kind == .m3u,
+                                                         known: lib.accountInfo != nil || acc.kind == .m3u)
+                        Text("·").foregroundStyle(.tertiary)
+                        Text("اشتراكك: \(st.text)").foregroundStyle(st.color.opacity(0.9))
                     }
                 }
-                .frame(width: 62.k, height: 62.k)
-                .overlay(Circle().stroke(Color.white.opacity(0.3), lineWidth: 1))
+                .font(.th(22))
             }
-            .environment(\.layoutDirection, .rightToLeft)
         }
-        .padding(.horizontal, 50.k).padding(.top, 30.k)
-        .allowsHitTesting(false)
     }
 }
 
@@ -294,6 +255,20 @@ struct LiveArt: View {
     }
 }
 
+/// Card background shipped with the app (Art/ folder).
+struct BundledArt: View {
+    let name: String
+    var body: some View {
+        GeometryReader { g in
+            if let img = UIImage(named: name) ?? Bundle.main.path(forResource: name, ofType: nil).flatMap(UIImage.init(contentsOfFile:)) {
+                Image(uiImage: img).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
+            } else {
+                LinearGradient(colors: [Theme.accent.opacity(0.4), .black], startPoint: .top, endPoint: .bottom)
+            }
+        }
+    }
+}
+
 /// A poster from your library, with a soft color fallback.
 struct PosterArt: View {
     let url: String?
@@ -312,31 +287,44 @@ struct PosterArt: View {
 }
 
 /// Deep purple background with slowly drifting glows.
+/// Black with soft orange light sweeping across, like the chosen wallpaper.
 struct CalmBackground: View {
-    @State private var phase = false
+    private let orange = Color(red: 1.0, green: 0.55, blue: 0.16)
 
     var body: some View {
         GeometryReader { g in
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.06, green: 0.05, blue: 0.16), Color(red: 0.03, green: 0.03, blue: 0.09)],
-                               startPoint: .top, endPoint: .bottom)
-                blob(Color(red: 0.45, green: 0.32, blue: 0.95), g.size, x: phase ? 0.18 : 0.32, y: phase ? 0.18 : 0.06, r: 0.6)
-                blob(Color(red: 0.25, green: 0.3, blue: 0.85), g.size, x: phase ? 0.85 : 0.7, y: phase ? 0.85 : 0.98, r: 0.5)
-                blob(Color(red: 0.6, green: 0.25, blue: 0.75), g.size, x: phase ? 0.62 : 0.48, y: phase ? 0.4 : 0.58, r: 0.4)
+            let w = g.size.width, h = g.size.height
+            let sweep = Path { p in
+                p.move(to: CGPoint(x: w * 0.02, y: 0))
+                p.addCurve(to: CGPoint(x: w, y: h * 0.97),
+                           control1: CGPoint(x: w * 0.14, y: h * 0.55),
+                           control2: CGPoint(x: w * 0.42, y: h * 0.6))
             }
+            let hill = Path { p in
+                p.move(to: CGPoint(x: w * 0.58, y: h * 0.74))
+                p.addQuadCurve(to: CGPoint(x: w, y: h * 0.64), control: CGPoint(x: w * 0.82, y: h * 0.63))
+            }
+            ZStack {
+                Color(red: 0.02, green: 0.015, blue: 0.012)
+                RadialGradient(colors: [orange.opacity(0.55), orange.opacity(0.12), .clear],
+                               center: UnitPoint(x: 1.0, y: 0.66), startRadius: 0, endRadius: w * 0.42)
+                // darker ground under the big sweep
+                Path { p in
+                    p.addPath(sweep)
+                    p.addLine(to: CGPoint(x: 0, y: h)); p.addLine(to: CGPoint(x: 0, y: 0)); p.closeSubpath()
+                }
+                .fill(LinearGradient(colors: [Color(red: 0.12, green: 0.06, blue: 0.02).opacity(0.55), .black.opacity(0.85)],
+                                     startPoint: .top, endPoint: .bottom))
+                sweep.stroke(orange.opacity(0.35), lineWidth: 18).blur(radius: 22)
+                sweep.stroke(orange.opacity(0.7), lineWidth: 2.5).blur(radius: 2)
+                hill.stroke(orange.opacity(0.45), lineWidth: 14).blur(radius: 18)
+                hill.stroke(orange.opacity(0.8), lineWidth: 2).blur(radius: 1.5)
+                // keep text readable at the top
+                LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .center)
+            }
+            .drawingGroup()
         }
         .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { phase.toggle() }
-        }
-    }
-
-    private func blob(_ c: Color, _ s: CGSize, x: CGFloat, y: CGFloat, r: CGFloat) -> some View {
-        Circle()
-            .fill(c.opacity(0.28))
-            .frame(width: s.width * r, height: s.width * r)
-            .blur(radius: s.width * 0.1)
-            .position(x: s.width * x, y: s.height * y)
     }
 }
 
@@ -366,22 +354,26 @@ struct MatchCard: View {
                 team(match.away)
             }
             if match.state == .live {
-                Text("\(match.home.score ?? "0") - \(match.away.score ?? "0")")
-                    .font(.th(44, .medium).monospacedDigit())
+                Text("\(match.home.score ?? "0")  -  \(match.away.score ?? "0")")
+                    .font(.th(40, .medium).monospacedDigit())
                     .environment(\.layoutDirection, .leftToRight)
-                Text("مباشر \(match.clock)").font(.th(20, .medium)).foregroundStyle(.red)
-                    .padding(.horizontal, 16.k).padding(.vertical, 4.k)
-                    .background(Color.red.opacity(0.18), in: Capsule())
+                HStack(spacing: 8.k) {
+                    Circle().fill(.red).frame(width: 10.k, height: 10.k)
+                    Text("مباشر · \(match.clock.isEmpty ? "الآن" : match.clock)").font(.th(20, .medium))
+                }
+                .foregroundStyle(.red)
+                .padding(.horizontal, 16.k).padding(.vertical, 4.k)
+                .background(Color.red.opacity(0.18), in: Capsule())
             } else {
-                Text(Fmt.time.string(from: match.date)).font(.th(42, .medium))
+                Text(Fmt.time.string(from: match.date)).font(.th(38, .medium))
                 Text(dayLabel).font(.th(20))
                     .padding(.horizontal, 22.k).padding(.vertical, 4.k)
                     .background(Color.white.opacity(0.12), in: Capsule())
             }
             BroadcasterBadge(name: match.regional)
         }
-        .padding(.horizontal, 20.k).padding(.vertical, 18.k)
-        .frame(width: 400.k, height: 330.k)
+        .padding(.horizontal, 18.k).padding(.vertical, 14.k)
+        .frame(width: 360.k, height: 290.k)
     }
 
     private func team(_ t: Team) -> some View {
@@ -389,8 +381,8 @@ struct MatchCard: View {
             RemoteImage(url: t.logo, maxPixel: 140, contentMode: .fit) {
                 Image(systemName: "shield.fill").font(.system(size: 40.k)).foregroundStyle(.secondary)
             }
-            .frame(width: 70.k, height: 70.k)
-            Text(MatchesService.arabic(t.name)).font(.th(22, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: 60.k, height: 60.k)
+            Text(MatchesService.arabic(t.name)).font(.th(21, .medium)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
     }
@@ -428,11 +420,16 @@ struct BroadcasterBadge: View {
 struct AllMatchesView: View {
     let onPick: (Match) -> Void
     @ObservedObject private var matches = MatchesService.shared
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20.k) {
-                Text("كل المباريات القادمة".tw).font(.th(48, .medium))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 400.k), spacing: 26.k)], spacing: 30.k) {
+                HStack {
+                    Text("كل المباريات القادمة".tw).font(.th(48, .medium))
+                    Spacer()
+                    CloseButton { dismiss() }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 360.k), spacing: 26.k)], spacing: 30.k) {
                     ForEach(matches.all) { m in
                         Button { onPick(m) } label: { MatchCard(match: m) }
                             .buttonStyle(GlassButtonStyle(radius: 26))
@@ -456,6 +453,20 @@ extension View {
     }
 }
 
+/// iPad only: full-screen windows can't be swiped away. Apple TV uses the Menu button.
+struct CloseButton: View {
+    let action: () -> Void
+    var body: some View {
+        if !UI.isTV {
+            Button(action: action) {
+                Image(systemName: "xmark").font(.system(size: 18, weight: .semibold))
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(GlassButtonStyle(radius: 20))
+        }
+    }
+}
+
 // MARK: - Which channels show this match?
 
 /// Remembers search results per match, so going back to the list doesn't search again.
@@ -469,6 +480,7 @@ final class MatchScanCache {
 /// "sure" = both team names in a programme covering kick-off; the regional broadcaster's channels next;
 /// "maybe" = one team in the guide; then other sports channels.
 struct MatchChannelPicker: View {
+    @Environment(\.dismiss) private var dismiss
     let match: Match
     let onPick: (Channel, [Channel]) -> Void
     @ObservedObject private var lib = Library.shared
@@ -510,6 +522,7 @@ struct MatchChannelPicker: View {
         let others = cands.filter { !shown.contains($0.id) }
 
         VStack(alignment: .leading, spacing: 18.k) {
+            HStack { Spacer(); CloseButton { dismiss() } }
             // header
             HStack(spacing: 30.k) {
                 crest(match.home)
@@ -546,9 +559,10 @@ struct MatchChannelPicker: View {
                 }
             }
         }
-        .padding(50.k)
+        .padding(.horizontal, 50.k).padding(.vertical, 36.k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .glass(40)
-        .padding(40.k)
+        .padding(UI.isTV ? 50 : 20)
         .background(CalmBackground())
         .environment(\.layoutDirection, .rightToLeft)
         .font(.th(29))

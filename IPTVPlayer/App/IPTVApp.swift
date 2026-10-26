@@ -47,7 +47,7 @@ struct RootView: View {
                     SettingsView().tabItem { Label("الإعدادات".tw, systemImage: "gearshape") }.tag(6)
                 }
                 .overlay(alignment: .topTrailing) {     // physical left in Arabic layout
-                    VStack(alignment: .trailing, spacing: 10) { TopCorner(); StatusBadge() }
+                    StatusBadge()
                 }
             }
         }

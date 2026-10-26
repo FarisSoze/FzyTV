@@ -40,6 +40,13 @@ extension String {
         split(separator: " ", omittingEmptySubsequences: false).map { Self.elongate(String($0)) }.joined(separator: " ")
     }
 
+    /// Like `tw`, but with a longer stroke (n tatweels): "فارس" -> "فـــارس".
+    func stretched(_ n: Int) -> String {
+        let one = self.tw
+        guard one != self, n > 1 else { return one }
+        return one.replacingOccurrences(of: "ـ", with: String(repeating: "ـ", count: n))
+    }
+
     private static let nonJoiningLeft: Set<Character> = ["ا", "أ", "إ", "آ", "د", "ذ", "ر", "ز", "و", "ؤ", "ة", "ى", "ء", "ـ"]
 
     private static func isArabicLetter(_ c: Character) -> Bool {
