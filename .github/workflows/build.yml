@@ -32,6 +32,17 @@ jobs:
           python3 -m pip install --quiet pillow --break-system-packages 2>/dev/null || python3 -m pip install --quiet pillow
           python3 tools/make_icons.py
 
+      - name: Set version from the release tag
+        run: |
+          # v1.1-beta5 -> 1.1-beta5 ; publish-1.0 -> 1.0 ; untagged builds -> 1.1-dev
+          case "$GITHUB_REF" in
+            refs/tags/v*) VER="${GITHUB_REF_NAME#v}";;
+            refs/tags/publish-*) VER="${GITHUB_REF_NAME#publish-}";;
+            *) VER="1.1-dev";;
+          esac
+          sed -i '' "s/MARKETING_VERSION: .*/MARKETING_VERSION: \"$VER\"/; s/CURRENT_PROJECT_VERSION: .*/CURRENT_PROJECT_VERSION: \"$GITHUB_RUN_NUMBER\"/" project.yml
+          grep -n "MARKETING_VERSION\|CURRENT_PROJECT_VERSION" project.yml
+
       - name: Generate Xcode project
         run: xcodegen generate
 
