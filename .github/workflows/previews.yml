@@ -2,9 +2,8 @@
 # takes real screenshots and saves them to the "previews" branch.
 name: Simulator screenshots
 
+# Manual only (run it from the Actions tab when screenshots are wanted).
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
