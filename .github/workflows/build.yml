@@ -84,7 +84,8 @@ jobs:
             gh release upload "$REL" "$TV" "$PAD" --clobber
             gh release edit "$REL" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md
           else
-            gh release create "$REL" "$TV" "$PAD" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md
+            PRE=""; case "$REL" in *beta*) PRE="--prerelease";; esac   # test builds don't become "latest"
+            gh release create "$REL" "$TV" "$PAD" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md $PRE
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
