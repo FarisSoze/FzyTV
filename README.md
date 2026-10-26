@@ -1,6 +1,6 @@
 <div dir="rtl" align="center">
 
-<img src="docs/icon.png" width="220" alt="FzyTV">
+<img src="docs/fzytv-icon.png" width="200" alt="FzyTV">
 
 # FzyTV 📺
 
