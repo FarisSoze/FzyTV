@@ -22,6 +22,8 @@ targets:
       path: IPTVPlayer/Info.plist
       properties:
         CFBundleDisplayName: FzyTvOS
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleName: IPTVPlayer
         CFBundleDevelopmentRegion: ar
         UIUserInterfaceStyle: Dark
@@ -54,6 +56,8 @@ targets:
       path: iPad/Info.plist
       properties:
         CFBundleDisplayName: FzyTV
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleName: FzyTV
         CFBundleDevelopmentRegion: ar
         UIUserInterfaceStyle: Dark
