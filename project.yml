@@ -31,6 +31,10 @@ targets:
           NSAllowsArbitraryLoads: true
         NSLocalNetworkUsageDescription: يستخدم التطبيق الشبكة المحلية عشان تدخل بيانات الاشتراك من جوالك.
         ITSAppUsesNonExemptEncryption: false
+        UIAppFonts:
+          - thmanyahsans-Regular.otf
+          - thmanyahsans-Medium.otf
+          - thmanyahsans-Light.otf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.faris.iptvplayer

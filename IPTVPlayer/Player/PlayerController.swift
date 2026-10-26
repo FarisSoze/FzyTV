@@ -13,6 +13,10 @@ struct StreamStats: Equatable {
     var dropped = 0
     var buffering = false
     var scanType = "—"
+    var width = 0
+    var height = 0
+    var fps: Double = 0
+    var codecShort = ""
 }
 
 /// Wraps VLC: plays a URL into a view, reports time/state, and measures the stream.
@@ -150,9 +154,11 @@ final class PlayerController: NSObject, ObservableObject {
                 s.videoCodec = Codec.name(fourcc)
                 let w = (t[VLCMediaTracksInformationVideoWidth] as? NSNumber)?.intValue ?? 0
                 let h = (t[VLCMediaTracksInformationVideoHeight] as? NSNumber)?.intValue ?? 0
-                if w > 0, h > 0 { s.resolution = "\(w)×\(h) · \(Codec.label(height: h))" }
+                if w > 0, h > 0 { s.resolution = "\(w)×\(h) · \(Codec.label(height: h))"; s.width = w; s.height = h }
+                s.codecShort = s.videoCodec.components(separatedBy: " ").first ?? ""
                 let num = (t[VLCMediaTracksInformationFrameRate] as? NSNumber)?.doubleValue ?? 0
                 let den = (t[VLCMediaTracksInformationFrameRateDenominator] as? NSNumber)?.doubleValue ?? 0
+                if num > 0, den > 0 { s.fps = num / den }
                 if num > 0, den > 0 { s.nominalFPS = String(format: "%.2f", num / den).replacingOccurrences(of: ".00", with: "") }
             } else if type == VLCMediaTracksInformationTypeAudio {
                 s.audioCodec = Codec.name(fourcc)

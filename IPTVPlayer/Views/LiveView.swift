@@ -4,6 +4,8 @@ struct LiveView: View {
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
     @ObservedObject private var epg = EPGService.shared
+    @ObservedObject private var quality = QualityStore.shared
+    @State private var probeTask: DispatchWorkItem?
 
     @State private var selected = "__all"
     @State private var play: PlayItem?
@@ -43,7 +45,7 @@ struct LiveView: View {
             } else {
                 List(list) { ch in
                     Button { play = .live(ch, list: list) } label: {
-                        ChannelRow(channel: ch, now: epg.now(ch), isFav: store.isFav("live", ch.id))
+                        ChannelRow(channel: ch, now: epg.now(ch), isFav: store.isFav("live", ch.id), quality: quality.quality(ch))
                     }
                     .focused($focusedChannel, equals: ch.id)
                     .contextMenu {
@@ -64,6 +66,12 @@ struct LiveView: View {
             }
             epgTask = w
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: w)
+
+            // Check the stream quality only if you stay on the channel for a moment.
+            probeTask?.cancel()
+            let p = DispatchWorkItem { if let ch = list.first(where: { $0.id == id }) { quality.request(ch) } }
+            probeTask = p
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: p)
         }
         .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
     }

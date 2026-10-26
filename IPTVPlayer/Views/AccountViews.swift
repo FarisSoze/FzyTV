@@ -7,9 +7,9 @@ struct WelcomeView: View {
         VStack(spacing: 30) {
             HStack(spacing: 18) {
                 Image(systemName: "play.tv.fill").font(.system(size: 70)).foregroundStyle(Theme.accent)
-                Text("FzyTV").font(.system(size: 64, weight: .heavy))
+                Text("FzyTV").font(.th(64, .medium))
             }
-            Text("أضف اشتراكك عشان تبدأ").font(.title3).foregroundStyle(.secondary)
+            Text("أضف اشتراكك عشان تبدأ".tw).font(.th(36)).foregroundStyle(.secondary)
             PhoneLinkView(mode: .add)
         }
         .padding(60)
@@ -34,7 +34,7 @@ struct AddAccountView: View {
                 .frame(width: 720)
 
             VStack(alignment: .leading, spacing: 24) {
-                Text("أو أدخلها بالريموت").font(.title3.bold())
+                Text("أو أدخلها بالريموت".tw).font(.th(38, .medium))
                 Picker("النوع", selection: $kind) {
                     Text("Xtream Codes").tag(AccountKind.xtream)
                     Text("رابط M3U").tag(AccountKind.m3u)
@@ -81,15 +81,15 @@ struct PhoneLinkView: View {
                     .interpolation(.none).resizable().frame(width: 380, height: 380)
                     .padding(22).background(.white, in: RoundedRectangle(cornerRadius: 28))
                 Text(mode == .add ? "صوّر الباركود بكاميرا جوالك وأدخل بيانات الاشتراك" : "صوّر الباركود عشان تنزّل نسخة احتياطية أو ترجّعها")
-                    .font(.headline).multilineTextAlignment(.center)
-                Text(addr).font(.callout.monospaced()).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
-                Text("لازم الجوال والتلفزيون على نفس الواي فاي").font(.caption).foregroundStyle(.tertiary)
+                    .font(.th(30, .medium)).multilineTextAlignment(.center)
+                Text(addr).font(.th(26)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
+                Text("لازم الجوال والتلفزيون على نفس الواي فاي").font(.th(25)).foregroundStyle(.tertiary)
             } else {
                 ProgressView()
                 Text("ما قدرت أعرف عنوان الجهاز على الشبكة. تأكد إن الـ Apple TV متصل.").foregroundStyle(.secondary)
             }
             if let m = message {
-                Label(m, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.headline)
+                Label(m, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.th(30, .medium))
             }
         }
         .onAppear {

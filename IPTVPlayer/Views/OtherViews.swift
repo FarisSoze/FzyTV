@@ -24,7 +24,7 @@ struct FavoritesView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 50) {
                         if !channels.isEmpty {
-                            Text("القنوات").font(.title3.bold())
+                            Text("القنوات".tw).font(.th(38, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(spacing: 40) {
                                     ForEach(channels) { ch in
@@ -32,8 +32,8 @@ struct FavoritesView: View {
                                             VStack(spacing: 12) {
                                                 RemoteImage(url: ch.logo, maxPixel: 240, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
                                                     .frame(width: 200, height: 120)
-                                                Text(ch.name).font(.caption.bold()).lineLimit(1)
-                                                Text(epg.now(ch)?.title ?? " ").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                                Text(ch.name).font(.th(25, .medium)).lineLimit(1)
+                                                Text(epg.now(ch)?.title ?? " ").font(.th(22)).foregroundStyle(.secondary).lineLimit(1)
                                             }
                                             .frame(width: 260, height: 220)
                                         }
@@ -44,7 +44,7 @@ struct FavoritesView: View {
                             }
                         }
                         if !movies.isEmpty {
-                            Text("الأفلام").font(.title3.bold())
+                            Text("الأفلام".tw).font(.th(38, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(spacing: 40) {
                                     ForEach(movies) { m in
@@ -55,7 +55,7 @@ struct FavoritesView: View {
                             }
                         }
                         if !series.isEmpty {
-                            Text("المسلسلات").font(.title3.bold())
+                            Text("المسلسلات".tw).font(.th(38, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(spacing: 40) {
                                     ForEach(series) { s in
@@ -96,7 +96,7 @@ struct SearchView: View {
                         EmptyState(icon: "magnifyingglass", text: "ما لقيت نتائج").frame(height: 500)
                     }
                     if !results.live.isEmpty {
-                        Text("القنوات").font(.title3.bold())
+                        Text("القنوات".tw).font(.th(38, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 30) {
                                 ForEach(results.live) { ch in
@@ -104,7 +104,7 @@ struct SearchView: View {
                                         VStack(spacing: 10) {
                                             RemoteImage(url: ch.logo, maxPixel: 220, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
                                                 .frame(width: 180, height: 110)
-                                            Text(ch.name).font(.caption.bold()).lineLimit(1)
+                                            Text(ch.name).font(.th(25, .medium)).lineLimit(1)
                                         }
                                         .frame(width: 240, height: 190)
                                     }
@@ -115,7 +115,7 @@ struct SearchView: View {
                         }
                     }
                     if !results.movies.isEmpty {
-                        Text("الأفلام").font(.title3.bold())
+                        Text("الأفلام".tw).font(.th(38, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 40) {
                                 ForEach(results.movies) { m in
@@ -126,7 +126,7 @@ struct SearchView: View {
                         }
                     }
                     if !results.series.isEmpty {
-                        Text("المسلسلات").font(.title3.bold())
+                        Text("المسلسلات".tw).font(.th(38, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 40) {
                                 ForEach(results.series) { s in
@@ -167,7 +167,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("الحسابات") {
+                Section("الحسابات".tw) {
                     ForEach(store.accounts) { a in
                         Button { store.activeId = a.id } label: {
                             HStack {
@@ -175,7 +175,7 @@ struct SettingsView: View {
                                     .foregroundStyle(store.active?.id == a.id ? Theme.accent : .secondary)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(a.name)
-                                    Text(a.kind == .xtream ? "Xtream · \(a.username)" : "M3U").font(.caption).foregroundStyle(.secondary)
+                                    Text(a.kind == .xtream ? "Xtream · \(a.username)" : "M3U").font(.th(25)).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -184,8 +184,9 @@ struct SettingsView: View {
                     NavigationLink { AddAccountView() } label: { Label("إضافة حساب", systemImage: "plus") }
                 }
 
-                Section("التشغيل") {
+                Section("التشغيل".tw) {
                     Toggle("إظهار بيانات البث دائماً", isOn: $store.settings.showStats)
+                    Toggle("فحص جودة القناة في القائمة (مثل 4K · 50)", isOn: $store.settings.probeQuality)
                     Picker("صيغة البث المباشر", selection: $store.settings.liveFormat) {
                         Text("TS (أسرع)").tag("ts")
                         Text("HLS (m3u8)").tag("m3u8")
@@ -197,7 +198,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("القوائم") {
+                Section("القوائم".tw) {
                     Button { lib.load(store.active, force: true) } label: { Label("تحديث القوائم الحين", systemImage: "arrow.clockwise") }
                     NavigationLink { PhoneLinkView(mode: .backup) } label: { Label("نسخة احتياطية عبر الجوال", systemImage: "iphone.and.arrow.forward") }
                 }

@@ -10,6 +10,18 @@ final class AppStore: ObservableObject {
         var liveFormat = "ts"            // "ts" (fastest) or "m3u8"
         var bufferMs = 1000              // network caching
         var autoplayNext = true
+        var probeQuality = true          // read a second of a focused channel to show "4K · 50"
+
+        init() {}
+        // Missing keys (older backups / versions) fall back to defaults instead of failing.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            showStats = (try? c.decode(Bool.self, forKey: .showStats)) ?? false
+            liveFormat = (try? c.decode(String.self, forKey: .liveFormat)) ?? "ts"
+            bufferMs = (try? c.decode(Int.self, forKey: .bufferMs)) ?? 1000
+            autoplayNext = (try? c.decode(Bool.self, forKey: .autoplayNext)) ?? true
+            probeQuality = (try? c.decode(Bool.self, forKey: .probeQuality)) ?? true
+        }
     }
 
     @Published var accounts: [Account] = [] { didSet { save() } }

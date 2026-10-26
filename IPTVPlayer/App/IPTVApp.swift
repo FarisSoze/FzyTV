@@ -2,9 +2,12 @@ import SwiftUI
 
 @main
 struct IPTVApp: App {
+    init() { Typography.applyUIKit() }
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .font(.th(29))
                 .environment(\.layoutDirection, .rightToLeft)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
@@ -28,12 +31,12 @@ struct RootView: View {
                 WelcomeView()
             } else {
                 TabView {
-                    LiveView().tabItem { Label("مباشر", systemImage: "tv") }
-                    MoviesView().tabItem { Label("أفلام", systemImage: "film") }
-                    SeriesView().tabItem { Label("مسلسلات", systemImage: "rectangle.stack") }
-                    FavoritesView().tabItem { Label("المفضلة", systemImage: "star") }
-                    SearchView().tabItem { Label("بحث", systemImage: "magnifyingglass") }
-                    SettingsView().tabItem { Label("الإعدادات", systemImage: "gearshape") }
+                    LiveView().tabItem { Label("مباشر".tw, systemImage: "tv") }
+                    MoviesView().tabItem { Label("أفلام".tw, systemImage: "film") }
+                    SeriesView().tabItem { Label("مسلسلات".tw, systemImage: "rectangle.stack") }
+                    FavoritesView().tabItem { Label("المفضلة".tw, systemImage: "star") }
+                    SearchView().tabItem { Label("بحث".tw, systemImage: "magnifyingglass") }
+                    SettingsView().tabItem { Label("الإعدادات".tw, systemImage: "gearshape") }
                 }
                 .overlay(alignment: .topLeading) { StatusBadge() }
             }
@@ -56,7 +59,7 @@ struct StatusBadge: View {
                 Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
             }
         }
-        .font(.callout)
+        .font(.th(27))
         .padding(.horizontal, 24).padding(.vertical, 12)
         .background(lib.loading || lib.error != nil ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.clear), in: Capsule())
         .padding(40)

@@ -114,6 +114,27 @@ enum M3UParser {
         return out
     }
 
+    /// HLS attributes: KEY=VALUE,KEY="VALUE",…
+    static func hlsAttributes(_ line: String) -> [String: String] {
+        guard let colon = line.firstIndex(of: ":") else { return [:] }
+        var out: [String: String] = [:]
+        var key = "", val = "", inKey = true, quoted = false
+        for c in line[line.index(after: colon)...] {
+            if inKey {
+                if c == "=" { inKey = false } else if c != "," { key.append(c) }
+            } else if c == "\"" {
+                quoted.toggle()
+            } else if c == ",", !quoted {
+                out[key.trimmingCharacters(in: .whitespaces).uppercased()] = val
+                key = ""; val = ""; inKey = true
+            } else {
+                val.append(c)
+            }
+        }
+        if !key.isEmpty { out[key.trimmingCharacters(in: .whitespaces).uppercased()] = val }
+        return out
+    }
+
     /// "Show Name S01 E05" → ("Show Name", 1, 5)
     static func splitEpisode(_ name: String) -> (String, Int, Int) {
         let pattern = #"(?i)^(.*?)[\s\-_.]*S(\d{1,2})\s*E(\d{1,3})"#

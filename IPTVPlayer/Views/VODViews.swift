@@ -85,7 +85,7 @@ struct MovieDetailView: View {
                     .scaleEffect(1.25)
                     .padding(.top, 50)
                 VStack(alignment: .leading, spacing: 22) {
-                    Text(movie.name).font(.largeTitle.bold()).lineLimit(2)
+                    Text(movie.name).font(.th(70, .medium)).lineLimit(2)
                     HStack(spacing: 24) {
                         if let r = movie.rating.flatMap(ratingBadge) { Text(r) }
                         if let y = info.year { Text(y) }
@@ -93,8 +93,8 @@ struct MovieDetailView: View {
                         if let g = info.genre { Text(g).lineLimit(1) }
                     }
                     .foregroundStyle(.secondary)
-                    if let p = info.plot { Text(p).font(.body).lineLimit(6).foregroundStyle(.secondary) }
-                    if let c = info.cast { Text("بطولة: \(c)").font(.callout).lineLimit(2).foregroundStyle(.tertiary) }
+                    if let p = info.plot { Text(p).font(.th(29)).lineLimit(6).foregroundStyle(.secondary) }
+                    if let c = info.cast { Text("بطولة: \(c)").font(.th(27)).lineLimit(2).foregroundStyle(.tertiary) }
 
                     HStack(spacing: 24) {
                         Button { play = .movie(movie) } label: {
@@ -192,8 +192,8 @@ struct SeriesDetailView: View {
         HStack(alignment: .top, spacing: 60) {
             VStack(alignment: .leading, spacing: 20) {
                 PosterCard(title: series.name, poster: series.poster).clipShape(RoundedRectangle(cornerRadius: 16))
-                Text(series.name).font(.title2.bold()).lineLimit(2).frame(width: 300, alignment: .leading)
-                if let p = series.plot { Text(p).font(.caption).foregroundStyle(.secondary).lineLimit(8).frame(width: 300, alignment: .leading) }
+                Text(series.name).font(.th(46, .medium)).lineLimit(2).frame(width: 300, alignment: .leading)
+                if let p = series.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(8).frame(width: 300, alignment: .leading) }
                 Button { store.toggleFav("series", series.id) } label: {
                     Label(store.isFav("series", series.id) ? "في المفضلة" : "المفضلة",
                           systemImage: store.isFav("series", series.id) ? "star.fill" : "star")
@@ -210,7 +210,7 @@ struct SeriesDetailView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 16) {
                             ForEach(seasons, id: \.self) { s in
-                                Button { season = s } label: { Text("الموسم \(s)").fontWeight(season == s ? .bold : .regular) }
+                                Button { season = s } label: { Text("الموسم \(s)").font(.th(29, season == s ? .medium : .regular)) }
                                     .buttonStyle(.bordered)
                                     .tint(season == s ? Theme.accent : nil)
                             }
@@ -222,14 +222,14 @@ struct SeriesDetailView: View {
                         Button { play = .episode(e, series: series, list: seasonEpisodes) } label: {
                             HStack(spacing: 24) {
                                 RemoteImage(url: e.image, maxPixel: 320) {
-                                    ZStack { Color(white: 0.15); Text("\(e.number)").font(.title2.bold()) }
+                                    ZStack { Color(white: 0.15); Text("\(e.number)").font(.th(46, .medium)) }
                                 }
                                 .frame(width: 200, height: 112).clipShape(RoundedRectangle(cornerRadius: 10))
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text("\(e.number). \(e.title)").font(.headline).lineLimit(1)
-                                    if let p = e.plot { Text(p).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                                    Text("\(e.number). \(e.title)").font(.th(30, .medium)).lineLimit(1)
+                                    if let p = e.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(2) }
                                     let r = store.resumeTime("ep-" + e.id)
-                                    if r > 0 { Text("متابعة من \(Fmt.clock(r))").font(.caption2).foregroundStyle(Theme.accent) }
+                                    if r > 0 { Text("متابعة من \(Fmt.clock(r))").font(.th(22)).foregroundStyle(Theme.accent) }
                                 }
                             }
                         }
