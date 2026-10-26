@@ -6,7 +6,7 @@ name: Build tvOS IPA
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['v*', 'publish-*']   # publish-1.0 = rebuild and attach files to release v1.0
   workflow_dispatch:
 
 permissions:
@@ -63,15 +63,17 @@ jobs:
           retention-days: 14
 
       - name: Publish Release (Apple TV + iPad)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
-          TV="FzyTvOS-${GITHUB_REF_NAME}.ipa"; PAD="FzyTV-${GITHUB_REF_NAME}.ipa"
+          REL="$GITHUB_REF_NAME"
+          case "$REL" in publish-*) REL="v${REL#publish-}";; esac
+          TV="FzyTvOS-${REL}.ipa"; PAD="FzyTV-${REL}.ipa"
           cp FzyTvOS.ipa "$TV"; cp FzyTV.ipa "$PAD"
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$TV" "$PAD" --clobber
-            gh release edit "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          if gh release view "$REL" >/dev/null 2>&1; then
+            gh release upload "$REL" "$TV" "$PAD" --clobber
+            gh release edit "$REL" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md
           else
-            gh release create "$GITHUB_REF_NAME" "$TV" "$PAD"               --title "FzyTV ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+            gh release create "$REL" "$TV" "$PAD" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
