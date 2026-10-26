@@ -26,7 +26,8 @@ final class AppStore: ObservableObject {
 
     @Published var accounts: [Account] = [] { didSet { save() } }
     @Published var activeId: String? { didSet { save() } }
-    @Published var favorites: [String] = [] { didSet { save() } }     // keys: "<account>|<kind>|<id>"
+    @Published var favorites: [String] = [] { didSet { favSet = Set(favorites); save() } }     // keys: "<account>|<kind>|<id>"
+    private(set) var favSet = Set<String>()   // instant lookups for long channel lists
     @Published var resume: [String: Double] = [:] { didSet { save() } }
     @Published var recents: [String] = [] { didSet { save() } }       // live channel ids, newest first
     @Published var settings = Settings() { didSet { save() } }
@@ -58,7 +59,7 @@ final class AppStore: ObservableObject {
 
     // MARK: Favorites / resume
     func favKey(_ kind: String, _ id: String) -> String { "\(active?.id ?? "")|\(kind)|\(id)" }
-    func isFav(_ kind: String, _ id: String) -> Bool { favorites.contains(favKey(kind, id)) }
+    func isFav(_ kind: String, _ id: String) -> Bool { favSet.contains(favKey(kind, id)) }
     func toggleFav(_ kind: String, _ id: String) {
         let k = favKey(kind, id)
         if let i = favorites.firstIndex(of: k) { favorites.remove(at: i) } else { favorites.insert(k, at: 0) }
@@ -119,6 +120,7 @@ final class AppStore: ObservableObject {
         accounts = s.accounts
         activeId = s.activeId
         favorites = s.favorites
+        favSet = Set(s.favorites)
         resume = s.resume
         recents = s.recents
         settings = s.settings

@@ -20,6 +20,8 @@ final class PlayerController: NSObject, ObservableObject {
     override init() {
         super.init()
         (view as? PlayerLayerView)?.playerLayer.player = player
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, policy: .longFormVideo, options: [])
+        try? AVAudioSession.sharedInstance().setActive(true)
         view.backgroundColor = .black
     }
 

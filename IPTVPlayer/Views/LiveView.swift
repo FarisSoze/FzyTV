@@ -3,14 +3,11 @@ import SwiftUI
 struct LiveView: View {
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
-    @ObservedObject private var epg = EPGService.shared
-    @ObservedObject private var quality = QualityStore.shared
-    @State private var probeTask: DispatchWorkItem?
 
-    @State private var selected = "__all"
+    // Empty until first shown: then favorites if you have any, else the first category
+    // (opening on "all channels" with thousands of rows is what made the screen slow).
+    @State private var selected = ""
     @State private var play: PlayItem?
-    @State private var epgTask: DispatchWorkItem?
-    @FocusState private var focusedChannel: String?
 
     private var categories: [Category] {
         var c: [Category] = []
@@ -30,13 +27,13 @@ struct LiveView: View {
         switch selected {
         case "__fav": return favs
         case "__recent": return recents
-        case "__all": return lib.catalog.live
+        case "__all", "": return lib.catalog.live
         default: return lib.channels(selected)
         }
     }
 
     var body: some View {
-        HStack(spacing: 0.k) {
+        HStack(spacing: 0) {
             CategoryColumn(items: categories, selected: $selected)
 
             let list = channels
@@ -45,10 +42,9 @@ struct LiveView: View {
             } else {
                 List(list) { ch in
                     Button { play = .live(ch, list: list) } label: {
-                        ChannelRow(channel: ch, now: epg.now(ch), isFav: store.isFav("live", ch.id), quality: quality.quality(ch))
+                        ChannelRow(channel: ch, isFav: store.isFav("live", ch.id))
                     }
                     .listButton()
-                    .focused($focusedChannel, equals: ch.id)
                     .contextMenu {
                         Button(store.isFav("live", ch.id) ? "إزالة من المفضلة" : "إضافة للمفضلة") { store.toggleFav("live", ch.id) }
                     }
@@ -56,24 +52,8 @@ struct LiveView: View {
                 .tvFocusSection()
             }
         }
-        .onChange(of: focusedChannel) { id in
-            // Load the guide for the focused channel (and its neighbours) after a short pause.
-            epgTask?.cancel()
-            guard let id = id else { return }
-            let list = channels
-            let w = DispatchWorkItem {
-                guard let i = list.firstIndex(where: { $0.id == id }) else { return }
-                for j in max(0, i - 2)...min(list.count - 1, i + 6) { epg.request(list[j]) }
-            }
-            epgTask = w
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: w)
-
-            // Check the stream quality only if you stay on the channel for a moment.
-            probeTask?.cancel()
-            let p = DispatchWorkItem { if let ch = list.first(where: { $0.id == id }) { quality.request(ch) } }
-            probeTask = p
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: p)
-        }
+        .onAppear(perform: pickStartCategory)
+        .onChange(of: lib.catalog.liveCats.count) { _ in pickStartCategory() }
         .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
         .onAppear {
             if Demo.on, Demo.open == "player" {
@@ -82,5 +62,11 @@ struct LiveView: View {
                 }
             }
         }
+    }
+
+    private func pickStartCategory() {
+        guard selected.isEmpty else { return }
+        if !favs.isEmpty { selected = "__fav" }
+        else if let first = lib.catalog.liveCats.first { selected = first.id }
     }
 }

@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// First screen: top 3 matches (live or within two days), then your recent channels and unfinished movies.
+/// Home: calm animated background, greeting + clock, your channels and shows,
+/// and small match cards at the bottom.
 struct HomeView: View {
     @ObservedObject private var matches = MatchesService.shared
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
-    @ObservedObject private var epg = EPGService.shared
-    @ObservedObject private var quality = QualityStore.shared
     @State private var pickFor: Match?
     @State private var play: PlayItem?
+    @State private var appeared = false
 
     private var recents: [Channel] { store.recents.compactMap { lib.channelById[$0] } }
     private var continueMovies: [Movie] {
@@ -22,60 +22,51 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 44.k) {
-                    // Matches
-                    VStack(alignment: .leading, spacing: 8.k) {
-                        Text("أبرز المباريات".tw).font(.th(44, .medium))
-                        Text("مباشر الحين أو خلال اليومين الجاية").font(.th(24)).foregroundStyle(.secondary)
-                    }
-                    if matches.top.isEmpty {
-                        HStack(spacing: 16.k) {
-                            if matches.loading { ProgressView() }
-                            Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات بارزة خلال اليومين الجاية")
-                                .font(.th(28)).foregroundStyle(.secondary)
-                        }
-                        .frame(height: 300.k)
-                    } else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 40.k) {
-                                ForEach(matches.top) { m in
-                                    Button { pickFor = m } label: { MatchCard(match: m) }
-                                        .cardButton()
-                                }
-                            }
-                            .padding(.vertical, 20.k)
-                        }
-                        .tvFocusSection()
-                    }
+            ZStack {
+                CalmBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 46.k) {
+                        HomeHeader()
+                            .reveal(appeared, 0)
 
-                    channelRow("آخر القنوات".tw, recents)
-                    if !continueMovies.isEmpty {
-                        Text("متابعة المشاهدة".tw).font(.th(38, .medium))
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 40.k) {
-                                ForEach(continueMovies) { m in
-                                    NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster, progress: 0.5) }
-                                        .cardButton()
+                        channelRow("آخر القنوات".tw, recents).reveal(appeared, 1)
+
+                        if !continueMovies.isEmpty {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("متابعة المشاهدة".tw).font(.th(34, .medium))
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    LazyHStack(spacing: 40.k) {
+                                        ForEach(continueMovies) { m in
+                                            NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster, progress: 0.5) }
+                                                .cardButton()
+                                        }
+                                    }
+                                    .padding(.vertical, 30.k)
                                 }
                             }
-                            .padding(.vertical, 30.k)
+                            .reveal(appeared, 2)
                         }
+
+                        channelRow("قنواتك المفضلة".tw, favChannels).reveal(appeared, 3)
+
+                        matchesSection.reveal(appeared, 4)
                     }
-                    channelRow("قنواتك المفضلة".tw, favChannels)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 70.k)
+                    .padding(.vertical, 50.k)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 60.k)
-                .padding(.vertical, 40.k)
             }
             .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
         }
-        .onAppear { matches.refresh() }
+        .onAppear {
+            matches.refresh()
+            withAnimation(.easeOut(duration: 0.7)) { appeared = true }
+        }
         .task {
-            // Keep live scores fresh while the home screen is open.
+            // Keep live scores fresh while home is open.
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 90 * 1_000_000_000)
-                if matches.top.contains(where: { $0.state == .live }) { matches.refresh(force: true) } else { matches.refresh() }
+                matches.refresh(force: matches.top.contains { $0.state == .live })
             }
         }
         .sheet(item: $pickFor) { m in
@@ -87,113 +78,217 @@ struct HomeView: View {
         .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
     }
 
+    // MARK: Sections
     @ViewBuilder
     private func channelRow(_ title: String, _ list: [Channel]) -> some View {
         if !list.isEmpty {
-            Text(title).font(.th(38, .medium))
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 36.k) {
-                    ForEach(list) { ch in
-                        Button { play = .live(ch, list: list) } label: {
-                            VStack(spacing: 10.k) {
-                                RemoteImage(url: ch.logo, maxPixel: 240, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
-                                    .frame(width: 190.k, height: 110.k)
-                                Text(ch.name).font(.th(24, .medium)).lineLimit(1)
-                                QualityBadge(quality: quality.quality(ch))
-                            }
-                            .frame(width: 250.k, height: 220.k)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.th(34, .medium))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 34.k) {
+                        ForEach(list) { ch in
+                            Button { play = .live(ch, list: list) } label: { ChannelTile(channel: ch) }
+                                .cardButton()
                         }
-                        .cardButton()
                     }
+                    .padding(.vertical, 30.k)
                 }
-                .padding(.vertical, 30.k)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var matchesSection: some View {
+        VStack(alignment: .leading, spacing: 6.k) {
+            HStack(alignment: .firstTextBaseline, spacing: 16.k) {
+                Text("مباريات اليوم وبكرة".tw).font(.th(30, .medium))
+                if matches.loading { ProgressView().scaleEffect(0.7) }
+            }
+            Text("اضغط على المباراة وأوديك للقنوات اللي تنقلها").font(.th(22)).foregroundStyle(.secondary)
+            if matches.top.isEmpty {
+                Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات بارزة خلال اليومين الجاية")
+                    .font(.th(24)).foregroundStyle(.tertiary).padding(.vertical, 20.k)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 28.k) {
+                        ForEach(matches.top) { m in
+                            Button { pickFor = m } label: { MatchChip(match: m) }
+                                .cardButton()
+                        }
+                    }
+                    .padding(.vertical, 24.k)
+                }
+                .tvFocusSection()
             }
         }
     }
 }
 
-struct MatchCard: View {
+// MARK: - Pieces
+
+/// Soft colors that drift slowly behind the home screen.
+struct CalmBackground: View {
+    @State private var phase = false
+
+    var body: some View {
+        GeometryReader { g in
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.05, green: 0.07, blue: 0.11), Color(red: 0.02, green: 0.03, blue: 0.05)],
+                               startPoint: .top, endPoint: .bottom)
+                blob(Color(red: 0.16, green: 0.45, blue: 0.50), g.size, x: phase ? 0.15 : 0.30, y: phase ? 0.20 : 0.05, r: 0.55)
+                blob(Color(red: 0.95, green: 0.55, blue: 0.30), g.size, x: phase ? 0.85 : 0.70, y: phase ? 0.80 : 0.95, r: 0.45)
+                blob(Color(red: 0.35, green: 0.33, blue: 0.70), g.size, x: phase ? 0.60 : 0.45, y: phase ? 0.35 : 0.55, r: 0.40)
+            }
+        }
+        .ignoresSafeArea()
+        .onAppear {
+            withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { phase.toggle() }
+        }
+    }
+
+    private func blob(_ c: Color, _ s: CGSize, x: CGFloat, y: CGFloat, r: CGFloat) -> some View {
+        Circle()
+            .fill(c.opacity(0.22))
+            .frame(width: s.width * r, height: s.width * r)
+            .blur(radius: s.width * 0.09)
+            .position(x: s.width * x, y: s.height * y)
+    }
+}
+
+struct HomeHeader: View {
+    private var greeting: (String, String) {
+        let h = Calendar.current.component(.hour, from: Date())
+        if h >= 4 && h < 12 { return ("صباح الخير", "sun.max.fill") }
+        if h >= 12 && h < 18 { return ("مساء الخير", "sun.haze.fill") }
+        return ("مساء الخير", "moon.stars.fill")
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { ctx in
+            HStack(alignment: .center, spacing: 22.k) {
+                Image(systemName: greeting.1).font(.system(size: 44.k)).foregroundStyle(Theme.accent.opacity(0.9))
+                VStack(alignment: .leading, spacing: 6.k) {
+                    Text(greeting.0).font(.th(58, .medium))
+                    Text("\(Fmt.time.string(from: ctx.date)) · \(Self.day(ctx.date)) · \(Self.hijri(ctx.date))")
+                        .font(.th(26)).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    static func day(_ d: Date) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "EEEE d MMMM"
+        return f.string(from: d)
+    }
+    static func hijri(_ d: Date) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.calendar = Calendar(identifier: .islamicUmmAlQura)
+        f.dateFormat = "d MMMM yyyy"
+        return f.string(from: d)
+    }
+}
+
+/// Channel card on home: logo, name, what's on now, quality.
+struct ChannelTile: View {
+    let channel: Channel
+    var body: some View {
+        VStack(spacing: 10.k) {
+            RemoteImage(url: channel.logo, maxPixel: 260, contentMode: .fit) { Image(systemName: "tv").font(.system(size: 44.k)) }
+                .frame(width: 190.k, height: 100.k)
+            Text(channel.name).font(.th(24, .medium)).lineLimit(1)
+            ChannelNow(channel: channel).lineLimit(1)
+            ChannelQuality(channel: channel)
+        }
+        .padding(.horizontal, 14.k)
+        .frame(width: 290.k, height: 260.k)
+    }
+}
+
+/// Small match card: crests, names, time or live score.
+struct MatchChip: View {
     let match: Match
 
     private var dayLabel: String {
         let cal = Calendar.current
         if cal.isDateInToday(match.date) { return "اليوم" }
         if cal.isDateInTomorrow(match.date) { return "بكرة" }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ar")
-        f.dateFormat = "EEEE"
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "EEEE"
         return f.string(from: match.date)
     }
 
     var body: some View {
-        VStack(spacing: 18.k) {
+        VStack(spacing: 10.k) {
             HStack {
-                Text(match.league).font(.th(22, .medium)).foregroundStyle(.secondary).lineLimit(1)
+                Text(match.league).font(.th(18)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 if match.state == .live {
-                    HStack(spacing: 8.k) {
-                        Circle().fill(.red).frame(width: 12.k, height: 12.k)
-                        Text("مباشر").font(.th(22, .medium))
+                    HStack(spacing: 6.k) {
+                        Circle().fill(.red).frame(width: 9.k, height: 9.k)
+                        Text("مباشر \(match.clock)").font(.th(18, .medium)).foregroundStyle(.red)
                     }
-                    .padding(.horizontal, 12.k).padding(.vertical, 4.k)
-                    .background(Color.red.opacity(0.22), in: Capsule())
                 }
             }
-
-            HStack(alignment: .center, spacing: 10.k) {
-                TeamView(team: match.home)
-                VStack(spacing: 6.k) {
+            HStack(spacing: 12.k) {
+                team(match.home)
+                VStack(spacing: 2.k) {
                     if match.state == .live {
-                        HStack(spacing: 12.k) {
-                            Text(match.home.score ?? "0")
-                            Text("-").foregroundStyle(.secondary)
-                            Text(match.away.score ?? "0")
-                        }
-                        .font(.th(54, .medium).monospacedDigit())
-                        Text(match.clock).font(.th(22)).foregroundStyle(.red)
+                        Text("\(match.home.score ?? "0") - \(match.away.score ?? "0")")
+                            .font(.th(34, .medium).monospacedDigit())
+                            .environment(\.layoutDirection, .leftToRight)
                     } else {
-                        Text(Fmt.time.string(from: match.date)).font(.th(40, .medium))
-                        Text(dayLabel).font(.th(22)).foregroundStyle(.secondary)
+                        Text(Fmt.time.string(from: match.date)).font(.th(28, .medium))
+                        Text(dayLabel).font(.th(18)).foregroundStyle(.secondary)
                     }
                 }
-                .frame(width: 150.k)
-                TeamView(team: match.away)
+                .frame(width: 120.k)
+                team(match.away)
             }
         }
-        .padding(28.k)
-        .frame(width: 560.k, height: 310.k)
-        .background(
-            LinearGradient(colors: [Color.white.opacity(0.10), Color.white.opacity(0.03)], startPoint: .top, endPoint: .bottom)
-        )
+        .padding(.horizontal, 22.k).padding(.vertical, 16.k)
+        .frame(width: 500.k, height: 150.k)
+        .background(Color.white.opacity(0.05))
     }
-}
 
-private struct TeamView: View {
-    let team: Team
-    var body: some View {
-        VStack(spacing: 12.k) {
-            RemoteImage(url: team.logo, maxPixel: 240, contentMode: .fit) {
-                Image(systemName: "shield.fill").font(.system(size: 60.k)).foregroundStyle(.secondary)
+    private func team(_ t: Team) -> some View {
+        HStack(spacing: 10.k) {
+            RemoteImage(url: t.logo, maxPixel: 120, contentMode: .fit) {
+                Image(systemName: "shield.fill").foregroundStyle(.secondary)
             }
-            .frame(width: 110.k, height: 110.k)
-            Text(MatchesService.arabic(team.name)).font(.th(25, .medium)).lineLimit(2).multilineTextAlignment(.center)
+            .frame(width: 48.k, height: 48.k)
+            Text(MatchesService.arabic(t.name)).font(.th(22, .medium)).lineLimit(2).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
     }
 }
 
-/// Choose a channel for a match: sports channels first, and those matching the match's broadcasters on top.
+extension View {
+    /// Fade + slide in, one section after another.
+    func reveal(_ on: Bool, _ index: Int) -> some View {
+        self.opacity(on ? 1 : 0)
+            .offset(y: on ? 0 : 30)
+            .animation(.easeOut(duration: 0.6).delay(Double(index) * 0.08), value: on)
+    }
+}
+
+// MARK: - Which channels show this match?
+
+/// Finds the channels whose programme guide lists the match (team names around kick-off),
+/// then shows the other sports channels below.
 struct MatchChannelPicker: View {
     let match: Match
     let onPick: (Channel, [Channel]) -> Void
     @ObservedObject private var lib = Library.shared
-    @ObservedObject private var quality = QualityStore.shared
     @ObservedObject private var store = AppStore.shared
+    @State private var found: [Channel] = []
+    @State private var scores: [String: Int] = [:]
+    @State private var scanning = true
+    @State private var checked = 0
 
     private static let sportWords = ["sport", "رياض", "bein", "ssc", "alkass", "الكاس", "ad sport", "dubai sport", "abu dhabi sport",
-                                     "shahid", "thmanyah", "ثمانية", "espn", "sky sport", "bt sport", "tnt sport", "dazn", "canal+ sport", "supersport"]
+                                     "shahid", "thmanyah", "ثمانية", "espn", "sky sport", "bt sport", "tnt sport", "dazn", "canal+ sport",
+                                     "supersport", "eleven", "arena sport", "sport tv", "football", "كرة"]
 
-    private var channels: [Channel] {
+    /// Sports channels, those named after the broadcaster first.
+    private var candidates: [Channel] {
         let cats = Dictionary(lib.catalog.liveCats.map { ($0.id, $0.name.lowercased()) }, uniquingKeysWith: { a, _ in a })
         let tv = match.broadcasts.map { $0.lowercased() }
         let saudi = match.leagueSlug.hasPrefix("ksa") ? ["ssc", "thmanyah", "ثمانية", "shahid"] : []
@@ -203,32 +298,103 @@ struct MatchChannelPicker: View {
             if tv.contains(where: { !$0.isEmpty && name.contains($0) }) { s += 200 }
             if saudi.contains(where: { name.contains($0) }) { s += 150 }
             if Self.sportWords.contains(where: { name.contains($0) || cat.contains($0) }) { s += 100 }
-            s += (quality.quality(c)?.tier ?? 0) * 5
             return s
         }
         return lib.catalog.live.map { ($0, score($0)) }.filter { $0.1 >= 100 }
-            .sorted { $0.1 > $1.1 }.prefix(80).map { $0.0 }
+            .sorted { $0.1 > $1.1 }.prefix(150).map { $0.0 }
     }
 
     var body: some View {
-        let list = channels
-        VStack(alignment: .leading, spacing: 24.k) {
+        let cands = candidates
+        let foundIds = Set(found.map { $0.id })
+        let others = cands.filter { !foundIds.contains($0.id) }
+        VStack(alignment: .leading, spacing: 20.k) {
             Text("\(MatchesService.arabic(match.home.name)) × \(MatchesService.arabic(match.away.name))").font(.th(44, .medium))
-            Text(match.broadcasts.isEmpty ? "اختر قناة رياضية" : "الناقل: " + match.broadcasts.joined(separator: "، "))
-                .font(.th(26)).foregroundStyle(.secondary)
-            if list.isEmpty {
+            HStack(spacing: 14.k) {
+                if scanning { ProgressView() }
+                Text(status(cands.count)).font(.th(24)).foregroundStyle(.secondary)
+            }
+            if cands.isEmpty {
                 EmptyState(icon: "sportscourt", text: "ما لقيت قنوات رياضية في اشتراكك.\nدوّرها من تبويب المباشر.")
             } else {
-                List(list) { ch in
-                    Button { onPick(ch, list) } label: {
-                        ChannelRow(channel: ch, now: EPGService.shared.now(ch), isFav: store.isFav("live", ch.id), quality: quality.quality(ch))
+                List {
+                    if !found.isEmpty {
+                        Section("تنقل المباراة حسب دليل البرامج".tw) {
+                            ForEach(found) { ch in row(ch, found) }
+                        }
                     }
-                    .listButton()
+                    Section("قنوات رياضية أخرى".tw) {
+                        ForEach(others) { ch in row(ch, others) }
+                    }
                 }
             }
         }
         .padding(60.k)
         .environment(\.layoutDirection, .rightToLeft)
         .font(.th(29))
+        .task { await scan(cands) }
+    }
+
+    private func row(_ ch: Channel, _ list: [Channel]) -> some View {
+        Button { onPick(ch, list) } label: { ChannelRow(channel: ch, isFav: store.isFav("live", ch.id)) }
+            .listButton()
+    }
+
+    private func status(_ total: Int) -> String {
+        if scanning { return "أدوّر في دليل البرامج عن القنوات اللي تنقلها… (\(checked)/\(total))" }
+        if found.isEmpty { return "ما لقيت المباراة في دليل البرامج. هذي القنوات الرياضية في اشتراكك." }
+        return "لقيتها على \(found.count) قناة"
+    }
+
+    // MARK: Guide search
+    private func scan(_ cands: [Channel]) async {
+        let home = Self.tokens(match.home.name), away = Self.tokens(match.away.name)
+        let from = match.date.addingTimeInterval(-40 * 60), to = match.date.addingTimeInterval(150 * 60)
+        let batches = stride(from: 0, to: cands.count, by: 6).map { Array(cands[$0..<min($0 + 6, cands.count)]) }
+        for batch in batches {
+            if Task.isCancelled { return }
+            let results: [(Channel, Int)] = await withTaskGroup(of: (Channel, Int).self) { group in
+                for ch in batch {
+                    group.addTask {
+                        let items = await EPGService.shared.fetch(ch)
+                        return (ch, Self.score(items, home: home, away: away, from: from, to: to))
+                    }
+                }
+                var out: [(Channel, Int)] = []
+                for await r in group { out.append(r) }
+                return out
+            }
+            checked += batch.count
+            for (ch, s) in results where s > 0 { scores[ch.id] = s; found.append(ch) }
+            found.sort { (scores[$0.id] ?? 0) > (scores[$1.id] ?? 0) }
+        }
+        scanning = false
+    }
+
+    /// 2 = both teams in a programme around kick-off, 1 = one team, 0 = none.
+    static func score(_ items: [EPGItem], home: [String], away: [String], from: Date, to: Date) -> Int {
+        var best = 0
+        for it in items where it.end > from && it.start < to {
+            let text = (it.title + " " + it.desc).lowercased()
+            let h = home.contains { text.contains($0) }, a = away.contains { text.contains($0) }
+            best = max(best, (h && a) ? 2 : ((h || a) ? 1 : 0))
+        }
+        return best
+    }
+
+    /// Ways a team may be written in the guide: "Al Hilal", "Hilal", "الهلال", "هلال".
+    static func tokens(_ name: String) -> [String] {
+        var t = Set<String>()
+        let en = name.lowercased()
+        t.insert(en)
+        let stripped = en.replacingOccurrences(of: "al-", with: "").replacingOccurrences(of: "al ", with: "")
+        let common: Set<String> = ["united", "city", "club", "real", "sporting", "athletic", "fc"]
+        for w in stripped.split(separator: " ") where w.count >= 4 && !common.contains(String(w)) { t.insert(String(w)) }
+        let ar = MatchesService.arabic(name)
+        if ar != name {
+            t.insert(ar)
+            if ar.hasPrefix("ال"), ar.count > 4 { t.insert(String(ar.dropFirst(2))) }
+        }
+        return Array(t)
     }
 }

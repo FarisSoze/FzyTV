@@ -1,5 +1,6 @@
 #if canImport(TVVLCKit) || canImport(MobileVLCKit)
 import UIKit
+import AVFoundation
 #if canImport(TVVLCKit)
 import TVVLCKit
 #else
@@ -8,7 +9,7 @@ import MobileVLCKit
 
 /// Wraps VLC: plays a URL into a view, reports time/state, and measures the stream.
 final class PlayerController: NSObject, ObservableObject {
-    let player = VLCMediaPlayer()
+    let player: VLCMediaPlayer
     let view: UIView = {
         let v = UIView()
         v.backgroundColor = .black
@@ -29,7 +30,11 @@ final class PlayerController: NSObject, ObservableObject {
     private var openedAt = Date()
 
     override init() {
+        // AirPlay / Bluetooth speakers only take stereo: let VLC downmix 5.1 for them.
+        let wireless = AudioOut.isWireless()
+        player = wireless ? VLCMediaPlayer(options: ["--stereo-mode=1"]) : VLCMediaPlayer()
         super.init()
+        AudioOut.activate()
         player.drawable = view
     }
 
@@ -175,6 +180,22 @@ final class PlayerController: NSObject, ObservableObject {
         s.dropped = Int(media.numberOfLostPictures)
         s.buffering = player.state == .buffering
         if s != stats { stats = s }
+    }
+}
+
+/// Audio session for a long-form video player. Without the long-form policy,
+/// Apple TV does not route the app's sound to AirPlay 2 speakers.
+enum AudioOut {
+    static func activate() {
+        let s = AVAudioSession.sharedInstance()
+        try? s.setCategory(.playback, mode: .moviePlayback, policy: .longFormVideo, options: [])
+        try? s.setActive(true)
+    }
+
+    static func isWireless() -> Bool {
+        // AirPlay, Bluetooth A2DP / LE (raw names compile on both tvOS and iPadOS)
+        let wireless: Set<String> = ["AirPlay", "BluetoothA2DPOutput", "BluetoothLE", "BluetoothHFP"]
+        return AVAudioSession.sharedInstance().currentRoute.outputs.contains { wireless.contains($0.portType.rawValue) }
     }
 }
 #endif

@@ -40,21 +40,61 @@ final class EPGService: ObservableObject {
 
     func now(_ ch: Channel) -> EPGItem? { items(ch).first { $0.start <= Date() } }
 
-    /// Fetch the guide for a channel if needed (Xtream).
+    private var queue: [Channel] = []
+    private var running = 0
+    private var bumpPending = false
+
+    /// Fetch the guide for a channel if needed (Xtream). Queued, 4 at a time, newest first.
     func request(_ ch: Channel) {
         guard let sid = ch.streamId, let acc = account, acc.kind == .xtream else { return }
         if let c = xtream[sid], Date().timeIntervalSince(c.at) < 900 { return }
         guard !inflight.contains(sid) else { return }
-        inflight.insert(sid)
-        let client = XtreamClient(account: acc, liveFormat: AppStore.shared.settings.liveFormat)
-        Task {
-            let items = await client.shortEPG(sid)
-            await MainActor.run {
-                self.inflight.remove(sid)
-                self.xtream[sid] = (Date(), items)
-                self.version += 1
+        queue.removeAll { $0.streamId == sid }
+        queue.append(ch)
+        if queue.count > 40 { queue.removeFirst(queue.count - 40) }
+        pump()
+    }
+
+    private func pump() {
+        guard let acc = account else { return }
+        while running < 4, let ch = queue.popLast(), let sid = ch.streamId {
+            if inflight.contains(sid) { continue }
+            inflight.insert(sid)
+            running += 1
+            let client = XtreamClient(account: acc, liveFormat: AppStore.shared.settings.liveFormat)
+            Task {
+                let items = await client.shortEPG(sid)
+                await MainActor.run {
+                    self.inflight.remove(sid)
+                    self.running -= 1
+                    self.xtream[sid] = (Date(), items)
+                    self.bump()
+                    self.pump()
+                }
             }
         }
+    }
+
+    /// Coalesce updates so many arrivals cause one redraw.
+    private func bump() {
+        guard !bumpPending else { return }
+        bumpPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.bumpPending = false; self.version += 1 }
+    }
+
+    /// Guide for one channel, loading it if needed (used to find which channels show a match).
+    func fetch(_ ch: Channel) async -> [EPGItem] {
+        // Read shared state on the main thread only (this runs from many tasks at once).
+        let (acc, cached, local): (Account?, [EPGItem]?, [EPGItem]) = await MainActor.run {
+            var c: [EPGItem]?
+            if let sid = ch.streamId, let e = self.xtream[sid], Date().timeIntervalSince(e.at) < 900 { c = e.items }
+            return (self.account, c, self.items(ch))
+        }
+        if let c = cached { return c }
+        guard let sid = ch.streamId, let acc = acc, acc.kind == .xtream else { return local }
+        let items = await XtreamClient(account: acc, liveFormat: AppStore.shared.settings.liveFormat).shortEPG(sid)
+        await MainActor.run { self.xtream[sid] = (Date(), items); self.bump() }
+        return items
     }
 
     // MARK: XMLTV

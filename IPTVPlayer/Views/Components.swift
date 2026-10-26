@@ -30,11 +30,12 @@ struct CategoryColumn: View {
     }
 }
 
+/// One channel in a list. Guide line and quality badge update on their own,
+/// so the (possibly huge) list never has to redraw as a whole.
 struct ChannelRow: View {
     let channel: Channel
-    let now: EPGItem?
     let isFav: Bool
-    var quality: Quality? = nil
+    @Environment(\.isFocused) private var focused
 
     var body: some View {
         HStack(spacing: 22.k) {
@@ -44,7 +45,7 @@ struct ChannelRow: View {
                     Image(systemName: "tv").foregroundStyle(.secondary)
                 }
                 .frame(width: 96.k, height: 60.k)
-                QualityBadge(quality: quality)
+                ChannelQuality(channel: channel)
             }
             .frame(width: 120.k)
             VStack(alignment: .leading, spacing: 4.k) {
@@ -52,18 +53,49 @@ struct ChannelRow: View {
                     Text(channel.name).font(.th(30, .medium)).lineLimit(1)
                     if isFav { Image(systemName: "star.fill").font(.th(25)).foregroundStyle(Theme.accent) }
                 }
-                if let n = now {
-                    HStack(spacing: 10.k) {
-                        Text(n.title).lineLimit(1)
-                        ProgressView(value: n.progress).frame(width: 120.k)
-                    }
-                    .font(.th(25))
-                    .foregroundStyle(.secondary)
-                }
+                ChannelNow(channel: channel)
             }
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4.k)
+        .onChange(of: focused) { f in if f { FocusWork.focused(channel) } }
+    }
+}
+
+/// Current programme under a channel name.
+struct ChannelNow: View {
+    let channel: Channel
+    @ObservedObject private var epg = EPGService.shared
+
+    var body: some View {
+        Group {
+            if let n = epg.now(channel) {
+                HStack(spacing: 10.k) {
+                    Text(n.title).lineLimit(1)
+                    ProgressView(value: n.progress).frame(width: 120.k)
+                }
+                .font(.th(25))
+                .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { epg.request(channel) }
+    }
+}
+
+struct ChannelQuality: View {
+    let channel: Channel
+    @ObservedObject private var store = QualityStore.shared
+    var body: some View { QualityBadge(quality: store.quality(channel)) }
+}
+
+/// Probe the stream quality only when you stay on a channel for a moment.
+enum FocusWork {
+    private static var pending: DispatchWorkItem?
+    static func focused(_ ch: Channel) {
+        pending?.cancel()
+        let w = DispatchWorkItem { QualityStore.shared.request(ch) }
+        pending = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: w)
     }
 }
 

@@ -41,7 +41,7 @@ struct PlayerScreen: View {
             Button(action: { toggleOverlay() }) { Color.clear.contentShape(Rectangle()) }
                 .buttonStyle(BareButtonStyle())
                 .focused($focus, equals: .surface)
-                .disabled(UI.isTV && overlay)
+                .disabled((UI.isTV && overlay) || showTracks)
                 .ignoresSafeArea()
                 #if !os(tvOS)
                 .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { v in
@@ -78,7 +78,12 @@ struct PlayerScreen: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
-            if overlay {
+            if showTracks {
+                TracksPanel(pc: pc) { showTracks = false; showOverlay() }
+                    .transition(.opacity)
+            }
+
+            if overlay && !showTracks {
                 bottomBar
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -94,10 +99,11 @@ struct PlayerScreen: View {
         #if os(tvOS)
         .onMoveCommand(perform: move)
         .onPlayPauseCommand {
-            if isLive { showStats.toggle() } else { pc.togglePause(); showOverlay() }
+            pc.togglePause(); showOverlay()
         }
         .onExitCommand {
-            if overlay { hideOverlay() } else { dismiss() }
+            if showTracks { showTracks = false; showOverlay() }
+            else if overlay { hideOverlay() } else { dismiss() }
         }
         #else
         .statusBarHidden()
@@ -105,7 +111,6 @@ struct PlayerScreen: View {
         #endif
         .animation(.easeOut(duration: 0.22), value: overlay)
         .animation(.easeOut(duration: 0.22), value: zapBanner)
-        .sheet(isPresented: $showTracks) { TracksSheet(pc: pc) }
         .onChange(of: pc.stats) { s in
             if isLive, let ch = channel, s.height > 0 {
                 QualityStore.shared.record(ch, width: s.width, height: s.height, fps: s.fps, codec: s.codecShort)
@@ -159,6 +164,9 @@ struct PlayerScreen: View {
             }
 
             HStack(spacing: 20.k) {
+                Button { pc.togglePause(); showOverlay() } label: {
+                    Label(pc.isPlaying ? "إيقاف مؤقت" : "تشغيل", systemImage: pc.isPlaying ? "pause.fill" : "play.fill")
+                }
                 Button { showStats.toggle(); showOverlay() } label: {
                     Label(showStats ? "إخفاء بيانات البث" : "بيانات البث", systemImage: "waveform.path.ecg")
                 }
@@ -170,7 +178,7 @@ struct PlayerScreen: View {
                     }
                     .focused($focus, equals: .fav)
                 }
-                Button { showTracks = true } label: { Label("الصوت والترجمة", systemImage: "captions.bubble") }
+                Button { overlay = false; showTracks = true } label: { Label("الصوت والترجمة", systemImage: "captions.bubble") }
                     .focused($focus, equals: .tracks)
                 if case .episode(_, _, let list) = item, episodeIndex + 1 < list.count {
                     Button { playEpisode(episodeIndex + 1) } label: { Label("الحلقة التالية", systemImage: "forward.end.fill") }
@@ -211,7 +219,12 @@ struct PlayerScreen: View {
             }
             .padding(24)
             Spacer()
-            if !isLive {
+            if isLive {
+                Button { pc.togglePause(); showOverlay(focused: false) } label: {
+                    Image(systemName: pc.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 54))
+                }
+                .foregroundStyle(.white)
+            } else {
                 HStack(spacing: 60) {
                     Button { pc.seek(by: -10); showOverlay(focused: false) } label: { Image(systemName: "gobackward.10") }
                     Button { pc.togglePause(); showOverlay(focused: false) } label: {
@@ -404,30 +417,37 @@ struct ZapBanner: View {
     }
 }
 
-struct TracksSheet: View {
+/// Audio / subtitle picker drawn inside the player.
+struct TracksPanel: View {
     @ObservedObject var pc: PlayerController
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 60.k) {
-            VStack(alignment: .leading, spacing: 16.k) {
-                Text("الصوت".tw).font(.th(38, .medium))
-                ForEach(pc.audioTracks) { t in
-                    Button { pc.setAudio(t.id); dismiss() } label: {
-                        Label(t.name, systemImage: pc.currentAudio == t.id ? "checkmark.circle.fill" : "circle")
-                    }
-                }
+        VStack(alignment: .leading, spacing: 30.k) {
+            HStack(alignment: .top, spacing: 70.k) {
+                column("الصوت".tw, pc.audioTracks, current: pc.currentAudio) { pc.setAudio($0) }
+                column("الترجمة".tw, pc.subtitleTracks, current: pc.currentSubtitle) { pc.setSubtitle($0) }
             }
-            VStack(alignment: .leading, spacing: 16.k) {
-                Text("الترجمة".tw).font(.th(38, .medium))
-                ForEach(pc.subtitleTracks) { t in
-                    Button { pc.setSubtitle(t.id); dismiss() } label: {
-                        Label(t.name, systemImage: pc.currentSubtitle == t.id ? "checkmark.circle.fill" : "circle")
-                    }
+            Button(action: close) { Label("رجوع", systemImage: "chevron.backward") }
+        }
+        .padding(50.k)
+        .frame(maxWidth: 1300.k, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34.k))
+        .tvFocusSection()
+    }
+
+    private func column(_ title: String, _ items: [PlayerController.Track], current: Int32, pick: @escaping (Int32) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 14.k) {
+            Text(title).font(.th(38, .medium))
+            if items.isEmpty {
+                Text("ما فيه خيارات").foregroundStyle(.secondary)
+            }
+            ForEach(items) { t in
+                Button { pick(t.id); close() } label: {
+                    Label(t.name, systemImage: current == t.id ? "checkmark.circle.fill" : "circle")
+                        .frame(minWidth: 420.k, alignment: .leading)
                 }
             }
         }
-        .padding(60.k)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
