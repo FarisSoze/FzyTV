@@ -1,0 +1,91 @@
+#if !canImport(TVVLCKit)
+import UIKit
+import AVFoundation
+
+/// Fallback player used only when VLC isn't linked (simulator screenshot builds).
+/// Same interface as the VLC PlayerController.
+final class PlayerController: NSObject, ObservableObject {
+    private let player = AVPlayer()
+    let view: UIView = PlayerLayerView()
+
+    @Published private(set) var isPlaying = false
+    @Published private(set) var isLoading = true
+    @Published private(set) var failed = false
+    @Published private(set) var time: Double = 0
+    @Published private(set) var length: Double = 0
+    @Published private(set) var stats = StreamStats()
+
+    private var poll: Timer?
+
+    override init() {
+        super.init()
+        (view as? PlayerLayerView)?.playerLayer.player = player
+        view.backgroundColor = .black
+    }
+
+    func play(_ urlString: String, startAt: Double = 0, live: Bool) {
+        guard let url = URL(string: urlString) else { failed = true; return }
+        player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        if startAt > 5 { player.seek(to: CMTime(seconds: startAt, preferredTimescale: 600)) }
+        failed = false; isLoading = true; time = 0; length = 0; stats = StreamStats()
+        player.play()
+        poll?.invalidate()
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        poll = t
+    }
+
+    func stop() { poll?.invalidate(); poll = nil; player.pause(); player.replaceCurrentItem(with: nil); isPlaying = false }
+    func togglePause() { player.timeControlStatus == .playing ? player.pause() : player.play() }
+    func seek(by seconds: Double) { player.seek(to: CMTime(seconds: max(0, time + seconds), preferredTimescale: 600)) }
+    func seek(to fraction: Double) { if length > 0 { player.seek(to: CMTime(seconds: length * fraction, preferredTimescale: 600)) } }
+
+    struct Track: Identifiable, Hashable { let id: Int32; let name: String }
+    var audioTracks: [Track] { [] }
+    var subtitleTracks: [Track] { [] }
+    var currentAudio: Int32 { 0 }
+    var currentSubtitle: Int32 { 0 }
+    func setAudio(_ i: Int32) {}
+    func setSubtitle(_ i: Int32) {}
+
+    private func tick() {
+        guard let item = player.currentItem else { return }
+        let playing = player.timeControlStatus == .playing
+        if playing != isPlaying { isPlaying = playing }
+        let loading = player.timeControlStatus == .waitingToPlayAtSpecifiedRate && !playing
+        if loading != isLoading { isLoading = loading }
+        if item.status == .failed { failed = true; isLoading = false }
+        time = max(0, player.currentTime().seconds.isFinite ? player.currentTime().seconds : 0)
+        let d = item.duration.seconds
+        length = d.isFinite ? d : 0
+
+        var s = stats
+        let size = item.presentationSize
+        if size.height > 0 {
+            s.width = Int(size.width); s.height = Int(size.height)
+            s.resolution = "\(Int(size.width))×\(Int(size.height)) · \(Codec.label(height: Int(size.height)))"
+        }
+        if let ev = item.accessLog()?.events.last {
+            if ev.indicatedBitrate > 0 { s.bitrate = String(format: "%.1f Mbps", ev.indicatedBitrate / 1_000_000) }
+            s.dropped = max(0, ev.numberOfDroppedVideoFrames)
+        }
+        if let track = item.tracks.first(where: { $0.assetTrack?.mediaType == .video })?.assetTrack {
+            if track.nominalFrameRate > 0 { s.fps = Double(track.nominalFrameRate); s.nominalFPS = String(format: "%.0f", track.nominalFrameRate) }
+            if let fd = track.formatDescriptions.first {
+                let sub = CMFormatDescriptionGetMediaSubType(fd as! CMFormatDescription)
+                s.videoCodec = Codec.name(sub.bigEndian)
+            }
+        }
+        if s.videoCodec == "—" { s.videoCodec = "H.264 (AVC)" }
+        s.codecShort = s.videoCodec.components(separatedBy: " ").first ?? ""
+        if s.audioCodec == "—" { s.audioCodec = "AAC"; s.audioDetail = "Stereo · 48 kHz" }
+        if s.measuredFPS == "—", s.fps > 0 { s.measuredFPS = String(format: "%.1f", s.fps) }
+        if s != stats { stats = s }
+    }
+}
+
+final class PlayerLayerView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+}
+#endif

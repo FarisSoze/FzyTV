@@ -163,6 +163,7 @@ struct SettingsView: View {
     @ObservedObject private var store = AppStore.shared
     @ObservedObject private var lib = Library.shared
     @State private var confirmDelete: Account?
+    @State private var demoAdd = false
 
     var body: some View {
         NavigationStack {
@@ -210,6 +211,8 @@ struct SettingsView: View {
             }
             .frame(maxWidth: 1100)
             .onChange(of: store.settings.liveFormat) { _ in lib.load(store.active, force: true) }
+            .navigationDestination(isPresented: $demoAdd) { AddAccountView() }
+            .onAppear { if Demo.on, Demo.open == "add" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { demoAdd = true } } }
             .alert("حذف الحساب؟", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
                 Button("حذف", role: .destructive) { if let a = confirmDelete { store.remove(a.id) }; confirmDelete = nil }
                 Button("إلغاء", role: .cancel) { confirmDelete = nil }

@@ -6,6 +6,7 @@ struct MoviesView: View {
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
     @State private var selected = "__all"
+    @State private var demoOpen = false
 
     private var categories: [Category] {
         var c: [Category] = []
@@ -55,7 +56,11 @@ struct MoviesView: View {
                 }
             }
             .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
+            .navigationDestination(isPresented: $demoOpen) {
+                if let m = lib.catalog.movies.first { MovieDetailView(movie: m) }
+            }
         }
+        .onAppear { if Demo.on, Demo.open == "movie" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { demoOpen = true } } }
     }
 }
 
@@ -131,6 +136,7 @@ struct SeriesView: View {
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
     @State private var selected = "__all"
+    @State private var demoOpen = false
 
     private var categories: [Category] {
         var c: [Category] = []
@@ -173,7 +179,11 @@ struct SeriesView: View {
                 }
             }
             .navigationDestination(for: Series.self) { SeriesDetailView(series: $0) }
+            .navigationDestination(isPresented: $demoOpen) {
+                if let s = lib.catalog.series.first { SeriesDetailView(series: s) }
+            }
         }
+        .onAppear { if Demo.on, Demo.open == "series" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { demoOpen = true } } }
     }
 }
 

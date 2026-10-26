@@ -32,6 +32,11 @@ final class Library: ObservableObject {
         guard let account = account else { apply(Catalog()); loadedAccount = nil; return }
         let switching = loadedAccount != account.id
         loadedAccount = account.id
+        if account.server == Demo.server {          // simulator screenshots
+            let c = Demo.catalog
+            Task { await self.publish(c); EPGService.shared.injectDemo(Demo.guide(for: c)) }
+            return
+        }
         task?.cancel()
         let file = cacheFile(account)
         let settings = AppStore.shared.settings

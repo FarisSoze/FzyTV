@@ -74,5 +74,12 @@ struct LiveView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: p)
         }
         .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
+        .onAppear {
+            if Demo.on, Demo.open == "player" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    if play == nil, let ch = lib.catalog.live.first { play = .live(ch, list: lib.channels(ch.categoryId)) }
+                }
+            }
+        }
     }
 }

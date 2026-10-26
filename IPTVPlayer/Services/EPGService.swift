@@ -15,6 +15,10 @@ final class EPGService: ObservableObject {
     private var inflight = Set<Int>()
     private var xmltvLoadedFor: String?
 
+    func injectDemo(_ guide: [String: [EPGItem]]) {
+        DispatchQueue.main.async { self.xmltv = guide; self.version += 1 }
+    }
+
     func prepare(catalog: Catalog, account: Account) {
         DispatchQueue.main.async {
             if self.account?.id != account.id { self.xtream = [:]; self.xmltv = [:]; self.xmltvLoadedFor = nil }

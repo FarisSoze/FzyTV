@@ -2,7 +2,10 @@ import SwiftUI
 
 @main
 struct IPTVApp: App {
-    init() { Typography.applyUIKit() }
+    init() {
+        Typography.applyUIKit()
+        Demo.setup()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -24,20 +27,21 @@ enum Theme {
 struct RootView: View {
     @ObservedObject private var store = AppStore.shared
     @ObservedObject private var lib = Library.shared
+    @State private var tab = Demo.on ? Demo.tab : 0
 
     var body: some View {
         Group {
             if store.accounts.isEmpty {
                 WelcomeView()
             } else {
-                TabView {
-                    HomeView().tabItem { Label("الرئيسية".tw, systemImage: "house") }
-                    LiveView().tabItem { Label("مباشر".tw, systemImage: "tv") }
-                    MoviesView().tabItem { Label("أفلام".tw, systemImage: "film") }
-                    SeriesView().tabItem { Label("مسلسلات".tw, systemImage: "rectangle.stack") }
-                    FavoritesView().tabItem { Label("المفضلة".tw, systemImage: "star") }
-                    SearchView().tabItem { Label("بحث".tw, systemImage: "magnifyingglass") }
-                    SettingsView().tabItem { Label("الإعدادات".tw, systemImage: "gearshape") }
+                TabView(selection: $tab) {
+                    HomeView().tabItem { Label("الرئيسية".tw, systemImage: "house") }.tag(0)
+                    LiveView().tabItem { Label("مباشر".tw, systemImage: "tv") }.tag(1)
+                    MoviesView().tabItem { Label("أفلام".tw, systemImage: "film") }.tag(2)
+                    SeriesView().tabItem { Label("مسلسلات".tw, systemImage: "rectangle.stack") }.tag(3)
+                    FavoritesView().tabItem { Label("المفضلة".tw, systemImage: "star") }.tag(4)
+                    SearchView().tabItem { Label("بحث".tw, systemImage: "magnifyingglass") }.tag(5)
+                    SettingsView().tabItem { Label("الإعدادات".tw, systemImage: "gearshape") }.tag(6)
                 }
                 .overlay(alignment: .topLeading) { StatusBadge() }
             }

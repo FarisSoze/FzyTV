@@ -1,0 +1,85 @@
+# Builds the app for the Apple TV simulator, opens each screen in demo mode,
+# takes real screenshots and saves them to the "previews" branch.
+name: Simulator screenshots
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare project (no VLC: the simulator build uses AVPlayer)
+        run: |
+          brew install xcodegen
+          python3 -m pip install --quiet pillow --break-system-packages 2>/dev/null || python3 -m pip install --quiet pillow
+          python3 tools/make_icons.py
+          xcodegen generate
+
+      - name: Build for Apple TV simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project IPTVPlayer.xcodeproj -scheme IPTVPlayer -configuration Debug \
+            -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app || { grep -E "error:" -A3 build.log | head -80; exit 1; }
+
+      - name: Boot Apple TV 4K simulator
+        run: |
+          xcrun simctl list devices available | grep -i "apple tv" || true
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x['udid'] for k,v in d.items() if 'tvOS' in k for x in v if 'Apple TV 4K' in x['name']]
+          print(c[-1] if c else '')")
+          if [ -z "$UDID" ]; then
+            RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x['identifier'] for x in json.load(sys.stdin)['runtimes'] if 'tvOS' in x['identifier'] and x['isAvailable']]; print(r[-1])")
+            UDID=$(xcrun simctl create "ATV" "com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K" "$RT")
+          fi
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app
+
+      - name: Take screenshots
+        run: |
+          mkdir -p shots
+          shot() {
+            name=$1; wait=$2; shift 2
+            xcrun simctl terminate "$UDID" com.faris.iptvplayer 2>/dev/null || true
+            xcrun simctl launch "$UDID" com.faris.iptvplayer "$@" >/dev/null
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png" && echo "✓ $name"
+          }
+          shot 1-home 14 -demo -tab 0
+          shot 2-live 8 -demo -tab 1
+          shot 3-player 16 -demo -tab 1 -open player -stats
+          shot 4-movies 8 -demo -tab 2
+          shot 5-movie 8 -demo -tab 2 -open movie
+          shot 6-series 8 -demo -tab 3 -open series
+          shot 7-favorites 8 -demo -tab 4
+          shot 8-settings 8 -demo -tab 6
+          shot 9-add-account 8 -demo -tab 6 -open add
+          shot 0-welcome 8 -demo -welcome
+          ls -la shots
+
+      - name: Publish to the previews branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -R shots /tmp/shots
+          git checkout --orphan previews
+          git rm -rfq . || true
+          rm -rf build Payload *.xcodeproj IPTVPlayer tools docs .github 2>/dev/null || true
+          cp /tmp/shots/*.png .
+          echo "Screenshots from ${GITHUB_SHA::7}" > README.md
+          git add *.png README.md
+          git commit -qm "Simulator screenshots for ${GITHUB_SHA::7}"
+          git push -qf origin previews
