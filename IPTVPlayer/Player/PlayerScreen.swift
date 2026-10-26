@@ -151,7 +151,7 @@ struct PlayerScreen: View {
                     VStack(alignment: .leading, spacing: 8.k) {
                         Text(title).font(.th(46, .medium)).lineLimit(1)
                         #if os(tvOS)
-                        ScrubBar(pc: pc) { showOverlay(focused: false) }
+                        ScrubBar(pc: pc, onActivity: { showOverlay(focused: false) }, onUp: { hideOverlay() })
                             .focused($focus, equals: .scrub)
                         #else
                         HStack(spacing: 16.k) {
@@ -312,7 +312,11 @@ struct PlayerScreen: View {
     #if os(tvOS)
     private func move(_ d: MoveCommandDirection) {
         if showTracks { return }                 // arrows move inside the panel, never change channel
-        if overlay { showOverlay(); return }
+        if overlay {
+            // Live: nothing sits above the buttons, so up closes the controls.
+            if isLive && d == .up { hideOverlay() } else { showOverlay() }
+            return
+        }
         if isLive {
             switch d {
             case .up: zap(-1)
@@ -535,6 +539,8 @@ struct TracksPanel: View {
 struct ScrubBar: View {
     @ObservedObject var pc: PlayerController
     let onActivity: () -> Void
+    /// Up arrow: hide the controls and go back to the full picture.
+    var onUp: (() -> Void)? = nil
     @State private var target: Double?
     @State private var commit: DispatchWorkItem?
     @State private var lastMove = Date.distantPast
@@ -572,6 +578,9 @@ struct ScrubBar: View {
             switch d {
             case .left: nudge(-1)
             case .right: nudge(1)
+            case .up:
+                if target != nil { apply() }
+                onUp?()
             default: break
             }
         }

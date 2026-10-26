@@ -193,6 +193,11 @@ struct BigCard<Art: View>: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             art()
+            // soft black fade around the edges: gives the picture depth
+            RoundedRectangle(cornerRadius: 34.k, style: .continuous)
+                .stroke(Color.black.opacity(0.85), lineWidth: 70.k)
+                .blur(radius: 34.k)
+            RadialGradient(colors: [.clear, .black.opacity(0.35)], center: .center, startRadius: 120.k, endRadius: 520.k)
             LinearGradient(colors: [.clear, .black.opacity(0.15), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
             HStack(alignment: .bottom, spacing: 18.k) {
                 Image(systemName: icon).font(.system(size: 42.k, weight: .semibold))
