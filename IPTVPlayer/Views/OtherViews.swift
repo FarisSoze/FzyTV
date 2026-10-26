@@ -213,7 +213,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("FzyTV \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                    Text("FzyTvOS \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(.secondary)
                 }
             }

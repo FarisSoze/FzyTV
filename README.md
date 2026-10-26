@@ -1,8 +1,8 @@
 <div dir="rtl" align="center">
 
-<img src="docs/icon.png" width="220" alt="FzyTV">
+<img src="docs/icon.png" width="220" alt="FzyTvOS">
 
-# FzyTV 📺
+# FzyTvOS 📺
 
 **مشغّل IPTV سريع ونظيف لجهاز Apple TV**
 

@@ -122,7 +122,7 @@ final class LinkServer: ObservableObject {
     static let page = #"""
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FzyTV</title>
+<title>FzyTvOS</title>
 <style>
 :root{--a:#ff8c38;--bg:#0b0b10;--card:#17171f;--t:#fff;--t2:#a0a0ad;--line:#2a2a35}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t);padding:20px 16px 40px}
@@ -140,7 +140,7 @@ button.sec{width:100%;margin-top:10px;padding:13px;border:1px solid var(--line);
 .msg{margin-top:12px;font-weight:700;text-align:center}.ok{color:#5ee08a}.bad{color:#ff6b6b}
 .hide{display:none}
 </style></head><body>
-<h1>📺 FzyTV</h1><p class="s">الصفحة هذي من جهاز Apple TV حقك، وتشتغل على الواي فاي البيتي بس.</p>
+<h1>📺 FzyTvOS</h1><p class="s">الصفحة هذي من جهاز Apple TV حقك، وتشتغل على الواي فاي البيتي بس.</p>
 
 <div class="card" id="add">
 <h2>إضافة اشتراك</h2>
