@@ -169,6 +169,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _toggleFullScreen() async {
     fullScreen = !(await windowManager.isFullScreen());
     await windowManager.setFullScreen(fullScreen);
+    if (fullScreen) {
+      // A window that exactly covers the screen makes Windows stop sending it redraw signals on some
+      // graphics setups (the picture freezes). One pixel taller keeps it composed normally.
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      final b = await windowManager.getBounds();
+      await windowManager.setBounds(Rect.fromLTWH(b.left, b.top, b.width, b.height + 1));
+    }
     if (mounted) setState(() {});
   }
 

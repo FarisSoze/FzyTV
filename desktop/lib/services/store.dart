@@ -55,8 +55,9 @@ class AppStore extends ChangeNotifier {
   File get _file => File('${dataDir.path}${Platform.pathSeparator}state.json');
 
   Future<void> init() async {
-    final base = await getApplicationSupportDirectory();
-    dataDir = base;
+    // FZYTV_DATA=<folder> runs the app with separate data (testing without touching the real settings).
+    final override = Platform.environment['FZYTV_DATA'];
+    dataDir = override != null && override.isNotEmpty ? Directory(override) : await getApplicationSupportDirectory();
     if (!dataDir.existsSync()) dataDir.createSync(recursive: true);
     try {
       if (_file.existsSync()) _apply(jsonDecode(_file.readAsStringSync()) as Map<String, dynamic>);
