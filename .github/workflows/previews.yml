@@ -29,7 +29,7 @@ jobs:
             -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           # show compile errors as annotations (readable without logging in)
-          grep -E "error:" build.log | sort -u | head -20 | while read -r l; do echo "::error::$l"; done
+          grep -E "error:" build.log | sort -u | head -20 | while read -r l; do echo "::error::$l"; done || true
           test -f build/Build/Products/Debug-appletvsimulator/IPTVPlayer.app/IPTVPlayer || exit 1
 
       - name: Boot Apple TV 4K simulator
@@ -79,7 +79,7 @@ jobs:
           exec > >(tee -a shots/ipad-log.txt) 2>&1
           xcodebuild -project IPTVPlayer.xcodeproj -scheme FzyTV -configuration Debug             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build-ipad.log 2>&1 || true
           grep -E "error:|BUILD (SUCCEEDED|FAILED)" build-ipad.log | head -40
-          grep -E "error:" build-ipad.log | sort -u | head -20 | while read -r l; do echo "::error::$l"; done
+          grep -E "error:" build-ipad.log | sort -u | head -20 | while read -r l; do echo "::error::$l"; done || true
           APP=build/Build/Products/Debug-iphonesimulator/FzyTV.app
           test -d "$APP" || { echo "NO APP BUILT"; exit 0; }
           xcrun simctl list devices available | grep -i ipad || true
