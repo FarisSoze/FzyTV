@@ -73,33 +73,43 @@ jobs:
           ls -la shots
 
       - name: iPad screenshots
+        continue-on-error: true
         run: |
-          set -o pipefail
-          xcodebuild -project IPTVPlayer.xcodeproj -scheme FzyTV -configuration Debug             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build-ipad.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Debug-iphonesimulator/FzyTV.app || { grep -E "error:" -A3 build-ipad.log | head -80; exit 1; }
+          exec > >(tee -a shots/ipad-log.txt) 2>&1
+          xcodebuild -project IPTVPlayer.xcodeproj -scheme FzyTV -configuration Debug             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build-ipad.log 2>&1 || true
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build-ipad.log | head -40
+          APP=build/Build/Products/Debug-iphonesimulator/FzyTV.app
+          test -d "$APP" || { echo "NO APP BUILT"; exit 0; }
+          xcrun simctl list devices available | grep -i ipad || true
           PAD=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']
           c=[x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPad Pro' in x['name'] and '13' in x['name']]
           c=c or [x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPad' in x['name']]
-          print(c[-1])")
-          xcrun simctl boot "$PAD"; xcrun simctl bootstatus "$PAD" -b
-          xcrun simctl install "$PAD" build/Build/Products/Debug-iphonesimulator/FzyTV.app
+          print(c[-1] if c else '')")
+          echo "iPad: $PAD"
+          [ -n "$PAD" ] || exit 0
+          xcrun simctl boot "$PAD" || true
+          xcrun simctl bootstatus "$PAD" -b || true
+          xcrun simctl install "$PAD" "$APP" || echo "INSTALL FAILED"
           pshot() {
             name=$1; wait=$2; shift 2
             xcrun simctl terminate "$PAD" com.faris.fzytv 2>/dev/null || true
-            xcrun simctl launch "$PAD" com.faris.fzytv -landscape "$@" >/dev/null
+            xcrun simctl launch "$PAD" com.faris.fzytv -landscape "$@" || echo "LAUNCH FAILED: $name"
             sleep "$wait"
-            xcrun simctl io "$PAD" screenshot "shots/ipad-$name.png" && echo "✓ ipad $name"
+            xcrun simctl io "$PAD" screenshot "shots/ipad-$name.png" && echo "ok ipad $name"
           }
-          pshot 3-player 25 -demo -tab 1 -open player -stats
-          pshot 1-home 14 -demo -tab 0
+          pshot 1-home 16 -demo -tab 0
           pshot 2-live 8 -demo -tab 1
+          pshot 3-player 20 -demo -tab 1 -open player -stats
           pshot 4-movies 8 -demo -tab 2
           pshot 6-series 8 -demo -tab 3 -open series
           pshot 8-settings 8 -demo -tab 6
+          xcrun simctl spawn "$PAD" log show --last 3m --style compact --predicate 'process == "FzyTV" AND (messageType == error OR messageType == fault)' 2>/dev/null | tail -40 || true
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i fzytv | head -3 && head -60 ~/Library/Logs/DiagnosticReports/*FzyTV* 2>/dev/null || true
 
       - name: Publish to the previews branch
+        if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
@@ -107,8 +117,8 @@ jobs:
           git checkout --orphan previews
           git rm -rfq . || true
           rm -rf build Payload *.xcodeproj IPTVPlayer tools docs .github 2>/dev/null || true
-          cp /tmp/shots/*.png .
+          cp /tmp/shots/*.png . 2>/dev/null || true; cp /tmp/shots/*.txt . 2>/dev/null || true
           echo "Screenshots from ${GITHUB_SHA::7}" > README.md
-          git add *.png README.md
+          git add -A .
           git commit -qm "Simulator screenshots for ${GITHUB_SHA::7}"
           git push -qf origin previews
