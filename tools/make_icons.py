@@ -1,6 +1,6 @@
 """Generates the tvOS layered app icon + top shelf images into Assets.xcassets."""
 import json, os
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 A = 'IPTVPlayer/Assets.xcassets'
 BA = os.path.join(A, 'App Icon & Top Shelf Image.brandassets')
@@ -13,34 +13,25 @@ def w(path, obj):
         json.dump(obj, f, indent=2)
 
 
+TV_SRC = Image.open('tools/icons/icon-tv.png').convert('RGB')      # wide FzyTV artwork
+IPAD_SRC = Image.open('tools/icons/icon-ipad.png').convert('RGB')  # square FzyTV artwork
+
+
+def cover(src, wd, ht):
+    """Scale to fill wd x ht, cropping the overflow equally from both sides."""
+    r = max(wd / src.width, ht / src.height)
+    im = src.resize((round(src.width * r), round(src.height * r)), Image.LANCZOS)
+    x, y = (im.width - wd) // 2, (im.height - ht) // 2
+    return im.crop((x, y, x + wd, y + ht))
+
+
 def back(wd, ht):
-    im = Image.new('RGB', (wd, ht))
-    d = ImageDraw.Draw(im)
-    for y in range(ht):
-        t = y / ht
-        d.line([(0, y), (wd, y)], fill=(int(24 - 14 * t), int(20 - 13 * t), int(38 - 26 * t)))
-    glow = Image.new('RGBA', (wd, ht), (0, 0, 0, 0))
-    g = ImageDraw.Draw(glow)
-    r = int(ht * 0.55)
-    g.ellipse([wd // 2 - r, ht // 2 - r, wd // 2 + r, ht // 2 + r], fill=(255, 120, 40, 120))
-    glow = glow.filter(ImageFilter.GaussianBlur(ht * 0.18))
-    im.paste(glow, (0, 0), glow)
-    return im
+    return cover(TV_SRC, wd, ht)
 
 
 def front(wd, ht):
-    im = Image.new('RGBA', (wd, ht), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    s = ht / 240
-    tw, th = 200 * s, 128 * s
-    x0, y0 = (wd - tw) / 2, (ht - th) / 2 - 8 * s
-    d.rounded_rectangle([x0, y0, x0 + tw, y0 + th], radius=22 * s, outline=(255, 255, 255, 255), width=int(9 * s))
-    # stand
-    d.rounded_rectangle([wd / 2 - 34 * s, y0 + th + 10 * s, wd / 2 + 34 * s, y0 + th + 18 * s], radius=4 * s, fill=(255, 255, 255, 230))
-    # play triangle
-    cx, cy, r = wd / 2 + 4 * s, y0 + th / 2, 34 * s
-    d.polygon([(cx - r * 0.75, cy - r), (cx - r * 0.75, cy + r), (cx + r, cy)], fill=(255, 140, 56, 255))
-    return im
+    # tvOS needs two layers; the artwork is all in the back one.
+    return Image.new('RGBA', (wd, ht), (0, 0, 0, 0))
 
 
 def layer_set(stack_dir, name, sizes, idiom, maker):
@@ -68,9 +59,7 @@ def shelf(name, sizes):
     os.makedirs(d, exist_ok=True)
     imgs = []
     for scale, (wd, ht) in sizes:
-        im = back(wd, ht).convert('RGBA')
-        f = front(int(ht * 400 / 240), ht)
-        im.paste(f, ((wd - f.width) // 2, 0), f)
+        im = back(wd, ht)
         fn = f'shelf@{scale}.png'
         im.convert('RGB').save(os.path.join(d, fn))
         imgs.append({"idiom": "tv", "scale": scale, "filename": fn})
@@ -79,8 +68,7 @@ def shelf(name, sizes):
 
 import sys
 if '--preview' in sys.argv:
-    p = back(800, 480).convert('RGBA'); f = front(800, 480); p.paste(f, (0, 0), f)
-    os.makedirs('docs', exist_ok=True); p.convert('RGB').save('docs/icon.png'); print('preview ok'); sys.exit()
+    os.makedirs('docs', exist_ok=True); back(800, 480).save('docs/icon.png'); print('preview ok'); sys.exit()
 
 w(os.path.join(A, 'Contents.json'), INFO)
 stack('App Icon', [("1x", (400, 240)), ("2x", (800, 480))], "tv")
@@ -90,8 +78,7 @@ shelf('Top Shelf Image Wide', [("1x", (2320, 720)), ("2x", (4640, 1440))])
 # iPad app icon (single 1024 image)
 ip = os.path.join(A, 'AppIcon.appiconset')
 os.makedirs(ip, exist_ok=True)
-sq = back(1024, 1024).convert('RGBA'); fr = front(1024, 1024); sq.paste(fr, (0, 0), fr)
-sq.convert('RGB').save(os.path.join(ip, 'icon-1024.png'))
+cover(IPAD_SRC, 1024, 1024).save(os.path.join(ip, 'icon-1024.png'))
 w(os.path.join(ip, 'Contents.json'), {"images": [{"filename": "icon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}], **INFO})
 
 w(os.path.join(BA, 'Contents.json'), {"assets": [
