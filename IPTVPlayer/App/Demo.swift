@@ -91,6 +91,8 @@ enum Demo {
                                    plot: "مسلسل عربي من \(eps.count) حلقات.", rating: "7.\(i)", seriesId: nil, episodes: eps))
         }
         c.updated = Date()
+        c.expiry = Date().addingTimeInterval(23 * 86400 + 3600)
+        c.maxConnections = 2
         return c
     }()
 

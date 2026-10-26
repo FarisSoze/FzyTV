@@ -24,6 +24,13 @@ final class PlayerController: NSObject, ObservableObject {
     @Published private(set) var stats = StreamStats()
 
     private var poll: Timer?
+
+    // MARK: Sound from another channel (e.g. Arabic commentary over a foreign feed)
+    @Published private(set) var externalAudio: Channel?
+    @Published private(set) var externalFailed = false
+    @Published private(set) var audioDelay: Double = UserDefaults.standard.double(forKey: "fzy.extAudioDelay")
+    private var audioPlayer: VLCMediaPlayer?
+    private var externalStartedAt = Date()
     private var pendingSeek: Double = 0
     private var lastDisplayed = 0
     private var lastStatsAt = Date()
@@ -66,11 +73,61 @@ final class PlayerController: NSObject, ObservableObject {
     func stop() {
         poll?.invalidate(); poll = nil
         player.stop()
+        stopExternalAudio()
         isPlaying = false
     }
 
     func togglePause() {
-        if player.isPlaying { player.pause() } else { player.play() }
+        if player.isPlaying {
+            player.pause(); audioPlayer?.pause()
+        } else {
+            player.play(); audioPlayer?.play()
+        }
+    }
+
+    /// Play only the sound of another channel, and mute this one.
+    func startExternalAudio(_ ch: Channel) {
+        stopExternalAudio()
+        guard let url = URL(string: ch.url) else { return }
+        var opts = ["--no-video"]
+        if AudioOut.isWireless() { opts.append("--stereo-mode=1") }
+        let ap = VLCMediaPlayer(options: opts)
+        let media = VLCMedia(url: url)
+        let ms = AppStore.shared.settings.bufferMs
+        media.addOption(":network-caching=\(ms)")
+        media.addOption(":live-caching=\(ms)")
+        media.addOption(":http-reconnect")
+        ap.media = media
+        audioPlayer = ap
+        externalAudio = ch
+        externalFailed = false
+        externalStartedAt = Date()
+        ap.play()
+        applyDelay()
+        player.currentAudioTrackIndex = -1          // mute the picture's own sound
+    }
+
+    func stopExternalAudio() {
+        guard let ap = audioPlayer else { return }
+        ap.stop()
+        audioPlayer = nil
+        externalAudio = nil
+        externalFailed = false
+        // give the picture its sound back
+        if let first = (player.audioTrackIndexes ?? []).compactMap({ ($0 as? NSNumber)?.int32Value }).first(where: { $0 >= 0 }) {
+            player.currentAudioTrackIndex = first
+        }
+    }
+
+    /// Positive = the borrowed sound plays later (when it is ahead of the picture).
+    func setAudioDelay(_ seconds: Double) {
+        audioDelay = max(-5, min(20, (seconds * 4).rounded() / 4))
+        UserDefaults.standard.set(audioDelay, forKey: "fzy.extAudioDelay")
+        applyDelay()
+    }
+
+    private func applyDelay() {
+        audioPlayer?.currentAudioPlaybackDelay = Int(audioDelay * 1_000_000)   // microseconds
     }
 
     func seek(by seconds: Double) {
@@ -110,6 +167,13 @@ final class PlayerController: NSObject, ObservableObject {
 
     private var tickCount = 0
     private func tick() {
+        if let ap = audioPlayer {
+            // keep the picture muted (zapping resets its audio track) and watch the second stream
+            if player.isPlaying, player.currentAudioTrackIndex != -1 { player.currentAudioTrackIndex = -1 }
+            if ap.state == .error || ((ap.state == .ended || ap.state == .stopped) && Date().timeIntervalSince(externalStartedAt) > 4) {
+                if !externalFailed { externalFailed = true }
+            }
+        }
         tickCount += 1
         let st = player.state
         let playing = player.isPlaying

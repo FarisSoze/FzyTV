@@ -17,6 +17,12 @@ final class PlayerController: NSObject, ObservableObject {
 
     private var poll: Timer?
 
+    // Sound from another channel (simulator version: no delay control in AVPlayer)
+    @Published private(set) var externalAudio: Channel?
+    @Published private(set) var externalFailed = false
+    @Published private(set) var audioDelay: Double = UserDefaults.standard.double(forKey: "fzy.extAudioDelay")
+    private var audioPlayer: AVPlayer?
+
     override init() {
         super.init()
         (view as? PlayerLayerView)?.playerLayer.player = player
@@ -37,7 +43,30 @@ final class PlayerController: NSObject, ObservableObject {
         poll = t
     }
 
-    func stop() { poll?.invalidate(); poll = nil; player.pause(); player.replaceCurrentItem(with: nil); isPlaying = false }
+    func stop() { poll?.invalidate(); poll = nil; player.pause(); player.replaceCurrentItem(with: nil); stopExternalAudio(); isPlaying = false }
+
+    func startExternalAudio(_ ch: Channel) {
+        stopExternalAudio()
+        guard let url = URL(string: ch.url) else { return }
+        let ap = AVPlayer(url: url)
+        ap.play()
+        audioPlayer = ap
+        externalAudio = ch
+        player.isMuted = true
+    }
+
+    func stopExternalAudio() {
+        audioPlayer?.pause()
+        audioPlayer = nil
+        externalAudio = nil
+        externalFailed = false
+        player.isMuted = false
+    }
+
+    func setAudioDelay(_ seconds: Double) {
+        audioDelay = max(-5, min(20, (seconds * 4).rounded() / 4))
+        UserDefaults.standard.set(audioDelay, forKey: "fzy.extAudioDelay")
+    }
     func togglePause() { player.timeControlStatus == .playing ? player.pause() : player.play() }
     func seek(by seconds: Double) { player.seek(to: CMTime(seconds: max(0, time + seconds), preferredTimescale: 600)) }
     func seek(to fraction: Double) { if length > 0 { player.seek(to: CMTime(seconds: length * fraction, preferredTimescale: 600)) } }

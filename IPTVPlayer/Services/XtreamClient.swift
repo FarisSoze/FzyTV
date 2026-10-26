@@ -26,7 +26,8 @@ struct XtreamClient {
     func loadCatalog() async throws -> Catalog {
         // Check the login first, so a wrong password gives a clear message.
         let info = try await Net.json(try api(nil)) as? [String: Any]
-        if let ui = info?["user_info"] as? [String: Any], (ui.i("auth") ?? 1) == 0 { throw NetError.auth }
+        let ui = info?["user_info"] as? [String: Any]
+        if let ui = ui, (ui.i("auth") ?? 1) == 0 { throw NetError.auth }
         if info == nil { throw NetError.auth }
 
         async let lc = list("get_live_categories")
@@ -69,6 +70,8 @@ struct XtreamClient {
                           seriesId: sid, episodes: nil)
         }
         c.epgURL = "\(base)/xmltv.php?username=\(account.username)&password=\(account.password)"
+        if let exp = ui?.i("exp_date"), exp > 0 { c.expiry = Date(timeIntervalSince1970: TimeInterval(exp)) }
+        c.maxConnections = ui?.i("max_connections")
         c.updated = Date()
         return c
     }

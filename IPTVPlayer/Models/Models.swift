@@ -102,6 +102,9 @@ struct Catalog: Codable {
     var series: [Series] = []
     var epgURL: String = ""
     var updated: Date = .distantPast
+    // Subscription (Xtream): when it ends and how many streams may run at once.
+    var expiry: Date? = nil
+    var maxConnections: Int? = nil
 
     var isEmpty: Bool { live.isEmpty && movies.isEmpty && series.isEmpty }
 }

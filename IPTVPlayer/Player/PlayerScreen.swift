@@ -79,7 +79,7 @@ struct PlayerScreen: View {
             }
 
             if showTracks {
-                TracksPanel(pc: pc) { showTracks = false; showOverlay() }
+                TracksPanel(pc: pc, isLive: isLive, sources: audioSources) { showTracks = false; showOverlay() }
                     .transition(.opacity)
             }
 
@@ -129,6 +129,10 @@ struct PlayerScreen: View {
                     .frame(width: 110.k, height: 80.k)
                     VStack(alignment: .leading, spacing: 6.k) {
                         Text("\(ch.number)  \(ch.name)").font(.th(46, .medium)).lineLimit(1)
+                        if let ext = pc.externalAudio {
+                            Label("الصوت من: \(ext.name)  (\(TracksPanel.delayText(pc.audioDelay)))", systemImage: "speaker.wave.2.fill")
+                                .font(.th(24)).foregroundStyle(pc.externalFailed ? .orange : Theme.accent)
+                        }
                         if let now = epg.now(ch) {
                             Text(now.title).font(.th(30, .medium)).foregroundStyle(.secondary).lineLimit(1)
                             ProgressView(value: now.progress).tint(.orange).frame(maxWidth: 520.k)
@@ -243,6 +247,15 @@ struct PlayerScreen: View {
         .foregroundStyle(.white)
     }
     #endif
+
+    /// Channels offered as a sound source: favorites first, then this category.
+    private var audioSources: [Channel] {
+        let lib = Library.shared
+        let p = "\(store.active?.id ?? "")|live|"
+        let favs = store.favorites.filter { $0.hasPrefix(p) }.compactMap { lib.channelById[String($0.dropFirst(p.count))] }
+        var seen = Set<String>([channel?.id ?? ""])
+        return (favs + liveList).filter { seen.insert($0.id).inserted }.prefix(80).map { $0 }
+    }
 
     private var title: String {
         switch item {
@@ -417,37 +430,104 @@ struct ZapBanner: View {
     }
 }
 
-/// Audio / subtitle picker drawn inside the player.
+/// Audio / subtitle picker drawn inside the player, plus "sound from another channel".
 struct TracksPanel: View {
     @ObservedObject var pc: PlayerController
+    let isLive: Bool
+    let sources: [Channel]
     let close: () -> Void
+    @State private var choosing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 30.k) {
-            HStack(alignment: .top, spacing: 70.k) {
-                column("الصوت".tw, pc.audioTracks, current: pc.currentAudio) { pc.setAudio($0) }
-                column("الترجمة".tw, pc.subtitleTracks, current: pc.currentSubtitle) { pc.setSubtitle($0) }
+            if choosing {
+                chooser
+            } else {
+                HStack(alignment: .top, spacing: 60.k) {
+                    column("الصوت".tw, pc.audioTracks, current: pc.currentAudio) { pc.setAudio($0) }
+                    column("الترجمة".tw, pc.subtitleTracks, current: pc.currentSubtitle) { pc.setSubtitle($0) }
+                    if isLive { externalColumn }
+                }
+                Button(action: close) { Label("رجوع", systemImage: "chevron.backward") }
             }
-            Button(action: close) { Label("رجوع", systemImage: "chevron.backward") }
         }
         .padding(50.k)
-        .frame(maxWidth: 1300.k, alignment: .leading)
+        .frame(maxWidth: 1600.k, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34.k))
         .tvFocusSection()
     }
 
     private func column(_ title: String, _ items: [PlayerController.Track], current: Int32, pick: @escaping (Int32) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 14.k) {
-            Text(title).font(.th(38, .medium))
-            if items.isEmpty {
-                Text("ما فيه خيارات").foregroundStyle(.secondary)
-            }
+            Text(title).font(.th(36, .medium))
+            if items.isEmpty { Text("ما فيه خيارات").foregroundStyle(.secondary) }
             ForEach(items) { t in
                 Button { pick(t.id); close() } label: {
                     Label(t.name, systemImage: current == t.id ? "checkmark.circle.fill" : "circle")
-                        .frame(minWidth: 420.k, alignment: .leading)
+                        .frame(minWidth: 340.k, alignment: .leading)
                 }
             }
         }
+    }
+
+    // MARK: Sound from another channel
+    private var externalColumn: some View {
+        VStack(alignment: .leading, spacing: 14.k) {
+            Text("صوت من قناة ثانية".tw).font(.th(36, .medium))
+            if let ext = pc.externalAudio {
+                Text("الصوت الحين من: \(ext.name)").font(.th(26, .medium))
+                if pc.externalFailed {
+                    Text("ما قدرت أشغّل صوت هذي القناة. غالباً اشتراكك يسمح باتصال واحد بس.")
+                        .font(.th(22)).foregroundStyle(.orange).frame(maxWidth: 520.k, alignment: .leading)
+                }
+                Text("تأخير الصوت: \(Self.delayText(pc.audioDelay))").font(.th(28, .medium)).monospacedDigit()
+                Text("زِد التأخير إذا الصوت يسبق الصورة، ونقّصه إذا الصوت متأخر.")
+                    .font(.th(20)).foregroundStyle(.secondary).frame(maxWidth: 520.k, alignment: .leading)
+                HStack(spacing: 12.k) {
+                    Button("−1") { pc.setAudioDelay(pc.audioDelay - 1) }
+                    Button("−¼") { pc.setAudioDelay(pc.audioDelay - 0.25) }
+                    Button("+¼") { pc.setAudioDelay(pc.audioDelay + 0.25) }
+                    Button("+1") { pc.setAudioDelay(pc.audioDelay + 1) }
+                }
+                .environment(\.layoutDirection, .leftToRight)
+                Button { pc.setAudioDelay(0) } label: { Label("صفّر التأخير", systemImage: "arrow.counterclockwise") }
+                Button { choosing = true } label: { Label("قناة ثانية", systemImage: "arrow.left.arrow.right") }
+                Button { pc.stopExternalAudio() } label: { Label("رجّع صوت القناة", systemImage: "speaker.slash") }
+            } else {
+                Text("مثلاً: صورة البث الأجنبي مع تعليق عربي من قناة ثانية.")
+                    .font(.th(22)).foregroundStyle(.secondary).frame(maxWidth: 520.k, alignment: .leading)
+                if let n = Library.shared.catalog.maxConnections {
+                    Text(n > 1 ? "اشتراكك يسمح بـ \(n) اتصالات ✓" : "اشتراكك يسمح باتصال واحد، فغالباً ما راح تشتغل")
+                        .font(.th(22)).foregroundStyle(n > 1 ? .green : .orange)
+                }
+                Button { choosing = true } label: { Label("اختر القناة", systemImage: "speaker.wave.2") }
+            }
+        }
+    }
+
+    private var chooser: some View {
+        VStack(alignment: .leading, spacing: 16.k) {
+            Text("اختر القناة اللي تبي صوتها".tw).font(.th(36, .medium))
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8.k) {
+                    ForEach(sources) { ch in
+                        Button { pc.startExternalAudio(ch); choosing = false } label: {
+                            ChannelRow(channel: ch, isFav: false).frame(width: 1100.k, alignment: .leading)
+                        }
+                    }
+                }
+                .padding(.vertical, 10.k)
+            }
+            .frame(maxHeight: 640.k)
+            Button { choosing = false } label: { Label("رجوع", systemImage: "chevron.backward") }
+        }
+    }
+
+    static func delayText(_ d: Double) -> String {
+        if d == 0 { return "بدون" }
+        var v = String(format: "%.2f", abs(d))
+        while v.hasSuffix("0") { v.removeLast() }
+        if v.hasSuffix(".") { v.removeLast() }
+        return (d > 0 ? "+" : "−") + v + " ث"
     }
 }

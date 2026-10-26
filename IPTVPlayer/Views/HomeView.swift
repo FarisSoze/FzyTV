@@ -26,8 +26,12 @@ struct HomeView: View {
                 CalmBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 46.k) {
-                        HomeHeader()
-                            .reveal(appeared, 0)
+                        HStack(alignment: .center) {
+                            HomeHeader()
+                            Spacer(minLength: 30.k)
+                            SubscriptionBadge()
+                        }
+                        .reveal(appeared, 0)
 
                         channelRow("آخر القنوات".tw, recents).reveal(appeared, 1)
 
@@ -184,6 +188,43 @@ struct HomeHeader: View {
         let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.calendar = Calendar(identifier: .islamicUmmAlQura)
         f.dateFormat = "d MMMM yyyy"
         return f.string(from: d)
+    }
+}
+
+/// Subscription name and days left, e.g. "اشتراك البيت · باقي 23 يوم".
+struct SubscriptionBadge: View {
+    @ObservedObject private var lib = Library.shared
+    @ObservedObject private var store = AppStore.shared
+
+    var body: some View {
+        if let acc = store.active {
+            let info = Self.status(lib.catalog.expiry, isM3U: acc.kind == .m3u)
+            HStack(spacing: 14.k) {
+                Image(systemName: "person.crop.circle.fill").font(.system(size: 34.k)).foregroundStyle(info.color)
+                VStack(alignment: .leading, spacing: 2.k) {
+                    Text(acc.name).font(.th(22, .medium)).lineLimit(1)
+                    Text(info.text).font(.th(20)).foregroundStyle(info.color)
+                }
+            }
+            .padding(.horizontal, 22.k).padding(.vertical, 12.k)
+            .background(.ultraThinMaterial, in: Capsule())
+        }
+    }
+
+    static func status(_ expiry: Date?, isM3U: Bool) -> (text: String, color: Color) {
+        guard let exp = expiry else { return (isM3U ? "قائمة M3U" : "بدون تاريخ انتهاء", .secondary) }
+        let days = Int((exp.timeIntervalSinceNow / 86400).rounded(.up))
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar"); f.dateFormat = "d MMMM"
+        let date = f.string(from: exp)
+        let color: Color = days <= 3 ? .red : (days <= 14 ? .orange : .green)
+        switch days {
+        case ..<1 where exp < Date(): return ("انتهى الاشتراك", .red)
+        case ..<1: return ("ينتهي اليوم", .red)
+        case 1: return ("باقي يوم واحد · \(date)", color)
+        case 2: return ("باقي يومين · \(date)", color)
+        case 3...10: return ("باقي \(days) أيام · \(date)", color)
+        default: return ("باقي \(days) يوم · \(date)", color)
+        }
     }
 }
 
