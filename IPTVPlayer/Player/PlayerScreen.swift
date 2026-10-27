@@ -380,8 +380,16 @@ struct PlayerScreen: View {
             key = "ep-" + list[episodeIndex].id
         }
         guard pc.length > 60 else { return }
-        if pc.time > 30, pc.time < pc.length - 90 { store.setResume(key, pc.time) }
-        else if pc.time >= pc.length - 90 { store.setResume(key, 0) }
+        let t = pc.time, len = pc.length
+        if isFinished(t, len) { store.setResume(key, 0) }
+        else if t > 30 { store.setResume(key, t) }
+        // Length, last-watched time and the Continue rows.
+        switch item {
+        case .live: break
+        case .movie(let m): WatchProgress.shared.recordMovie(m, position: t, duration: len)
+        case .episode(_, let s, let list):
+            WatchProgress.shared.recordEpisode(list[episodeIndex], series: s, list: list, position: t, duration: len)
+        }
     }
 
     private func finish() {
