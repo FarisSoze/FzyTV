@@ -1,5 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(iOS)
+import UIKit
+#endif
 
 // MARK: Favorites
 
@@ -258,82 +261,118 @@ struct SettingsView: View {
 #if os(iOS)
 /// iPad backup, like Windows: save to a file with the system sheet, restore by picking a file in Files.
 /// Same JSON as Windows and the Apple TV phone page (AppStore.exportJSON / importJSON).
+/// Both sheets and the result message are plain UIKit, presented from the top view controller:
+/// SwiftUI's fileImporter/fileExporter/alert inside List rows dropped the restore on a real iPad.
 struct BackupFileButtons: View {
-    @State private var exportDoc: BackupDocument?
-    @State private var importing = false
-    @State private var message: String?
+    var body: some View {
+        Group {
+            Button { BackupPicker.shared.save() } label: {
+                Label("حفظ نسخة احتياطية", systemImage: "square.and.arrow.down")
+            }
+            Button { BackupPicker.shared.restore() } label: {
+                Label("استرجاع نسخة احتياطية", systemImage: "square.and.arrow.up")
+            }
+            Text("النسخة الاحتياطية نفسها تشتغل على Apple TV وعلى ويندوز.")
+                .font(.th(22)).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Owns the document picker delegate (UIKit keeps it weak) and shows the result.
+final class BackupPicker: NSObject, UIDocumentPickerDelegate {
+    static let shared = BackupPicker()
+    private enum Mode { case save, restore }
+    private var mode: Mode = .restore
+    private var tempFile: URL?
 
     private var fileName: String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
         f.dateFormat = "yyyy-MM-dd"
-        return "FzyTV-backup-\(f.string(from: Date()))"
+        return "FzyTV-backup-\(f.string(from: Date())).json"
     }
 
-    var body: some View {
-        Group {
-            Button { exportDoc = BackupDocument(data: AppStore.shared.exportJSON()) } label: {
-                Label("حفظ نسخة احتياطية", systemImage: "square.and.arrow.down")
-            }
-            .fileExporter(isPresented: Binding(get: { exportDoc != nil }, set: { if !$0 { exportDoc = nil } }),
-                          document: exportDoc, contentType: .json, defaultFilename: fileName) { result in
-                exportDoc = nil
-                switch result {
-                case .success: message = "انحفظت النسخة الاحتياطية ✓"
-                case .failure(let e): if !Self.cancelled(e) { message = "ما قدرنا نحفظ النسخة الاحتياطية" }
-                }
-            }
-
-            Button { importing = true } label: {
-                Label("استرجاع نسخة احتياطية", systemImage: "square.and.arrow.up")
-            }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
-                switch result {
-                case .success(let urls):
-                    guard let url = urls.first else { return }
-                    restore(from: url)
-                case .failure(let e):
-                    if !Self.cancelled(e) { message = "الملف غير صالح" }
-                }
-            }
-
-            // One alert on one row: a Group would copy the modifier onto every row of the List.
-            Text("النسخة الاحتياطية نفسها تشتغل على Apple TV وعلى ويندوز.")
-                .font(.th(22)).foregroundStyle(.secondary)
-                .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-                    Button("حسناً", role: .cancel) { message = nil }
-                }
-        }
-    }
-
-    /// Reads the picked file with security-scoped access. A file that fails the checks changes nothing.
-    private func restore(from url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), AppStore.shared.importJSON(data) else {
-            message = "الملف غير صالح"
+    func save() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+        do {
+            try? FileManager.default.removeItem(at: url)
+            try AppStore.shared.exportJSON().write(to: url, options: .atomic)
+        } catch {
+            show("ما قدرنا نحفظ النسخة الاحتياطية")
             return
         }
+        tempFile = url
+        mode = .save
+        present(UIDocumentPickerViewController(forExporting: [url], asCopy: true))
+    }
+
+    func restore() {
+        mode = .restore
+        // Wide types so a backup saved by any app (or renamed) is never greyed out; the content is checked below.
+        present(UIDocumentPickerViewController(forOpeningContentTypes: [.json, .plainText, .text, .data, .item], asCopy: true))
+    }
+
+    private func present(_ picker: UIDocumentPickerViewController) {
+        picker.delegate = self
+        picker.allowsMultipleSelection = false
+        picker.modalPresentationStyle = .formSheet
+        guard let top = Self.topController() else { return }
+        top.present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        switch mode {
+        case .save:
+            cleanTemp()
+            show("انحفظت النسخة الاحتياطية ✓")
+        case .restore:
+            guard let url = urls.first else { return }
+            show(Self.apply(url) ? "رجعت إعداداتك ✓" : "الملف غير صالح")
+        }
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        if mode == .save { cleanTemp() }
+    }
+
+    /// A file that fails the checks changes nothing (importJSON checks everything before it writes).
+    private static func apply(_ url: URL) -> Bool {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        var data: Data?
+        var coordError: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordError) { u in
+            data = try? Data(contentsOf: u)
+        }
+        if data == nil { data = try? Data(contentsOf: url) }
+        guard var d = data, !d.isEmpty else { return false }
+        if d.starts(with: [0xEF, 0xBB, 0xBF]) { d = d.dropFirst(3) }
+        guard AppStore.shared.importJSON(Data(d)) else { return false }
         Library.shared.load(AppStore.shared.active, force: true)
-        message = "رجعت إعداداتك ✓"
+        return true
     }
 
-    private static func cancelled(_ e: Error) -> Bool {
-        (e as? CocoaError)?.code == .userCancelled
+    private func cleanTemp() {
+        if let u = tempFile { try? FileManager.default.removeItem(at: u) }
+        tempFile = nil
     }
-}
 
-struct BackupDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    var data: Data
-    init(data: Data) { self.data = data }
-    init(configuration: ReadConfiguration) throws {
-        guard let d = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
-        data = d
+    /// Waits for the picker to finish closing, then shows the message on whatever is on top.
+    private func show(_ text: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            let alert = UIAlertController(title: text, message: nil, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "حسناً", style: .cancel))
+            Self.topController()?.present(alert, animated: true)
+        }
     }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
+
+    private static func topController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes.flatMap { $0.windows }
+        var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
+        while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+        return top
     }
 }
 #endif
