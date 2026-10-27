@@ -12,6 +12,7 @@ import '../services/epg.dart';
 import '../services/library.dart';
 import '../services/quality.dart';
 import '../services/store.dart';
+import '../services/watch_progress.dart';
 import 'controller.dart';
 
 Future<void> openPlayer(BuildContext context, PlayItem item) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
@@ -65,8 +66,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final item = widget.item;
       if (item is PlayEpisode && store.settings.autoplayNext && episodeIndex + 1 < item.list.length) {
         _playEpisode(episodeIndex + 1);
-      } else if (!isLive) {
-        _resumeKey.isNotEmpty ? store.setResume(_resumeKey, 0) : null;
+      } else if (!isLive && _resumeKey.isNotEmpty) {
+        final len = pc.length;
+        if (len > 0) _record(len, len);
+        store.setResume(_resumeKey, 0);
       }
     });
     windowManager.isFullScreen().then((v) => fullScreen = v);
@@ -145,10 +148,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (isLive || _resumeKey.isEmpty) return;
     final t = pc.time, len = pc.length;
     if (len <= 0 || t <= 0) return;
-    if (t > len * 0.95) {
+    if (isFinished(t, len)) {
       store.setResume(_resumeKey, 0);
     } else if (t > 30) {
       store.setResume(_resumeKey, t);
+    }
+    _record(t, len);
+  }
+
+  /// Length, last-watched time and the Continue rows.
+  void _record(double t, double len) {
+    final acc = store.active?.id ?? '';
+    switch (widget.item) {
+      case PlayMovie(:final movie):
+        WatchProgress.shared.recordMovie(acc, movie, t, len);
+      case PlayEpisode(:final series, :final list, :final all):
+        WatchProgress.shared.recordEpisode(acc, series, list[episodeIndex], all ?? list, t, len);
+      case PlayLive():
+        break;
     }
   }
 

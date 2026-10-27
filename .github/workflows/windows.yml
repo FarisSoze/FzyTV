@@ -10,6 +10,11 @@ on:
     paths: ['desktop/**', '.github/workflows/windows.yml']
     tags: ['win-v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version shown in the app (e.g. 1.2-beta2). Empty = 1.1-dev"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -32,7 +37,7 @@ jobs:
 
       - name: "Version from tag (win-v1.1-beta1 -> 1.1-beta1)"
         run: |
-          case "$GITHUB_REF" in refs/tags/win-v*) VER="${GITHUB_REF_NAME#win-v}";; *) VER="1.1-dev";; esac
+          case "$GITHUB_REF" in refs/tags/win-v*) VER="${GITHUB_REF_NAME#win-v}";; *) VER="${{ github.event.inputs.version }}"; [ -n "$VER" ] || VER="1.1-dev";; esac
           NUM="${VER%%-*}"; case "$NUM" in *.*.*) ;; *) NUM="$NUM.0";; esac
           echo "VER=$VER" >> "$GITHUB_ENV"; echo "NUM=$NUM" >> "$GITHUB_ENV"
           echo "Version $VER ($NUM)"
