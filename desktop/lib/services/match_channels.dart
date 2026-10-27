@@ -69,7 +69,7 @@ class MatchChannelFinder extends ChangeNotifier {
   List<Channel> regionalOf(Match m, List<Channel> list) {
     final r = _Regional.of(m);
     if (r == null) return const [];
-    return [for (final c in list) if (r.words.any(c.name.toLowerCase().contains)) c];
+    return [for (final c in list) if (r.inName(c.name.toLowerCase())) c];
   }
 
   // MARK: Guide
@@ -215,6 +215,19 @@ class MatchChannelFinder extends ChangeNotifier {
   }
 }
 
+/// [word] appears in [text]. A short word (3 letters or fewer) must not touch other letters,
+/// so "ssc" finds "AR: SSC 1" but not "TAGESSCHAU24" or "Van Assche".
+bool hasWord(String text, String word) {
+  if (word.length > 3) return text.contains(word);
+  bool letter(int i) => i >= 0 && i < text.length && _letter.hasMatch(text[i]);
+  for (var i = text.indexOf(word); i >= 0; i = text.indexOf(word, i + 1)) {
+    if (!letter(i - 1) && !letter(i + word.length)) return true;
+  }
+  return false;
+}
+
+final _letter = RegExp(r'[a-z]');
+
 /// Channels for one match, grouped the way the picker shows them.
 class MatchChannels {
   const MatchChannels({required this.candidates, required this.sure, required this.maybe, required this.regional, required this.others, required this.checked});
@@ -242,6 +255,9 @@ enum _Regional {
   const _Regional(this.words);
   final List<String> words;
 
+  /// [n] is a lower-cased channel name.
+  bool inName(String n) => words.any((w) => hasWord(n, w));
+
   static _Regional? of(Match m) {
     final r = m.regional?.toLowerCase();
     if (r == null) return null;
@@ -261,16 +277,18 @@ class _SportChannel {
     'espn', 'sky sport', 'tnt sport', 'dazn', 'canal+ sport', 'supersport', 'eleven', 'arena sport', 'sport tv', 'football', 'كرة',
   ];
 
+  static bool _isSport(String n) => sportWords.any((w) => hasWord(n, w));
+
   /// One pass over the playlist: keeps sports channels and the regional broadcasters' channels.
   static List<_SportChannel> build(Catalog c) {
     final cats = <String, bool>{
-      for (final k in c.liveCats) k.id: sportWords.any(k.name.toLowerCase().contains),
+      for (final k in c.liveCats) k.id: _isSport(k.name.toLowerCase()),
     };
     final out = <_SportChannel>[];
     for (final ch in c.live) {
       final n = ch.name.toLowerCase();
-      final bein = _Regional.bein.words.any(n.contains), ssc = _Regional.ssc.words.any(n.contains);
-      final sport = (cats[ch.categoryId] ?? false) || sportWords.any(n.contains);
+      final bein = _Regional.bein.inName(n), ssc = _Regional.ssc.inName(n);
+      final sport = (cats[ch.categoryId] ?? false) || _isSport(n);
       if (sport || bein || ssc) out.add(_SportChannel(ch, sport, bein, ssc));
     }
     return out;

@@ -168,8 +168,8 @@ final class MatchChannelFinder: ObservableObject {
             default: break
             }
         }
-        let words = Regional(m)?.words ?? []
-        let regional = cands.filter { c in words.contains { c.name.lowercased().contains($0) } }
+        let r0 = Regional(m)
+        let regional = r0.map { r in cands.filter { r.inName($0.name.lowercased()) } } ?? []
         let shown = Set((sure + maybe + regional).map(\.id))
         let r = MatchChannels(candidates: cands, sure: sure, maybe: maybe, regional: regional,
                               others: cands.filter { !shown.contains($0.id) }, checked: checked)
@@ -231,6 +231,24 @@ private enum Regional {
     }
 
     var words: [String] { self == .bein ? ["bein", "بي ان", "بين سبورت"] : ["ssc", "اس اس سي"] }
+
+    /// `n` is a lower-cased channel name.
+    func inName(_ n: String) -> Bool { words.contains { hasWord(n, $0) } }
+}
+
+/// `word` appears in `text`. A short word (3 letters or fewer) must not touch other letters,
+/// so "ssc" finds "AR: SSC 1" but not "TAGESSCHAU24" or "Van Assche".
+func hasWord(_ text: String, _ word: String) -> Bool {
+    guard word.count <= 3 else { return text.contains(word) }
+    func letter(_ c: Character) -> Bool { ("a"..."z").contains(c) }
+    var from = text.startIndex
+    while let r = text.range(of: word, range: from..<text.endIndex) {
+        let before = r.lowerBound > text.startIndex && letter(text[text.index(before: r.lowerBound)])
+        let after = r.upperBound < text.endIndex && letter(text[r.upperBound])
+        if !before && !after { return true }
+        from = text.index(after: r.lowerBound)
+    }
+    return false
 }
 
 private struct SportChannel {
@@ -243,15 +261,16 @@ private struct SportChannel {
                              "shahid", "thmanyah", "ثمانية", "espn", "sky sport", "tnt sport", "dazn", "canal+ sport",
                              "supersport", "eleven", "arena sport", "sport tv", "football", "كرة"]
 
+    static func isSport(_ n: String) -> Bool { sportWords.contains { hasWord(n, $0) } }
+
     /// One pass over the playlist: keeps sports channels and the regional broadcasters' channels.
     static func build(_ c: Catalog) -> [SportChannel] {
-        let cats = Dictionary(c.liveCats.map { k in (k.id, sportWords.contains { k.name.lowercased().contains($0) }) },
+        let cats = Dictionary(c.liveCats.map { k in (k.id, isSport(k.name.lowercased())) },
                               uniquingKeysWith: { a, _ in a })
-        let beinWords = Regional.bein.words, sscWords = Regional.ssc.words
         return c.live.compactMap { ch in
             let n = ch.name.lowercased()
-            let bein = beinWords.contains { n.contains($0) }, ssc = sscWords.contains { n.contains($0) }
-            let sport = (cats[ch.categoryId] ?? false) || sportWords.contains { n.contains($0) }
+            let bein = Regional.bein.inName(n), ssc = Regional.ssc.inName(n)
+            let sport = (cats[ch.categoryId] ?? false) || isSport(n)
             return sport || bein || ssc ? SportChannel(channel: ch, sport: sport, bein: bein, ssc: ssc) : nil
         }
     }
