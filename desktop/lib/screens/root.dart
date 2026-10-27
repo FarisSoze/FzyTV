@@ -1,4 +1,8 @@
+import 'dart:ui';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../core/models.dart';
 import '../core/ui.dart';
@@ -79,7 +83,12 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
+  final _rowKey = GlobalKey();
+  final _tabKeys = List.generate(7, (_) => GlobalKey());
+  Rect? _lensFrom, _lensTo;
+  late final AnimationController _lensMotion = AnimationController.unbounded(vsync: this)..addListener(() => setState(() {}));
+  FragmentShader? _lensShader;
   static const tabs = [
     ('الرئيسية', Icons.home_rounded),
     ('مباشر', Icons.live_tv_rounded),
@@ -92,11 +101,41 @@ class _ShellState extends State<Shell> {
   final _built = <int>{0};
 
   @override
+  void initState() {
+    super.initState();
+    FragmentProgram.fromAsset('shaders/nav_lens.frag').then((program) {
+      if (mounted) setState(() => _lensShader = program.fragmentShader());
+    }).catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _lensMotion.dispose();
+    super.dispose();
+  }
+
+  void _measureLens(int tab) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || Shell.tab.value != tab) return;
+      final row = _rowKey.currentContext?.findRenderObject() as RenderBox?;
+      final item = _tabKeys[tab].currentContext?.findRenderObject() as RenderBox?;
+      if (row == null || item == null || !row.hasSize || !item.hasSize) return;
+      final offset = item.localToGlobal(Offset.zero, ancestor: row);
+      final rect = offset & item.size;
+      if (_lensTo == rect) return;
+      final current = _lensFrom == null ? rect : Rect.lerp(_lensFrom, _lensTo, _lensMotion.value.clamp(0.0, 1.0))!;
+      setState(() { _lensFrom = current; _lensTo = rect; });
+      _lensMotion.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 280, damping: 22), 0, 1, 0));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: Shell.tab,
       builder: (context, tab, _) {
         _built.add(tab);
+        _measureLens(tab);
         return Column(children: [
           const SizedBox(height: 18),
           Stack(alignment: Alignment.center, children: [
@@ -104,8 +143,29 @@ class _ShellState extends State<Shell> {
               child: Glass(
                 radius: 40,
                 padding: const EdgeInsets.all(6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  for (var i = 0; i < tabs.length; i++) _TabItem(label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i, onTap: () => Shell.tab.value = i),
+                child: Stack(children: [
+                  Row(key: _rowKey, mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      _TabItem(key: _tabKeys[i], label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i, onTap: () => Shell.tab.value = i),
+                  ]),
+                  if (_lensTo != null)
+                    Builder(builder: (context) {
+                      final t = _lensMotion.value.clamp(0.0, 1.0);
+                      final rect = Rect.lerp(_lensFrom, _lensTo, t)!;
+                      final travel = (_lensTo!.center.dx - _lensFrom!.center.dx).abs();
+                      final stretch = 1 + math.min(0.22, travel / 850) * math.sin(math.pi * t);
+                      final width = rect.width * stretch;
+                      return Positioned(
+                        left: rect.center.dx - width / 2, top: rect.center.dy - rect.height / stretch / 2,
+                        width: width, height: rect.height / stretch,
+                        child: IgnorePointer(child: _NavLens(shader: _lensShader)),
+                      );
+                    }),
+                  IgnorePointer(child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      Opacity(opacity: tab == i ? 1 : 0,
+                        child: _TabLabel(label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i)),
+                  ])),
                 ]),
               ),
             ),
@@ -133,7 +193,7 @@ class _ShellState extends State<Shell> {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({required this.label, required this.icon, required this.selected, required this.onTap});
+  const _TabItem({super.key, required this.label, required this.icon, required this.selected, required this.onTap});
   final String label;
   final IconData icon;
   final bool selected;
@@ -144,20 +204,57 @@ class _TabItem extends StatelessWidget {
         onTap: onTap,
         radius: 34,
         scale: 1.02,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
-            borderRadius: BorderRadius.circular(34),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 19, color: selected ? Colors.white : AppColors.text2),
-            const SizedBox(width: 7),
-            Text(label.tw, style: th(17, w: selected ? 500 : 400, color: selected ? Colors.white : AppColors.text2)),
-          ]),
-        ),
+        child: _TabLabel(label: label, icon: icon, selected: selected),
       );
+}
+
+class _TabLabel extends StatelessWidget {
+  const _TabLabel({required this.label, required this.icon, required this.selected});
+  final String label;
+  final IconData icon;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 19, color: selected ? Colors.white : AppColors.text2),
+          const SizedBox(width: 7),
+          Text(label.tw, style: th(17, w: selected ? 500 : 400, color: selected ? Colors.white : AppColors.text2)),
+        ]),
+      );
+}
+
+class _NavLens extends StatelessWidget {
+  const _NavLens({this.shader});
+  final FragmentShader? shader;
+
+  ImageFilter _filter(double width, double height) {
+    if (shader != null && ImageFilter.isShaderFilterSupported) {
+      shader!..setFloat(0, width)..setFloat(1, height);
+      return ImageFilter.shader(shader!);
+    }
+    return ImageFilter.blur(sigmaX: 8, sigmaY: 8);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, size) => ClipRRect(
+        borderRadius: BorderRadius.circular(34),
+        child: BackdropFilter(
+          filter: _filter(size.maxWidth, size.maxHeight),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(34),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Colors.white.withValues(alpha: 0.29), Colors.white.withValues(alpha: 0.10), Colors.white.withValues(alpha: 0.20)],
+              ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.44)),
+              boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.20), blurRadius: 8, spreadRadius: -3)],
+            ),
+          ),
+        ),
+      ));
 }
 
 /// Small "updating…" / error badge.
