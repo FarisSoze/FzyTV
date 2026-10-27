@@ -85,22 +85,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           FILES="FzyTV-Windows-v$VER.zip FzyTV-Windows-v$VER-Setup.exe"
-          case "$VER" in
-            *beta*)
-              REL="win-v$VER"
-              cat > notes.md <<EOF
-          نسخة تجريبية من FzyTV لويندوز.
-
-          - FzyTV-Windows-v$VER-Setup.exe: مثبّت (اختصار في قائمة ابدأ وسطح المكتب).
-          - FzyTV-Windows-v$VER.zip: بدون تثبيت، فك الضغط وشغّل FzyTV.exe.
-          EOF
-              if gh release view "$REL" >/dev/null 2>&1; then gh release upload "$REL" $FILES --clobber
-              else gh release create "$REL" $FILES --title "FzyTV Windows $VER" --notes-file notes.md --prerelease; fi
-              ;;
-            *)
-              REL="v$VER"   # final: next to the Apple TV / iPad files
-              if gh release view "$REL" >/dev/null 2>&1; then gh release upload "$REL" $FILES --clobber
-              else gh release create "$REL" $FILES --title "FzyTV $VER" --notes-file ../.github/release-notes.md; fi
-              gh release edit "$REL" --title "FzyTV $VER" --notes-file ../.github/release-notes.md
-              ;;
-          esac
+          # One release per version holds every app (Apple TV, iPad, Windows). Betas are prereleases.
+          REL="v$VER"; PRE=""; case "$VER" in *beta*) PRE="--prerelease";; esac
+          if gh release view "$REL" >/dev/null 2>&1; then gh release upload "$REL" $FILES --clobber
+          else gh release create "$REL" $FILES --title "FzyTV $VER" --notes-file ../.github/release-notes.md $PRE || gh release upload "$REL" $FILES --clobber   # the Apple build created it first
+          fi

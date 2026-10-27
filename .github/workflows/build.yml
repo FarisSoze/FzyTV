@@ -102,7 +102,7 @@ jobs:
             gh release edit "$REL" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md
           else
             PRE=""; case "$REL" in *beta*) PRE="--prerelease";; esac   # test builds don't become "latest"
-            gh release create "$REL" "$TV" "$PAD" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md $PRE
+            gh release create "$REL" "$TV" "$PAD" --title "FzyTV ${REL#v}" --notes-file .github/release-notes.md $PRE || gh release upload "$REL" "$TV" "$PAD" --clobber   # the Windows build created it first
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
