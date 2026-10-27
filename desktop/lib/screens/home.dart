@@ -10,6 +10,7 @@ import '../services/library.dart';
 import '../services/match_channels.dart';
 import '../services/matches.dart';
 import '../services/store.dart';
+import 'follow_setup.dart';
 import 'live.dart';
 import 'root.dart';
 
