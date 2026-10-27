@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../core/models.dart';
@@ -82,6 +84,9 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
+  final _rowKey = GlobalKey();
+  final _tabKeys = List.generate(7, (_) => GlobalKey());
+  Rect? _lens;
   static const tabs = [
     ('الرئيسية', Icons.home_rounded),
     ('مباشر', Icons.live_tv_rounded),
@@ -93,12 +98,25 @@ class _ShellState extends State<Shell> {
   ];
   final _built = <int>{0};
 
+  void _measureLens(int tab) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || Shell.tab.value != tab) return;
+      final row = _rowKey.currentContext?.findRenderObject() as RenderBox?;
+      final item = _tabKeys[tab].currentContext?.findRenderObject() as RenderBox?;
+      if (row == null || item == null || !row.hasSize || !item.hasSize) return;
+      final offset = item.localToGlobal(Offset.zero, ancestor: row);
+      final rect = offset & item.size;
+      if (_lens != rect) setState(() => _lens = rect);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: Shell.tab,
       builder: (context, tab, _) {
         _built.add(tab);
+        _measureLens(tab);
         return Column(children: [
           const SizedBox(height: 18),
           Stack(alignment: Alignment.center, children: [
@@ -106,8 +124,18 @@ class _ShellState extends State<Shell> {
               child: Glass(
                 radius: 40,
                 padding: const EdgeInsets.all(6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  for (var i = 0; i < tabs.length; i++) _TabItem(label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i, onTap: () => Shell.tab.value = i),
+                child: Stack(children: [
+                  if (_lens != null)
+                    AnimatedPositioned(
+                      left: _lens!.left, top: _lens!.top, width: _lens!.width, height: _lens!.height,
+                      duration: const Duration(milliseconds: 650),
+                      curve: Curves.elasticOut,
+                      child: const IgnorePointer(child: _NavLens()),
+                    ),
+                  Row(key: _rowKey, mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      _TabItem(key: _tabKeys[i], label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i, onTap: () => Shell.tab.value = i),
+                  ]),
                 ]),
               ),
             ),
@@ -146,18 +174,46 @@ class _TabItem extends StatelessWidget {
         onTap: onTap,
         radius: 34,
         scale: 1.02,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
-            borderRadius: BorderRadius.circular(34),
+        child: _TabLabel(label: label, icon: icon, selected: selected),
+      );
+}
+
+class _TabLabel extends StatelessWidget {
+  const _TabLabel({required this.label, required this.icon, required this.selected});
+  final String label;
+  final IconData icon;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 19, color: selected ? Colors.white : AppColors.text2),
+          const SizedBox(width: 7),
+          Text(label.tw, style: th(17, w: selected ? 500 : 400, color: selected ? Colors.white : AppColors.text2)),
+        ]),
+      );
+}
+
+class _NavLens extends StatelessWidget {
+  const _NavLens();
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(34),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(34),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Colors.white.withValues(alpha: 0.29), Colors.white.withValues(alpha: 0.10), Colors.white.withValues(alpha: 0.20)],
+              ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.44)),
+              boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.20), blurRadius: 8, spreadRadius: -3)],
+            ),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 19, color: selected ? Colors.white : AppColors.text2),
-            const SizedBox(width: 7),
-            Text(label.tw, style: th(17, w: selected ? 500 : 400, color: selected ? Colors.white : AppColors.text2)),
-          ]),
         ),
       );
 }
