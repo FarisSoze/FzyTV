@@ -384,7 +384,7 @@ struct MatchCard: View {
     }
 }
 
-/// The channel that carries the match: "SSC", "beIN SPORTS".
+/// The channel that carries the match: "SSC / Thmanyah", "beIN SPORTS".
 struct BroadcasterBadge: View {
     let name: String?
     var body: some View {
@@ -466,8 +466,8 @@ struct CloseButton: View {
 // MARK: - Which channels show this match?
 
 /// Shows the channels that carry the match (found by `MatchChannelFinder`):
-/// "sure" = both team names in a programme covering kick-off; the regional broadcaster's channels next;
-/// "maybe" = one team in the guide; then other sports channels.
+/// the channel picked last time for this competition; "sure" = both team names in a programme around kick-off;
+/// the regional broadcaster's channels next; "maybe" = one team in the guide; then other sports channels.
 /// The list shows at once; the guide groups fill in as the guide arrives.
 struct MatchChannelPicker: View {
     @Environment(\.dismiss) private var dismiss
@@ -504,6 +504,9 @@ struct MatchChannelPicker: View {
                 EmptyState(icon: "sportscourt", text: "ما لقيت قنوات رياضية في اشتراكك.\nدوّرها من تبويب المباشر.")
             } else {
                 List {
+                    if let p = r.picked {
+                        Section("قناتك المعتادة لهذي البطولة") { row(p, [p]) }
+                    }
                     if !sure.isEmpty {
                         Section("✓ تنقل المباراة حسب دليل البرامج") { ForEach(sure) { ch in row(ch, sure) } }
                     }
@@ -537,13 +540,14 @@ struct MatchChannelPicker: View {
             .frame(width: 110.k, height: 110.k)
     }
 
-    private func row(_ ch: Channel, _ list: [Channel]) -> some View {
-        Button { onPick(ch, list) } label: { ChannelRow(channel: ch, isFav: store.isFav("live", ch.id)) }
+    @MainActor private func row(_ ch: Channel, _ list: [Channel]) -> some View {
+        Button { finder.remember(match, ch); onPick(ch, list) } label: { ChannelRow(channel: ch, isFav: store.isFav("live", ch.id)) }
             .listButton()
     }
 
     private func status(_ r: MatchChannels) -> String {
         if scanning && !r.done { return "أدوّر في دليل البرامج عن القنوات اللي تنقلها… (\(r.checked))" }
+        if let best = r.best { return "لقيتها مؤكدة على \(r.sure.count) قناة، والأنسب \(best.name)" }
         if !r.sure.isEmpty { return "لقيتها مؤكدة على \(r.sure.count) قناة" }
         if let r = match.regional { return "ما لقيتها مؤكدة في الدليل. الناقل الرسمي \(r)، وقنواته تحت." }
         return "ما لقيتها في دليل البرامج. هذي القنوات الرياضية في اشتراكك."

@@ -122,6 +122,8 @@ struct EPGItem: Codable, Hashable {
     let start: Date
     let end: Date
     let desc: String
+    /// XMLTV sub-title (often "Home v Away" under a generic title). Empty when the guide has none.
+    var sub: String = ""
 
     var progress: Double {
         let total = end.timeIntervalSince(start)

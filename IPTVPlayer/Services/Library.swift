@@ -66,7 +66,7 @@ final class Library: ObservableObject {
                 if let data = try? JSONEncoder().encode(fresh) { try? data.write(to: file, options: .atomic) }
                 await self.publish(fresh)
                 await MainActor.run { self.loading = false }
-                EPGService.shared.prepare(catalog: fresh, account: account)
+                EPGService.shared.prepare(catalog: fresh, account: account, force: force)
             } catch {
                 if Task.isCancelled { return }
                 let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
