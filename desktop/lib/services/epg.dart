@@ -8,33 +8,84 @@ import 'package:xml/xml_events.dart';
 
 import '../core/models.dart';
 import '../core/net.dart';
+import 'fold.dart';
 import 'store.dart';
 import 'xtream.dart';
 
-/// Program guide: "now / next" for each channel.
-/// - Xtream: asks the server per channel (short EPG), cached for 15 minutes.
-/// - M3U: reads the XMLTV guide (plain or .gz) once, keeping only the next 12 hours.
+/// Program guide: "now / next" for each channel, and the full guide used to find a match's channels.
+/// - Full guide (XMLTV): Xtream `xmltv.php` or the M3U guide. Saved to a file in the app's data folder,
+///   downloaded again once a day (or on "refresh lists"), parsed from the file as a stream in a background
+///   isolate. Keeps programmes from 3 hours ago to 36 hours ahead for channels in the playlist.
+/// - Xtream short EPG: asked per channel, cached 15 minutes. Used only for channels the full guide lacks.
 class EpgService extends ChangeNotifier {
   EpgService._();
   static final EpgService shared = EpgService._();
 
+  /// How long a downloaded guide file is used before it is downloaded again.
+  static const guideLife = Duration(hours: 24);
+
   Account? _account;
   final Map<int, ({DateTime at, List<EpgItem> items})> _xtream = {};
-  Map<String, List<EpgItem>> _xmltv = {};
   final Set<int> _inflight = {};
-  String? _xmltvLoadedFor;
+  String? _guideFor;
 
-  void prepare(Catalog catalog, Account account) {
+  /// Full guide by XMLTV channel id, and its word index (folded title / sub-title word -> channel ids).
+  GuideData guide = GuideData.empty;
+
+  /// Bumps every time [guide] is replaced.
+  int guideGen = 0;
+
+  /// The guide being loaded, if any.
+  Future<void>? guideLoading;
+
+  /// Folder for guide files. Tests set it; the app uses its data folder.
+  String? guideDir;
+
+  void prepare(Catalog catalog, Account account, {bool force = false}) {
     if (_account?.id != account.id) {
       _xtream.clear();
-      _xmltv = {};
-      _xmltvLoadedFor = null;
+      guide = GuideData.empty;
+      guideGen++;
+      _guideFor = null;
     }
     _account = account;
-    if (account.kind == AccountKind.m3u && catalog.epgUrl.isNotEmpty && _xmltvLoadedFor != catalog.epgUrl) {
-      _xmltvLoadedFor = catalog.epgUrl;
-      _loadXmltv(catalog.epgUrl, catalog.live.map((c) => c.epgId).whereType<String>().toSet());
-    }
+    final url = guideUrl(catalog, account);
+    if (url.isEmpty) return;
+    final key = '${account.id}|$url';
+    if (!force && _guideFor == key) return;
+    _guideFor = key;
+    final wanted = catalog.live.map((c) => c.epgId).whereType<String>().toSet();
+    guideLoading = _loadGuide(account, url, wanted, force);
+  }
+
+  /// Where the full guide comes from: the account's own guide link, else the playlist's
+  /// (M3U `url-tvg`, Xtream `xmltv.php`).
+  static String guideUrl(Catalog catalog, Account account) {
+    if (account.epgUrl.isNotEmpty) return account.epgUrl;
+    if (catalog.epgUrl.isNotEmpty) return catalog.epgUrl;
+    if (account.kind == AccountKind.xtream) return XtreamClient(account).xmltvUrl;
+    return '';
+  }
+
+  String _dir() {
+    final d = guideDir ?? '${AppStore.shared.dataDir.path}${Platform.pathSeparator}guides';
+    final dir = Directory(d);
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return d;
+  }
+
+  Future<void> _loadGuide(Account account, String url, Set<String> wanted, bool force) async {
+    if (wanted.isEmpty) return;
+    try {
+      final path = '${_dir()}${Platform.pathSeparator}${account.id}.xml';
+      final maxAge = force ? Duration.zero : guideLife;
+      final result = await Isolate.run(() => loadGuideFile(url, path, wanted, maxAge: maxAge));
+      if (_account?.id != account.id) return;
+      if (result.items.isEmpty && guide.items.isNotEmpty) return; // keep what we have
+      guide = result;
+      guideGen++;
+      notifyListeners();
+    } catch (_) {}
   }
 
   /// Current and upcoming programmes (empty until loaded).
@@ -47,7 +98,7 @@ class EpgService extends ChangeNotifier {
     }
     final e = ch.epgId;
     if (e != null) {
-      final list = _xmltv[e];
+      final list = guide.items[e];
       if (list != null) return list.where((x) => x.end.isAfter(now)).toList();
     }
     return const [];
@@ -61,14 +112,17 @@ class EpgService extends ChangeNotifier {
     return null;
   }
 
+  /// The full guide has programmes for this channel.
+  bool inGuide(Channel ch) => ch.epgId != null && guide.items.containsKey(ch.epgId);
+
   final List<Channel> _queue = [];
   int _running = 0;
   bool _bumpPending = false;
 
-  /// Fetch the guide for a channel if needed (Xtream). Queued, 4 at a time, newest first.
+  /// Fetch the guide for a channel if needed (Xtream, not in the full guide). Queued, 4 at a time, newest first.
   void request(Channel ch) {
     final sid = ch.streamId, acc = _account;
-    if (sid == null || acc == null || acc.kind != AccountKind.xtream) return;
+    if (sid == null || acc == null || acc.kind != AccountKind.xtream || inGuide(ch)) return;
     final c = _xtream[sid];
     if (c != null && DateTime.now().difference(c.at).inSeconds < 900) return;
     if (_inflight.contains(sid)) return;
@@ -107,7 +161,7 @@ class EpgService extends ChangeNotifier {
     });
   }
 
-  /// Guide for one channel, loading it if needed (used to find which channels show a match).
+  /// Guide for one channel, asking the server if needed (used to find which channels show a match).
   Future<List<EpgItem>> fetch(Channel ch) async {
     final sid = ch.streamId, acc = _account;
     if (sid != null) {
@@ -120,67 +174,104 @@ class EpgService extends ChangeNotifier {
     _bump();
     return list;
   }
-
-  Future<void> _loadXmltv(String url, Set<String> wanted) async {
-    if (wanted.isEmpty) return;
-    try {
-      final result = await Isolate.run(() async {
-        var data = await Net.bytes(url);
-        if (data.length > 2 && data[0] == 0x1f && data[1] == 0x8b) data = Uint8List.fromList(gzip.decode(data));
-        return _parseXmltv(utf8.decode(data, allowMalformed: true), wanted);
-      });
-      _xmltv = result;
-      notifyListeners();
-    } catch (_) {}
-  }
 }
 
-/// Streams the XMLTV text, keeping programmes for known channels from -3h to +12h.
-Map<String, List<EpgItem>> _parseXmltv(String text, Set<String> wanted) {
+/// The parsed full guide.
+class GuideData {
+  const GuideData(this.items, this.words, {this.downloadMs = 0, this.parseMs = 0, this.fileBytes = 0, this.fromCache = false});
+  static const empty = GuideData({}, {});
+
+  /// XMLTV channel id -> programmes, sorted by start.
+  final Map<String, List<EpgItem>> items;
+
+  /// Folded word of a title or sub-title -> XMLTV channel ids having it (each id once).
+  final Map<String, List<String>> words;
+
+  final int downloadMs, parseMs, fileBytes;
+
+  /// The file was recent enough; nothing was downloaded.
+  final bool fromCache;
+}
+
+/// Runs in a background isolate: download [url] to [path] unless the file is newer than [maxAge],
+/// then parse it. A failed download falls back to the old file.
+Future<GuideData> loadGuideFile(String url, String path, Set<String> wanted, {Duration maxAge = EpgService.guideLife, DateTime? now}) async {
+  final f = File(path);
+  final sw = Stopwatch()..start();
+  var fromCache = true;
+  if (!f.existsSync() || DateTime.now().difference(f.lastModifiedSync()) >= maxAge) {
+    try {
+      await Net.download(url, f);
+      fromCache = false;
+    } catch (_) {
+      if (!f.existsSync()) return GuideData.empty;
+    }
+  }
+  final dl = sw.elapsedMilliseconds;
+  sw.reset();
+  final items = await parseXmltvFile(path, wanted, now: now);
+  final words = indexGuide(items);
+  return GuideData(items, words, downloadMs: dl, parseMs: sw.elapsedMilliseconds, fileBytes: f.lengthSync(), fromCache: fromCache);
+}
+
+/// Streams an XMLTV file (plain or gzip) without reading it whole. Keeps programmes for [wanted] channels
+/// that end after now − 3 h and start before now + 36 h: title, sub-title and the first 300 description characters.
+Future<Map<String, List<EpgItem>>> parseXmltvFile(String path, Set<String> wanted, {DateTime? now}) async {
   final out = <String, List<EpgItem>>{};
-  final from = DateTime.now().subtract(const Duration(hours: 3));
-  final to = DateTime.now().add(const Duration(hours: 12));
+  final t = now ?? DateTime.now();
+  final from = t.subtract(const Duration(hours: 3)), to = t.add(const Duration(hours: 36));
+  final head = await File(path).openRead(0, 2).fold<List<int>>([], (a, b) => a..addAll(b));
+  Stream<List<int>> bytes = File(path).openRead();
+  if (head.length == 2 && head[0] == 0x1f && head[1] == 0x8b) bytes = bytes.transform(gzip.decoder);
+
   String? ch;
   DateTime? st, en;
   String field = '';
-  final title = StringBuffer(), desc = StringBuffer();
+  final title = StringBuffer(), sub = StringBuffer(), desc = StringBuffer();
+  final ids = <String, String>{}; // one String object per channel id
 
-  for (final e in parseEvents(text)) {
-    if (e is XmlStartElementEvent) {
-      if (e.name == 'programme') {
-        String? a(String n) {
-          for (final x in e.attributes) {
-            if (x.name == n) return x.value;
+  await for (final events in bytes.transform(const Utf8Decoder(allowMalformed: true)).toXmlEvents()) {
+    for (final e in events) {
+      if (e is XmlStartElementEvent) {
+        if (e.name == 'programme') {
+          String? a(String n) {
+            for (final x in e.attributes) {
+              if (x.name == n) return x.value;
+            }
+            return null;
           }
-          return null;
-        }
 
-        final c = a('channel');
-        final s = _xmlDate(a('start')), t = _xmlDate(a('stop'));
-        if (c != null && wanted.contains(c) && s != null && t != null && t.isAfter(from) && s.isBefore(to)) {
-          ch = c;
-          st = s;
-          en = t;
-          title.clear();
-          desc.clear();
-        } else {
+          final c = a('channel');
+          final s = xmlDate(a('start')), z = xmlDate(a('stop'));
+          if (c != null && wanted.contains(c) && s != null && z != null && z.isAfter(from) && s.isBefore(to)) {
+            ch = ids.putIfAbsent(c, () => c);
+            st = s;
+            en = z;
+            title.clear();
+            sub.clear();
+            desc.clear();
+          } else {
+            ch = null;
+          }
+          if (e.isSelfClosing) ch = null;
+        } else if (ch != null && (e.name == 'title' || e.name == 'sub-title' || e.name == 'desc')) {
+          field = e.name;
+        }
+      } else if (e is XmlTextEvent || e is XmlCDATAEvent) {
+        if (ch == null || field.isEmpty) continue;
+        final v = e is XmlTextEvent ? e.value : (e as XmlCDATAEvent).value;
+        if (field == 'title') title.write(v);
+        if (field == 'sub-title') sub.write(v);
+        if (field == 'desc' && desc.length < 300) desc.write(v);
+      } else if (e is XmlEndElementEvent) {
+        if (e.name == 'title' || e.name == 'sub-title' || e.name == 'desc') {
+          field = '';
+        } else if (e.name == 'programme' && ch != null) {
+          var d = desc.toString().trim();
+          if (d.length > 300) d = d.substring(0, 300);
+          (out[ch] ??= []).add(EpgItem(title: title.toString().trim(), sub: sub.toString().trim(), start: st!, end: en!, desc: d));
           ch = null;
         }
-        if (e.isSelfClosing) ch = null;
-      } else if (ch != null && (e.name == 'title' || e.name == 'desc')) {
-        field = e.name;
-      }
-    } else if (e is XmlTextEvent || e is XmlCDATAEvent) {
-      if (ch == null) continue;
-      final t = e is XmlTextEvent ? e.value : (e as XmlCDATAEvent).value;
-      if (field == 'title') title.write(t);
-      if (field == 'desc') desc.write(t);
-    } else if (e is XmlEndElementEvent) {
-      if (e.name == 'title' || e.name == 'desc') {
-        field = '';
-      } else if (e.name == 'programme' && ch != null) {
-        (out[ch] ??= []).add(EpgItem(title: title.toString().trim(), start: st!, end: en!, desc: desc.toString().trim()));
-        ch = null;
       }
     }
   }
@@ -190,8 +281,24 @@ Map<String, List<EpgItem>> _parseXmltv(String text, Set<String> wanted) {
   return out;
 }
 
+/// Word index of the guide: folded words of every title and sub-title -> channel ids.
+/// Descriptions are not indexed (they would make the index several times bigger); they are still
+/// read when a channel found another way is scored.
+Map<String, List<String>> indexGuide(Map<String, List<EpgItem>> items) {
+  final words = <String, List<String>>{};
+  items.forEach((id, progs) {
+    for (final p in progs) {
+      for (final w in foldedWords(fold('${p.title} ${p.sub}'))) {
+        final l = words[w] ??= [];
+        if (l.isEmpty || !identical(l.last, id)) l.add(id);
+      }
+    }
+  });
+  return words;
+}
+
 /// "20261027183000 +0300"
-DateTime? _xmlDate(String? s) {
+DateTime? xmlDate(String? s) {
   if (s == null) return null;
   final t = s.trim();
   if (t.length < 14) return null;

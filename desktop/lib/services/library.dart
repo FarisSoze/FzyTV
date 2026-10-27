@@ -90,14 +90,17 @@ class Library extends ChangeNotifier {
       if (gen != _gen) return;
       if (cached != null) {
         await _publish(cached, gen);
-        EpgService.shared.prepare(cached, account);
       } else if (switching) {
         _ix = _Indexed(Catalog());
         notifyListeners();
       }
     }
     final stale = cached == null || DateTime.now().difference(cached.updated) > const Duration(hours: 6) || cached.isEmpty;
-    if (!force && !stale) return;
+    // The full guide never downloads during a catalog sync: many panels allow one connection.
+    if (!force && !stale) {
+      EpgService.shared.prepare(cached, account);
+      return;
+    }
 
     loading = true;
     error = null;
@@ -113,9 +116,10 @@ class Library extends ChangeNotifier {
       await _publish(fresh, gen);
       loading = false;
       notifyListeners();
-      EpgService.shared.prepare(fresh, account);
+      EpgService.shared.prepare(fresh, account, force: force);
     } catch (e) {
       if (gen != _gen) return;
+      if (cached != null) EpgService.shared.prepare(cached, account);
       loading = false;
       error = e is NetError ? e.message : 'ما قدرت أحمّل القوائم. تأكد من الإنترنت والرابط.';
       notifyListeners();

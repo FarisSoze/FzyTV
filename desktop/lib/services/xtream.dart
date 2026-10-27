@@ -13,6 +13,9 @@ class XtreamClient {
   String get _user => Uri.encodeComponent(account.username);
   String get _pass => Uri.encodeComponent(account.password);
 
+  /// The full programme guide (XMLTV) for every channel.
+  String get xmltvUrl => '$_base/xmltv.php?username=$_user&password=$_pass';
+
   String api([String? action, Map<String, String> extra = const {}]) {
     final q = {'username': account.username, 'password': account.password, if (action != null) 'action': action, ...extra};
     return '$_base/player_api.php?${q.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&')}';

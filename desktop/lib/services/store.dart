@@ -16,9 +16,13 @@ class Settings {
   bool askedName = false;
   int volume = 100;
 
+  /// The channel the viewer chose for a competition (league slug -> channel id), shown first next time.
+  Map<String, String> matchPicks = {};
+
   Map<String, dynamic> toJson() => {
         'showStats': showStats, 'liveFormat': liveFormat, 'bufferMs': bufferMs, 'autoplayNext': autoplayNext,
         'probeQuality': probeQuality, 'userName': userName, 'askedName': askedName, 'volume': volume,
+        'matchPicks': matchPicks,
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -33,6 +37,8 @@ class Settings {
     s.userName = j['userName'] is String ? j['userName'] as String : '';
     s.askedName = j['askedName'] is bool ? j['askedName'] as bool : false;
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
+    final picks = j['matchPicks'];
+    if (picks is Map) s.matchPicks = {for (final e in picks.entries) if (e.value is String) '${e.key}': e.value as String};
     return s;
   }
 }

@@ -41,6 +41,34 @@ class Net {
     return b.takeBytes();
   }
 
+  /// Saves [url] to [to] without holding it in memory. Writes a ".part" file first, so a cut download
+  /// never replaces a good file.
+  static Future<void> download(String url, File to, {Duration timeout = const Duration(minutes: 5)}) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.hasScheme) throw NetError.badUrl;
+    final req = await _client.getUrl(uri).timeout(const Duration(seconds: 25));
+    final res = await req.close().timeout(const Duration(seconds: 60));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      await res.drain<void>();
+      throw NetError.http(res.statusCode);
+    }
+    final part = File('${to.path}.part');
+    final sink = part.openWrite();
+    try {
+      await sink.addStream(res.timeout(timeout));
+      await sink.close();
+    } catch (_) {
+      await sink.close().catchError((_) {});
+      if (part.existsSync()) part.deleteSync();
+      rethrow;
+    }
+    if (part.lengthSync() == 0) {
+      part.deleteSync();
+      throw NetError.parse;
+    }
+    part.renameSync(to.path);
+  }
+
   static Future<String> text(String url) async {
     final data = await bytes(url);
     try {

@@ -197,11 +197,14 @@ class Catalog {
 }
 
 class EpgItem {
-  const EpgItem({required this.title, required this.start, required this.end, this.desc = ''});
+  const EpgItem({required this.title, required this.start, required this.end, this.desc = '', this.sub = ''});
   final String title;
   final DateTime start;
   final DateTime end;
   final String desc;
+
+  /// XMLTV <sub-title>: often the fixture line ("Al Hilal v Al Nassr").
+  final String sub;
 
   double get progress {
     final total = end.difference(start).inSeconds;
