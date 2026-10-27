@@ -92,6 +92,9 @@ struct HomeView: View {
                 .padding(.vertical, 30.k)
             }
         }
+        // Load the guide for the matches' channels before anyone taps one.
+        .onReceive(matches.$top) { MatchChannelFinder.shared.prefetch($0) }
+        .onReceive(Library.shared.$catalog) { _ in MatchChannelFinder.shared.prefetch(matches.top) }
         .onAppear {
             matches.refresh()
             withAnimation(.easeOut(duration: 0.7)) { appeared = true }
@@ -462,57 +465,21 @@ struct CloseButton: View {
 
 // MARK: - Which channels show this match?
 
-/// Remembers search results per match, so going back to the list doesn't search again.
-final class MatchScanCache {
-    static let shared = MatchScanCache()
-    struct Result { var sure: [Channel]; var maybe: [Channel]; var done: Bool; var at: Date }
-    var results: [String: Result] = [:]
-}
-
-/// Finds the channels that show the match:
+/// Shows the channels that carry the match (found by `MatchChannelFinder`):
 /// "sure" = both team names in a programme covering kick-off; the regional broadcaster's channels next;
 /// "maybe" = one team in the guide; then other sports channels.
+/// The list shows at once; the guide groups fill in as the guide arrives.
 struct MatchChannelPicker: View {
     @Environment(\.dismiss) private var dismiss
     let match: Match
     let onPick: (Channel, [Channel]) -> Void
-    @ObservedObject private var lib = Library.shared
+    @ObservedObject private var finder = MatchChannelFinder.shared
     @ObservedObject private var store = AppStore.shared
-    @State private var sure: [Channel] = []
-    @State private var maybe: [Channel] = []
     @State private var scanning = true
-    @State private var checked = 0
-
-    private static let sportWords = ["sport", "رياض", "bein", "ssc", "alkass", "الكاس", "ad sport", "dubai sport", "abu dhabi sport",
-                                     "shahid", "thmanyah", "ثمانية", "espn", "sky sport", "tnt sport", "dazn", "canal+ sport",
-                                     "supersport", "eleven", "arena sport", "sport tv", "football", "كرة"]
-
-    private var regionalWords: [String] {
-        guard let r = match.regional?.lowercased() else { return [] }
-        return r.contains("bein") ? ["bein", "بي ان", "بين سبورت"] : ["ssc", "اس اس سي"]
-    }
-
-    /// Sports channels; the regional broadcaster's first.
-    private var candidates: [Channel] {
-        let cats = Dictionary(lib.catalog.liveCats.map { ($0.id, $0.name.lowercased()) }, uniquingKeysWith: { a, _ in a })
-        let regional = regionalWords
-        func score(_ c: Channel) -> Int {
-            let name = c.name.lowercased(), cat = cats[c.categoryId] ?? ""
-            var s = 0
-            if regional.contains(where: { name.contains($0) }) { s += 300 }
-            if Self.sportWords.contains(where: { name.contains($0) || cat.contains($0) }) { s += 100 }
-            return s
-        }
-        return lib.catalog.live.map { ($0, score($0)) }.filter { $0.1 >= 100 }
-            .sorted { $0.1 > $1.1 }.prefix(160).map { $0.0 }
-    }
 
     var body: some View {
-        let cands = candidates
-        let regional = regionalWords
-        let regionalChannels = cands.filter { c in regional.contains { c.name.lowercased().contains($0) } }
-        let shown = Set((sure + maybe + regionalChannels).map { $0.id })
-        let others = cands.filter { !shown.contains($0.id) }
+        let r = finder.result(match)
+        let cands = r.candidates, sure = r.sure, maybe = r.maybe, regionalChannels = r.regional, others = r.others
 
         VStack(alignment: .leading, spacing: 18.k) {
             HStack { Spacer(); CloseButton { dismiss() } }
@@ -529,8 +496,8 @@ struct MatchChannelPicker: View {
             .frame(maxWidth: .infinity)
 
             HStack(spacing: 14.k) {
-                if scanning { ProgressView() }
-                Text(status()).font(.th(24)).foregroundStyle(.secondary)
+                if scanning && !r.done { ProgressView() }
+                Text(status(r)).font(.th(24)).foregroundStyle(.secondary)
             }
 
             if cands.isEmpty {
@@ -559,7 +526,10 @@ struct MatchChannelPicker: View {
         .background(CalmBackground())
         .environment(\.layoutDirection, .rightToLeft)
         .font(.th(29))
-        .task { await start(cands) }
+        .task {
+            await finder.ensure(match)
+            scanning = false
+        }
     }
 
     private func crest(_ t: Team) -> some View {
@@ -572,68 +542,10 @@ struct MatchChannelPicker: View {
             .listButton()
     }
 
-    private func status() -> String {
-        if scanning { return "أدوّر في دليل البرامج عن القنوات اللي تنقلها… (\(checked))" }
-        if !sure.isEmpty { return "لقيتها مؤكدة على \(sure.count) قناة" }
+    private func status(_ r: MatchChannels) -> String {
+        if scanning && !r.done { return "أدوّر في دليل البرامج عن القنوات اللي تنقلها… (\(r.checked))" }
+        if !r.sure.isEmpty { return "لقيتها مؤكدة على \(r.sure.count) قناة" }
         if let r = match.regional { return "ما لقيتها مؤكدة في الدليل. الناقل الرسمي \(r)، وقنواته تحت." }
         return "ما لقيتها في دليل البرامج. هذي القنوات الرياضية في اشتراكك."
-    }
-
-    // MARK: Guide search
-    private func start(_ cands: [Channel]) async {
-        if let r = MatchScanCache.shared.results[match.id], r.done, Date().timeIntervalSince(r.at) < 20 * 60 {
-            sure = r.sure; maybe = r.maybe; scanning = false; return
-        }
-        let home = Self.tokens(match.home.name), away = Self.tokens(match.away.name)
-        let kickoff = match.date
-        let batches = stride(from: 0, to: cands.count, by: 6).map { Array(cands[$0..<min($0 + 6, cands.count)]) }
-        for batch in batches {
-            if Task.isCancelled { return }
-            let results: [(Channel, Int)] = await withTaskGroup(of: (Channel, Int).self) { group in
-                for ch in batch {
-                    group.addTask {
-                        let items = await EPGService.shared.fetch(ch)
-                        return (ch, Self.score(items, home: home, away: away, kickoff: kickoff))
-                    }
-                }
-                var out: [(Channel, Int)] = []
-                for await r in group { out.append(r) }
-                return out
-            }
-            checked += batch.count
-            for (ch, s) in results {
-                if s == 2 { sure.append(ch) } else if s == 1 { maybe.append(ch) }
-            }
-            MatchScanCache.shared.results[match.id] = .init(sure: sure, maybe: maybe, done: false, at: Date())
-        }
-        scanning = false
-        MatchScanCache.shared.results[match.id] = .init(sure: sure, maybe: maybe, done: true, at: Date())
-    }
-
-    /// 2 = both teams in a programme that covers kick-off, 1 = one team, 0 = none.
-    static func score(_ items: [EPGItem], home: [String], away: [String], kickoff: Date) -> Int {
-        var best = 0
-        for it in items where it.start <= kickoff.addingTimeInterval(15 * 60) && it.end >= kickoff.addingTimeInterval(20 * 60) {
-            let text = (it.title + " " + it.desc).lowercased()
-            let h = home.contains { text.contains($0) }, a = away.contains { text.contains($0) }
-            best = max(best, (h && a) ? 2 : ((h || a) ? 1 : 0))
-        }
-        return best
-    }
-
-    /// Ways a team may be written in the guide: "Al Hilal", "Hilal", "الهلال", "هلال".
-    static func tokens(_ name: String) -> [String] {
-        var t = Set<String>()
-        let en = name.lowercased()
-        t.insert(en)
-        let stripped = en.replacingOccurrences(of: "al-", with: "").replacingOccurrences(of: "al ", with: "")
-        let common: Set<String> = ["united", "city", "club", "real", "sporting", "athletic", "fc", "saudi"]
-        for w in stripped.split(separator: " ") where w.count >= 4 && !common.contains(String(w)) { t.insert(String(w)) }
-        let ar = MatchesService.arabic(name)
-        if ar != name {
-            t.insert(ar)
-            if ar.hasPrefix("ال"), ar.count > 4 { t.insert(String(ar.dropFirst(2))) }
-        }
-        return Array(t)
     }
 }

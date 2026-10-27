@@ -40,6 +40,9 @@ final class EPGService: ObservableObject {
 
     func now(_ ch: Channel) -> EPGItem? { items(ch).first { $0.start <= Date() } }
 
+    /// True once an account is set (read on the main thread).
+    var isReady: Bool { account != nil }
+
     private var queue: [Channel] = []
     private var running = 0
     private var bumpPending = false

@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
 import '../player/player_screen.dart';
-import '../services/epg.dart';
 import '../services/library.dart';
+import '../services/match_channels.dart';
 import '../services/matches.dart';
 import '../services/store.dart';
 import 'live.dart';
@@ -28,10 +28,18 @@ class _HomeViewState extends State<HomeView> {
     super.initState();
     matches.refresh();
     _timer = Timer.periodic(const Duration(seconds: 90), (_) => matches.refresh(force: matches.top.any((m) => m.state == MatchState.live)));
+    // Load the guide for the matches' channels before anyone taps one.
+    matches.addListener(_prefetch);
+    Library.shared.addListener(_prefetch);
+    _prefetch();
   }
+
+  void _prefetch() => MatchChannelFinder.shared.prefetch(matches.top);
 
   @override
   void dispose() {
+    matches.removeListener(_prefetch);
+    Library.shared.removeListener(_prefetch);
     _timer?.cancel();
     super.dispose();
   }
@@ -422,12 +430,10 @@ class AllMatchesView extends StatelessWidget {
 
 // MARK: Which channels show this match?
 
-/// Remembers search results per match, so going back to the list doesn't search again.
-final _scanCache = <String, ({List<Channel> sure, List<Channel> maybe, bool done, DateTime at})>{};
-
-/// Finds the channels that show the match:
+/// Shows the channels that carry the match (found by [MatchChannelFinder]):
 /// "sure" = both team names in a programme covering kick-off; then the regional broadcaster's channels;
 /// "maybe" = one team in the guide; then other sports channels.
+/// The list shows at once; the guide groups fill in as the guide arrives.
 class MatchChannelPicker extends StatefulWidget {
   const MatchChannelPicker({super.key, required this.match});
   final Match match;
@@ -436,128 +442,32 @@ class MatchChannelPicker extends StatefulWidget {
 }
 
 class _MatchChannelPickerState extends State<MatchChannelPicker> {
-  List<Channel> sure = [], maybe = [];
+  final finder = MatchChannelFinder.shared;
   bool scanning = true;
-  int checked = 0;
-  bool _alive = true;
-  late final List<Channel> cands = _candidates();
-
-  static const sportWords = [
-    'sport', 'رياض', 'bein', 'ssc', 'alkass', 'الكاس', 'ad sport', 'dubai sport', 'abu dhabi sport', 'shahid', 'thmanyah', 'ثمانية',
-    'espn', 'sky sport', 'tnt sport', 'dazn', 'canal+ sport', 'supersport', 'eleven', 'arena sport', 'sport tv', 'football', 'كرة',
-  ];
 
   Match get match => widget.match;
-
-  List<String> get regionalWords {
-    final r = match.regional?.toLowerCase();
-    if (r == null) return const [];
-    return r.contains('bein') ? const ['bein', 'بي ان', 'بين سبورت'] : const ['ssc', 'اس اس سي'];
-  }
-
-  List<Channel> _candidates() {
-    final lib = Library.shared;
-    final cats = {for (final c in lib.catalog.liveCats) c.id: c.name.toLowerCase()};
-    final regional = regionalWords;
-    int score(Channel c) {
-      final name = c.name.toLowerCase(), cat = cats[c.categoryId] ?? '';
-      var s = 0;
-      if (regional.any(name.contains)) s += 300;
-      if (sportWords.any((w) => name.contains(w) || cat.contains(w))) s += 100;
-      return s;
-    }
-
-    final scored = [for (final c in lib.catalog.live) (c, score(c))].where((e) => e.$2 >= 100).toList()
-      ..sort((a, b) => b.$2.compareTo(a.$2));
-    return scored.take(160).map((e) => e.$1).toList();
-  }
 
   @override
   void initState() {
     super.initState();
-    _start();
+    finder.ensure(match).whenComplete(() {
+      if (mounted) setState(() => scanning = false);
+    });
   }
 
-  @override
-  void dispose() {
-    _alive = false;
-    super.dispose();
-  }
-
-  Future<void> _start() async {
-    final c = _scanCache[match.id];
-    if (c != null && c.done && DateTime.now().difference(c.at).inMinutes < 20) {
-      setState(() {
-        sure = c.sure;
-        maybe = c.maybe;
-        scanning = false;
-      });
-      return;
-    }
-    final home = tokens(match.home.name), away = tokens(match.away.name);
-    for (var i = 0; i < cands.length; i += 6) {
-      if (!_alive) return;
-      final batch = cands.sublist(i, i + 6 > cands.length ? cands.length : i + 6);
-      final results = await Future.wait(batch.map((ch) async => (ch, score(await EpgService.shared.fetch(ch), home, away, match.date))));
-      if (!_alive) return;
-      setState(() {
-        checked += batch.length;
-        for (final (ch, s) in results) {
-          if (s == 2) sure.add(ch);
-          if (s == 1) maybe.add(ch);
-        }
-      });
-      _scanCache[match.id] = (sure: sure, maybe: maybe, done: false, at: DateTime.now());
-    }
-    if (!_alive) return;
-    setState(() => scanning = false);
-    _scanCache[match.id] = (sure: sure, maybe: maybe, done: true, at: DateTime.now());
-  }
-
-  /// 2 = both teams in a programme that covers kick-off, 1 = one team, 0 = none.
-  static int score(List<EpgItem> items, List<String> home, List<String> away, DateTime kickoff) {
-    var best = 0;
-    for (final it in items) {
-      if (it.start.isAfter(kickoff.add(const Duration(minutes: 15))) || it.end.isBefore(kickoff.add(const Duration(minutes: 20)))) continue;
-      final text = '${it.title} ${it.desc}'.toLowerCase();
-      final h = home.any(text.contains), a = away.any(text.contains);
-      final s = h && a ? 2 : (h || a ? 1 : 0);
-      if (s > best) best = s;
-    }
-    return best;
-  }
-
-  /// Ways a team may be written in the guide: "Al Hilal", "Hilal", "الهلال", "هلال".
-  static List<String> tokens(String name) {
-    final t = <String>{};
-    final en = name.toLowerCase();
-    t.add(en);
-    final stripped = en.replaceAll('al-', '').replaceAll('al ', '');
-    const common = {'united', 'city', 'club', 'real', 'sporting', 'athletic', 'fc', 'saudi'};
-    for (final w in stripped.split(' ')) {
-      if (w.length >= 4 && !common.contains(w)) t.add(w);
-    }
-    final ar = MatchesService.arabic(name);
-    if (ar != name) {
-      t.add(ar);
-      if (ar.startsWith('ال') && ar.length > 4) t.add(ar.substring(2));
-    }
-    return t.toList();
-  }
-
-  String _status() {
-    if (scanning) return 'أدوّر في دليل البرامج عن القنوات اللي تنقلها… ($checked)';
+  String _status(MatchChannels r) {
+    final sure = r.sure;
+    if (scanning && !r.done) return 'أدوّر في دليل البرامج عن القنوات اللي تنقلها… (${r.checked})';
     if (sure.isNotEmpty) return 'لقيتها مؤكدة على ${sure.length} قناة';
     if (match.regional != null) return 'ما لقيتها مؤكدة في الدليل. الناقل الرسمي ${match.regional}، وقنواته تحت.';
     return 'ما لقيتها في دليل البرامج. هذي القنوات الرياضية في اشتراكك.';
   }
 
   @override
-  Widget build(BuildContext context) {
-    final regional = regionalWords;
-    final regionalChannels = cands.where((c) => regional.any(c.name.toLowerCase().contains)).toList();
-    final shown = {...sure, ...maybe, ...regionalChannels}.map((c) => c.id).toSet();
-    final others = cands.where((c) => !shown.contains(c.id)).toList();
+  Widget build(BuildContext context) => ListenableBuilder(listenable: finder, builder: (context, _) => _build(context, finder.result(match)));
+
+  Widget _build(BuildContext context, MatchChannels r) {
+    final cands = r.candidates, sure = r.sure, maybe = r.maybe, regionalChannels = r.regional, others = r.others;
     final sections = <(String, List<Channel>)>[
       if (sure.isNotEmpty) ('✓ تنقل المباراة حسب دليل البرامج', sure),
       if (regionalChannels.isNotEmpty && match.regional != null) ('قنوات ${match.regional} (الناقل الرسمي)', regionalChannels),
@@ -590,8 +500,8 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
                 ]),
                 const SizedBox(height: 14),
                 Row(children: [
-                  if (scanning) const Padding(padding: EdgeInsets.only(left: 10), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
-                  Expanded(child: Text(_status(), style: th(16, color: AppColors.text2))),
+                  if (scanning && !r.done) const Padding(padding: EdgeInsets.only(left: 10), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
+                  Expanded(child: Text(_status(r), style: th(16, color: AppColors.text2))),
                 ]),
                 const SizedBox(height: 8),
                 Expanded(
