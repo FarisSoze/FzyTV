@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: Favorites
 
@@ -216,7 +217,11 @@ struct SettingsView: View {
 
                 Section("القوائم".tw) {
                     Button { lib.load(store.active, force: true) } label: { Label("تحديث القوائم الحين", systemImage: "arrow.clockwise") }
+                    #if os(tvOS)
                     NavigationLink { PhoneLinkView(mode: .backup) } label: { Label("نسخة احتياطية عبر الجوال", systemImage: "iphone.and.arrow.forward") }
+                    #else
+                    BackupFileButtons()
+                    #endif
                 }
 
                 Section("حذف البيانات".tw) {
@@ -249,6 +254,89 @@ struct SettingsView: View {
         }
     }
 }
+
+#if os(iOS)
+/// iPad backup, like Windows: save to a file with the system sheet, restore by picking a file in Files.
+/// Same JSON as Windows and the Apple TV phone page (AppStore.exportJSON / importJSON).
+struct BackupFileButtons: View {
+    @State private var exportDoc: BackupDocument?
+    @State private var importing = false
+    @State private var message: String?
+
+    private var fileName: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyy-MM-dd"
+        return "FzyTV-backup-\(f.string(from: Date()))"
+    }
+
+    var body: some View {
+        Group {
+            Button { exportDoc = BackupDocument(data: AppStore.shared.exportJSON()) } label: {
+                Label("حفظ نسخة احتياطية", systemImage: "square.and.arrow.down")
+            }
+            .fileExporter(isPresented: Binding(get: { exportDoc != nil }, set: { if !$0 { exportDoc = nil } }),
+                          document: exportDoc, contentType: .json, defaultFilename: fileName) { result in
+                exportDoc = nil
+                switch result {
+                case .success: message = "انحفظت النسخة الاحتياطية ✓"
+                case .failure(let e): if !Self.cancelled(e) { message = "ما قدرنا نحفظ النسخة الاحتياطية" }
+                }
+            }
+
+            Button { importing = true } label: {
+                Label("استرجاع نسخة احتياطية", systemImage: "square.and.arrow.up")
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    restore(from: url)
+                case .failure(let e):
+                    if !Self.cancelled(e) { message = "الملف غير صالح" }
+                }
+            }
+
+            // One alert on one row: a Group would copy the modifier onto every row of the List.
+            Text("النسخة الاحتياطية نفسها تشتغل على Apple TV وعلى ويندوز.")
+                .font(.th(22)).foregroundStyle(.secondary)
+                .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                    Button("حسناً", role: .cancel) { message = nil }
+                }
+        }
+    }
+
+    /// Reads the picked file with security-scoped access. A file that fails the checks changes nothing.
+    private func restore(from url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), AppStore.shared.importJSON(data) else {
+            message = "الملف غير صالح"
+            return
+        }
+        Library.shared.load(AppStore.shared.active, force: true)
+        message = "رجعت إعداداتك ✓"
+    }
+
+    private static func cancelled(_ e: Error) -> Bool {
+        (e as? CocoaError)?.code == .userCancelled
+    }
+}
+
+struct BackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var data: Data
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws {
+        guard let d = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
+        data = d
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+#endif
 
 /// "Erase all data" confirmation, same text as Windows. Cancel has the focus, so a stray click erases nothing.
 struct EraseAllConfirmView: View {
