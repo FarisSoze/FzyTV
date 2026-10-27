@@ -5,8 +5,11 @@ import 'package:flutter/foundation.dart';
 import '../core/net.dart';
 
 class Team {
-  const Team({required this.name, this.logo, this.score});
+  const Team({required this.name, this.logo, this.score, this.short});
   final String name;
+
+  /// ESPN short name ("Hilal"), another way the guide may write the team.
+  final String? short;
   final String? logo;
   final String? score;
 }
@@ -76,7 +79,7 @@ class MatchesService extends ChangeNotifier {
       case 'ksa.1':
       case 'ksa.kings.cup':
       case 'afc.champions':
-        return 'SSC';
+        return 'SSC / Thmanyah';
       case 'eng.1':
       case 'esp.1':
       case 'fra.1':
@@ -176,7 +179,7 @@ class MatchesService extends ChangeNotifier {
         final state = st == 'in' ? MatchState.live : st == 'post' ? MatchState.post : MatchState.pre;
         Team team(Map<String, dynamic> t) {
           final info = t['team'] is Map<String, dynamic> ? t['team'] as Map<String, dynamic> : <String, dynamic>{};
-          return Team(name: info.s('displayName') ?? '?', logo: info.s('logo'), score: state == MatchState.pre ? null : t.s('score'));
+          return Team(name: info.s('displayName') ?? '?', short: info.s('shortDisplayName'), logo: info.s('logo'), score: state == MatchState.pre ? null : t.s('score'));
         }
 
         final ts = teams.cast<Map<String, dynamic>>();

@@ -431,8 +431,9 @@ class AllMatchesView extends StatelessWidget {
 // MARK: Which channels show this match?
 
 /// Shows the channels that carry the match (found by [MatchChannelFinder]):
-/// "sure" = both team names in a programme covering kick-off; then the regional broadcaster's channels;
-/// "maybe" = one team in the guide; then other sports channels.
+/// the channel picked last time for this competition; "sure" = both team names in a programme at kick-off
+/// (or in the channel name); then the regional broadcaster's channels; "maybe" = one team on a broadcaster
+/// channel; then other sports channels.
 /// The list shows at once; the guide groups fill in as the guide arrives.
 class MatchChannelPicker extends StatefulWidget {
   const MatchChannelPicker({super.key, required this.match});
@@ -458,6 +459,7 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
   String _status(MatchChannels r) {
     final sure = r.sure;
     if (scanning && !r.done) return 'أدوّر في دليل البرامج عن القنوات اللي تنقلها… (${r.checked})';
+    if (r.best != null) return 'لقيتها مؤكدة على ${sure.length} قناة، والأنسب ${r.best!.name}';
     if (sure.isNotEmpty) return 'لقيتها مؤكدة على ${sure.length} قناة';
     if (match.regional != null) return 'ما لقيتها مؤكدة في الدليل. الناقل الرسمي ${match.regional}، وقنواته تحت.';
     return 'ما لقيتها في دليل البرامج. هذي القنوات الرياضية في اشتراكك.';
@@ -469,6 +471,7 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
   Widget _build(BuildContext context, MatchChannels r) {
     final cands = r.candidates, sure = r.sure, maybe = r.maybe, regionalChannels = r.regional, others = r.others;
     final sections = <(String, List<Channel>)>[
+      if (r.picked != null) ('قناتك المعتادة لهذي البطولة', [r.picked!]),
       if (sure.isNotEmpty) ('✓ تنقل المباراة حسب دليل البرامج', sure),
       if (regionalChannels.isNotEmpty && match.regional != null) ('قنوات ${match.regional} (الناقل الرسمي)', regionalChannels),
       if (maybe.isNotEmpty) ('ممكن تنقلها (فريق واحد في الدليل)', maybe),
@@ -511,7 +514,10 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
                           for (final (title, list) in sections) ...[
                             Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 6), child: Text(title, style: th(17, w: 500, color: AppColors.accent))),
                             for (final ch in list)
-                              ChannelRow(channel: ch, onTap: () => Navigator.of(context).pop((ch, list))),
+                              ChannelRow(channel: ch, onTap: () {
+                                finder.remember(match, ch);
+                                Navigator.of(context).pop((ch, list));
+                              }),
                           ],
                         ]),
                 ),
