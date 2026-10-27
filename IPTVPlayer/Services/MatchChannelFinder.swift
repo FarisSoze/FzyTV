@@ -409,7 +409,12 @@ enum MatchText {
 
     /// The index words to look a team up by: the longest word of each token.
     static func keyWords(_ tokens: [String]) -> Set<String> {
-        Set(tokens.compactMap { t in t.split(separator: " ").max { $0.count < $1.count }.map(String.init) })
+        var out = Set<String>()
+        for t in tokens {
+            let words: [Substring] = t.split(separator: Character(" "))
+            if let w = words.max(by: { $0.count < $1.count }) { out.insert(String(w)) }
+        }
+        return out
     }
 
     /// Ways a team may be written in the guide, folded: "al hilal", "hilal", "الهلال", "هلال",
