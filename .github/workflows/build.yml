@@ -9,6 +9,11 @@ on:
     paths-ignore: ['desktop/**', '.github/workflows/windows.yml']
     tags: ['v*', 'publish-*']   # publish-1.0 = rebuild and attach files to release v1.0
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version shown in the app (e.g. 1.2-beta2). Empty = 1.1-dev"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -39,7 +44,7 @@ jobs:
           case "$GITHUB_REF" in
             refs/tags/v*) VER="${GITHUB_REF_NAME#v}";;
             refs/tags/publish-*) VER="${GITHUB_REF_NAME#publish-}";;
-            *) VER="1.1-dev";;
+            *) VER="${{ github.event.inputs.version }}"; [ -n "$VER" ] || VER="1.1-dev";;
           esac
           sed -i '' "s/MARKETING_VERSION: .*/MARKETING_VERSION: \"$VER\"/; s/CURRENT_PROJECT_VERSION: .*/CURRENT_PROJECT_VERSION: \"$GITHUB_RUN_NUMBER\"/" project.yml
           grep -n "MARKETING_VERSION\|CURRENT_PROJECT_VERSION" project.yml
