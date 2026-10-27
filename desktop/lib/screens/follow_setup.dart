@@ -81,7 +81,8 @@ class _FollowSetupViewState extends State<FollowSetupView> {
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
       child: FocusScope(
-        child: Center(child: ConstrainedBox(
+        // All the glass cards share one backdrop read.
+        child: BackdropGroup(child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1180),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(28, 26, 28, 20),
@@ -100,7 +101,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
               _bottomBar(),
             ]),
           ),
-        )),
+        ))),
       ),
     );
   }
@@ -115,7 +116,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('وش تتابع؟'.tw, style: th(32, w: 500)),
-          Text('اضغط البطاقة لمتابعة البطولة كاملة، أو «اختر أندية» لمباريات أنديتك فقط. النادي اللي تتابعه يظهر في كل بطولة يلعبها.',
+          Text('اضغط البطاقة لمتابعة البطولة كاملة، أو «أندية» لمباريات أنديتك فقط. النادي اللي تتابعه يظهر في كل بطولة يلعبها.',
               style: th(15, color: AppColors.text2)),
         ])),
       ]);
@@ -171,15 +172,15 @@ class _FollowSetupViewState extends State<FollowSetupView> {
     final list = clubsIn(c.slug, catalog);
     final all = modes[c.slug] == 'all';
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        color: Colors.black.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(18),
+        color: Colors.black.withValues(alpha: 0.42),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Crest(c.logo, size: 34, icon: c.cup ? Icons.emoji_events_rounded : Icons.sports_soccer_rounded),
+          Crest(c.logo, size: 34, asset: c.asset, badge: c.badge, icon: c.cup ? Icons.emoji_events_rounded : Icons.sports_soccer_rounded),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('أندية ${c.arabic}', style: th(18, w: 500)),
@@ -188,7 +189,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
           ])),
           IconButton(tooltip: 'إغلاق', onPressed: () => setState(() => expanded = null), icon: const Icon(Icons.expand_less_rounded)),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (list.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
