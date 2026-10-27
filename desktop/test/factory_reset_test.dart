@@ -6,6 +6,7 @@ import 'package:fzytv/core/models.dart';
 import 'package:fzytv/screens/root.dart';
 import 'package:fzytv/services/factory_reset.dart';
 import 'package:fzytv/services/store.dart';
+import 'package:fzytv/services/watch_progress.dart';
 
 void main() {
   testWidgets('erasing app data clears the store and returns to first run', (tester) async {
@@ -30,6 +31,9 @@ void main() {
     final guides = Directory('${dir.path}/guides')..createSync();
     File('${guides.path}/test.xml').writeAsStringSync('guide');
     File('${dir.path}/espn-clubs.json').writeAsStringSync('clubs');
+    WatchProgress.shared.load(dir);
+    WatchProgress.shared.recordMovie('test', const Movie(id: 'movie', name: 'Movie', categoryId: 'c', url: 'u'), 600, 2400);
+    File('${dir.path}/watch_progress.json').writeAsStringSync('progress');
 
     await tester.runAsync(FactoryReset.run);
 
@@ -44,6 +48,9 @@ void main() {
     expect(store.settings.competitionModes, isEmpty);
     expect(store.settings.followedClubs, isEmpty);
     expect(store.settings.matchPicks, isEmpty);
+    expect(WatchProgress.shared.points, isEmpty);
+    expect(WatchProgress.shared.entries, isEmpty);
+    await tester.pump(const Duration(milliseconds: 500));
     expect(dir.listSync(), isEmpty);
 
     await tester.pumpWidget(const MaterialApp(home: RootView()));

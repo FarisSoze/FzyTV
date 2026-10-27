@@ -9,6 +9,7 @@ import 'match_channels.dart';
 import 'matches.dart';
 import 'quality.dart';
 import 'store.dart';
+import 'watch_progress.dart';
 
 /// Stop work that could repopulate the support directory, then erase it.
 class FactoryReset {
@@ -20,6 +21,7 @@ class FactoryReset {
       MatchChannelFinder.shared.clear();
       MatchesService.shared.clear();
       QualityStore.shared.clear();
+      WatchProgress.shared.clear();
       Net.cancelAll();
       await Future.wait([
         Library.shared.stopAndClear(),
