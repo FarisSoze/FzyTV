@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/models.dart';
+import 'watch_progress.dart';
 
 class Settings {
   bool showStats = false; // stream info panel always on
@@ -164,6 +165,7 @@ class AppStore extends ChangeNotifier {
         'resume': resume,
         'recents': recents,
         'settings': settings.toJson(),
+        'watchProgress': WatchProgress.shared.toJson(),
       };
 
   String exportJson() => const JsonEncoder.withIndent('  ').convert(_snapshot());
@@ -172,7 +174,9 @@ class AppStore extends ChangeNotifier {
     try {
       final j = jsonDecode(text) as Map<String, dynamic>;
       if (j['accounts'] is! List) return false;
+      if (j['watchProgress'] != null && j['watchProgress'] is! Map) return false;
       _apply(j);
+      WatchProgress.shared.replaceJson(j['watchProgress'] is Map ? j['watchProgress'] as Map : {});
       changed();
       return true;
     } catch (_) {
