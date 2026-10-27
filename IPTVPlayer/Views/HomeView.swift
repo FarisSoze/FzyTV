@@ -385,9 +385,13 @@ struct MatchCard: View {
     @ViewBuilder private var center: some View {
         VStack(spacing: 6.k) {
             if match.state == .live {
-                Text("\(match.home.score ?? "0") - \(match.away.score ?? "0")")
-                    .font(.th(34, .medium).monospacedDigit())
-                    .environment(\.layoutDirection, .leftToRight)
+                // Follows the card's direction, so each score sits on its own team's side.
+                HStack(spacing: 0) {
+                    Text(match.home.score ?? "0")
+                    Text(" - ")
+                    Text(match.away.score ?? "0")
+                }
+                .font(.th(34, .medium).monospacedDigit())
                 HStack(spacing: 6.k) {
                     Circle().fill(.red).frame(width: 8.k, height: 8.k)
                     Text(match.clock.isEmpty ? "مباشر" : match.clock).font(.th(16, .medium))

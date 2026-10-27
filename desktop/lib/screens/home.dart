@@ -368,10 +368,12 @@ class MatchCard extends StatelessWidget {
   Widget _center() {
     if (match.state == MatchState.live) {
       return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Text('${match.home.score ?? '0'} - ${match.away.score ?? '0'}', style: th(26, w: 500)),
-        ),
+        // Follows the card's direction, so each score sits on its own team's side.
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(match.home.score ?? '0', style: th(26, w: 500)),
+          Text(' - ', style: th(26, w: 500)),
+          Text(match.away.score ?? '0', style: th(26, w: 500)),
+        ]),
         const SizedBox(height: 4),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
