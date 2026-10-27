@@ -197,10 +197,13 @@ class AppStore extends ChangeNotifier {
   }
 
   bool _pending = false;
+  int _saveGeneration = 0;
   void _saveSoon() {
     if (_pending) return;
     _pending = true;
+    final generation = _saveGeneration;
     Future.delayed(const Duration(milliseconds: 400), () {
+      if (generation != _saveGeneration) return;
       _pending = false;
       try {
         final tmp = File('${_file.path}.tmp');
@@ -208,5 +211,21 @@ class AppStore extends ChangeNotifier {
         tmp.renameSync(_file.path);
       } catch (_) {}
     });
+  }
+
+  /// Erase only the application's own support directory and return to first run.
+  Future<void> eraseAllData() async {
+    _saveGeneration++;
+    _pending = false;
+    if (await dataDir.exists()) await dataDir.delete(recursive: true);
+    await dataDir.create(recursive: true);
+    accounts = [];
+    activeId = null;
+    favorites = [];
+    _favSet = {};
+    resume = {};
+    recents = [];
+    settings = Settings();
+    notifyListeners();
   }
 }

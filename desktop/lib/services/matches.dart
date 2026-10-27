@@ -51,6 +51,16 @@ class MatchesService extends ChangeNotifier {
   }
   bool loading = false;
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
+  int _generation = 0;
+
+  void clear() {
+    _generation++;
+    top = [];
+    all = [];
+    loading = false;
+    _last = DateTime.fromMillisecondsSinceEpoch(0);
+    notifyListeners();
+  }
 
   static const leagues = [
     ('ksa.1', 'دوري روشن السعودي', 100),
@@ -122,6 +132,7 @@ class MatchesService extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    final generation = _generation;
     // ESPN days are US Eastern; asking yesterday..+2 covers every time zone.
     final now = DateTime.now();
     final days = [for (var d = -1; d <= 2; d++) now.toUtc().subtract(const Duration(hours: 5)).add(Duration(days: d))]
@@ -134,6 +145,7 @@ class MatchesService extends ChangeNotifier {
       }
     }
     final lists = await Future.wait(futures);
+    if (generation != _generation) return;
     final seen = <String>{};
     final horizon = now.add(const Duration(hours: 48));
     final candidates = <Match>[];

@@ -18,14 +18,30 @@ class NetError implements Exception {
 }
 
 class Net {
-  static final HttpClient _client = HttpClient()
+  /// A reset marker shared with background isolates while they download files.
+  static String? cancelMarkerPath;
+
+  static void _checkCancelled() {
+    final path = cancelMarkerPath;
+    if (path != null && File(path).existsSync()) throw NetError('تم إيقاف التحميل');
+  }
+
+  static HttpClient _client = _newClient();
+  static HttpClient _newClient() => HttpClient()
     ..connectionTimeout = const Duration(seconds: 20)
     ..idleTimeout = const Duration(seconds: 15)
     ..maxConnectionsPerHost = 6
     ..userAgent = userAgent
     ..badCertificateCallback = (_, __, ___) => true; // many IPTV panels use self-signed certificates
 
+  /// Abort requests in this isolate, then leave networking ready for new onboarding.
+  static void cancelAll() {
+    _client.close(force: true);
+    _client = _newClient();
+  }
+
   static Future<Uint8List> bytes(String url, {Duration timeout = const Duration(seconds: 180)}) async {
+    _checkCancelled();
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) throw NetError.badUrl;
     final req = await _client.getUrl(uri).timeout(const Duration(seconds: 25));
@@ -36,6 +52,7 @@ class Net {
     }
     final b = BytesBuilder(copy: false);
     await for (final chunk in res.timeout(timeout)) {
+      _checkCancelled();
       b.add(chunk);
     }
     return b.takeBytes();
@@ -44,6 +61,7 @@ class Net {
   /// Saves [url] to [to] without holding it in memory. Writes a ".part" file first, so a cut download
   /// never replaces a good file.
   static Future<void> download(String url, File to, {Duration timeout = const Duration(minutes: 5)}) async {
+    _checkCancelled();
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) throw NetError.badUrl;
     final req = await _client.getUrl(uri).timeout(const Duration(seconds: 25));
@@ -55,7 +73,10 @@ class Net {
     final part = File('${to.path}.part');
     final sink = part.openWrite();
     try {
-      await sink.addStream(res.timeout(timeout));
+      await for (final chunk in res.timeout(timeout)) {
+        _checkCancelled();
+        sink.add(chunk);
+      }
       await sink.close();
     } catch (_) {
       await sink.close().catchError((_) {});

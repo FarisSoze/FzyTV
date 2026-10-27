@@ -37,6 +37,8 @@ class EpgService extends ChangeNotifier {
 
   /// The guide being loaded, if any.
   Future<void>? guideLoading;
+  final Set<Future<void>> _guideJobs = {};
+  int _resetGeneration = 0;
 
   /// Folder for guide files. Tests set it; the app uses its data folder.
   String? guideDir;
@@ -55,7 +57,10 @@ class EpgService extends ChangeNotifier {
     if (!force && _guideFor == key) return;
     _guideFor = key;
     final wanted = catalog.live.map((c) => c.epgId).whereType<String>().toSet();
-    guideLoading = _loadGuide(account, url, wanted, force);
+    final job = _loadGuide(account, url, wanted, force);
+    guideLoading = job;
+    _guideJobs.add(job);
+    job.whenComplete(() => _guideJobs.remove(job));
   }
 
   /// Where the full guide comes from: the account's own guide link, else the playlist's
@@ -76,16 +81,37 @@ class EpgService extends ChangeNotifier {
 
   Future<void> _loadGuide(Account account, String url, Set<String> wanted, bool force) async {
     if (wanted.isEmpty) return;
+    final generation = _resetGeneration;
     try {
       final path = '${_dir()}${Platform.pathSeparator}${account.id}.xml';
+      final resetMarker = '${AppStore.shared.dataDir.path}${Platform.pathSeparator}.resetting';
       final maxAge = force ? Duration.zero : guideLife;
-      final result = await Isolate.run(() => loadGuideFile(url, path, wanted, maxAge: maxAge));
-      if (_account?.id != account.id) return;
+      final result = await Isolate.run(() {
+        Net.cancelMarkerPath = resetMarker;
+        return loadGuideFile(url, path, wanted, maxAge: maxAge);
+      });
+      if (_account?.id != account.id || generation != _resetGeneration) return;
       if (result.items.isEmpty && guide.items.isNotEmpty) return; // keep what we have
       guide = result;
       guideGen++;
       notifyListeners();
     } catch (_) {}
+  }
+
+  /// Prevent new guide work and wait for file-writing isolates before data deletion.
+  Future<void> stopAndClear() async {
+    _resetGeneration++;
+    _account = null;
+    _guideFor = null;
+    _queue.clear();
+    _running = 0;
+    await Future.wait(_guideJobs.toList().map((job) => job.catchError((_) {})));
+    _xtream.clear();
+    _inflight.clear();
+    guide = GuideData.empty;
+    guideGen++;
+    guideLoading = null;
+    notifyListeners();
   }
 
   /// Current and upcoming programmes (empty until loaded).
@@ -141,12 +167,19 @@ class EpgService extends ChangeNotifier {
       if (_inflight.contains(sid)) continue;
       _inflight.add(sid);
       _running++;
+      final generation = _resetGeneration;
       XtreamClient(acc, liveFormat: AppStore.shared.settings.liveFormat).shortEpg(sid).then((items) {
+        if (generation != _resetGeneration) return;
         _inflight.remove(sid);
         _running--;
+        if (_account?.id != acc.id) return;
         _xtream[sid] = (at: DateTime.now(), items: items);
         _bump();
         _pump();
+      }).catchError((_) {
+        if (generation != _resetGeneration) return;
+        _inflight.remove(sid);
+        _running--;
       });
     }
   }
@@ -170,6 +203,7 @@ class EpgService extends ChangeNotifier {
     }
     if (sid == null || acc == null || acc.kind != AccountKind.xtream) return items(ch);
     final list = await XtreamClient(acc, liveFormat: AppStore.shared.settings.liveFormat).shortEpg(sid);
+    if (_account?.id != acc.id) return [];
     _xtream[sid] = (at: DateTime.now(), items: list);
     _bump();
     return list;

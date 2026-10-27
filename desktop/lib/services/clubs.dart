@@ -46,12 +46,14 @@ class ClubCatalog extends ChangeNotifier {
   List<ClubOption> clubs = [];
   bool loading = false;
   Future<void>? _pending;
+  int _generation = 0;
 
   File get _cache => File('${AppStore.shared.dataDir.path}${Platform.pathSeparator}espn-clubs.json');
 
   Future<void> load(Set<String> selected) => _pending ??= _load(selected).whenComplete(() => _pending = null);
 
   Future<void> _load(Set<String> selected) async {
+    final generation = _generation;
     DateTime? saved;
     try {
       final data = jsonDecode(await _cache.readAsString()) as Map<String, dynamic>;
@@ -65,6 +67,7 @@ class ClubCatalog extends ChangeNotifier {
     notifyListeners();
     final slugs = <String>{...selected, ...MatchesService.leagues.map((league) => league.$1)};
     final fetched = await Future.wait(slugs.map(_fetch));
+    if (generation != _generation) return;
     final merged = <String, ClubOption>{for (final club in clubs) club.id: club};
     for (final club in fetched.expand((list) => list)) {
       final old = merged[club.id];
@@ -79,6 +82,14 @@ class ClubCatalog extends ChangeNotifier {
         await tmp.rename(_cache.path);
       } catch (_) {}
     }
+    loading = false;
+    notifyListeners();
+  }
+
+  Future<void> stopAndClear() async {
+    _generation++;
+    try { await _pending; } catch (_) {}
+    clubs = [];
     loading = false;
     notifyListeners();
   }
