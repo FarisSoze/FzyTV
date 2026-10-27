@@ -59,7 +59,17 @@ String channelsLabel(int n) => switch (n) { 1 => 'Mono', 2 => 'Stereo', 6 => '5.
 
 /// One mpv player plus an optional second one that only plays the sound of another channel.
 class PlayerController extends ChangeNotifier {
+  static final Set<PlayerController> _active = {};
+
+  static Future<void> stopAll() async {
+    await Future.wait(_active.toList().map((controller) async {
+      await controller.player.stop();
+      await controller._ext?.stop();
+    }));
+  }
+
   PlayerController() {
+    _active.add(this);
     player = Player(configuration: const PlayerConfiguration(title: 'FzyTV', bufferSize: 64 * 1024 * 1024));
     video = VideoController(player);
     _subs.addAll([
@@ -276,6 +286,7 @@ class PlayerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _active.remove(this);
     _statsTimer?.cancel();
     for (final s in _subs) {
       s.cancel();

@@ -9,6 +9,7 @@ import '../core/ui.dart';
 import '../main.dart';
 import '../player/player_screen.dart';
 import '../services/epg.dart';
+import '../services/factory_reset.dart';
 import '../services/library.dart';
 import '../services/store.dart';
 import 'home.dart';
@@ -185,6 +186,7 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> {
   late final name = TextEditingController(text: AppStore.shared.settings.userName);
+  bool resetting = false;
 
   Widget _section(String title, List<Widget> children) => Padding(
         padding: const EdgeInsets.only(bottom: 22),
@@ -248,6 +250,16 @@ class _SettingsViewState extends State<SettingsView> {
                   st.userName = v;
                   store.changed();
                 }),
+              ]),
+              _section('المباريات', [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('البطولات والأندية المتابعة', style: th(16)),
+                  subtitle: Text('غيّر المباريات التي تظهر في الرئيسية', style: th(14, color: AppColors.text2)),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: () => Navigator.of(context).push(fadeRoute(
+                    Scaffold(body: AppBackground(child: FollowSetupView(onDone: () => Navigator.of(context).pop()))))),
+                ),
               ]),
               _section('التشغيل', [
                 SwitchListTile(
@@ -315,6 +327,14 @@ class _SettingsViewState extends State<SettingsView> {
                     ]),
                   ),
               ]),
+              _section('حذف البيانات', [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+                  title: Text('حذف جميع البيانات', style: th(17, w: 500, color: Colors.redAccent)),
+                  onTap: resetting ? null : _confirmEraseAll,
+                ),
+              ]),
               Center(child: Text('FzyTV $appVersion · Windows', style: th(14, color: AppColors.text3))),
             ]),
           ),
@@ -346,5 +366,36 @@ class _SettingsViewState extends State<SettingsView> {
       ),
     );
     if (ok == true) AppStore.shared.remove(a.id);
+  }
+
+  Future<void> _confirmEraseAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('حذف جميع البيانات من هذا الجهاز؟', style: th(22, w: 500, color: Colors.redAccent)),
+        content: SizedBox(width: 530, child: Text(
+          'سيتم حذف جميع الحسابات وبيانات الاشتراكات، المفضلة، الأندية والبطولات المتابعة، القنوات المحفوظة لكل بطولة، سجل المشاهدة والتقدم، اسمك المحفوظ، أدلة البرامج المحمّلة وكل ملفات التخزين المؤقت من هذا الجهاز. سيبدأ التطبيق كأنه ثُبّت للتو.\n\nاشتراك IPTV نفسه لن يتأثر، لكن ستحتاج إلى إضافته مرة أخرى. لا يمكن التراجع عن هذا الإجراء.',
+          style: th(16),
+        )),
+        actions: [
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false),
+            child: Text('إلغاء', style: th(16))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx, true), child: Text('حذف كل شيء', style: th(16))),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => resetting = true);
+    try {
+      await FactoryReset.run();
+      Shell.tab.value = 0;
+      navKey.currentState?.popUntil((route) => route.isFirst);
+    } catch (_) {
+      if (mounted) {
+        setState(() => resetting = false);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ما قدرنا نحذف جميع البيانات. حاول مرة ثانية.')));
+      }
+    }
   }
 }

@@ -54,6 +54,7 @@ class Library extends ChangeNotifier {
   AccountInfo? accountInfo;
   String? _loadedAccount;
   int _gen = 0;
+  final Set<Future<void>> _jobs = {};
 
   Directory get _cacheDir {
     final d = Directory('${AppStore.shared.dataDir.path}${Platform.pathSeparator}catalogs');
@@ -64,7 +65,14 @@ class Library extends ChangeNotifier {
   String _cacheFile(Account a) => '${_cacheDir.path}${Platform.pathSeparator}${a.id}.json';
 
   /// Show the cached lists right away; refresh from the server if old or forced.
-  Future<void> load(Account? account, {bool force = false}) async {
+  Future<void> load(Account? account, {bool force = false}) {
+    final job = _load(account, force: force);
+    _jobs.add(job);
+    job.whenComplete(() => _jobs.remove(job));
+    return job;
+  }
+
+  Future<void> _load(Account? account, {bool force = false}) async {
     final gen = ++_gen;
     if (account == null) {
       _ix = _Indexed(Catalog());
@@ -90,6 +98,7 @@ class Library extends ChangeNotifier {
       if (gen != _gen) return;
       if (cached != null) {
         await _publish(cached, gen);
+        if (gen != _gen) return;
       } else if (switching) {
         _ix = _Indexed(Catalog());
         notifyListeners();
@@ -106,14 +115,17 @@ class Library extends ChangeNotifier {
     error = null;
     notifyListeners();
     final fmt = AppStore.shared.settings.liveFormat;
+    final resetMarker = '${AppStore.shared.dataDir.path}${Platform.pathSeparator}.resetting';
     try {
       final fresh = await Isolate.run(() async {
+        Net.cancelMarkerPath = resetMarker;
         final c = account.kind == AccountKind.xtream ? await XtreamClient(account, liveFormat: fmt).loadCatalog() : await M3UParser.load(account);
         File(file).writeAsStringSync(jsonEncode(c.toJson()));
         return c;
       });
       if (gen != _gen) return;
       await _publish(fresh, gen);
+      if (gen != _gen) return;
       loading = false;
       notifyListeners();
       EpgService.shared.prepare(fresh, account, force: force);
@@ -126,13 +138,27 @@ class Library extends ChangeNotifier {
     }
   }
 
+  /// Invalidate results, then wait for file-writing catalog isolates to finish.
+  Future<void> stopAndClear() async {
+    _gen++;
+    await Future.wait(_jobs.toList().map((job) => job.catchError((_) {})));
+    _ix = _Indexed(Catalog());
+    _loadedAccount = null;
+    accountInfo = null;
+    loading = false;
+    error = null;
+    notifyListeners();
+  }
+
   Future<void> refreshAccountInfo(Account account) async {
+    final generation = _gen;
     if (account.kind != AccountKind.xtream) {
       accountInfo = null;
       notifyListeners();
       return;
     }
     final info = await XtreamClient(account).accountInfo();
+    if (generation != _gen) return;
     if (info != null) {
       accountInfo = info;
       notifyListeners();

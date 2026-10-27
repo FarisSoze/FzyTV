@@ -58,6 +58,7 @@ class QualityStore extends ChangeNotifier {
   Map<String, Quality> _map = {};
   final List<Channel> _queue = [];
   bool _busy = false;
+  int _generation = 0;
   final Map<String, DateTime> _failed = {};
 
   File get _file => File('${AppStore.shared.dataDir.path}${Platform.pathSeparator}quality.json');
@@ -99,8 +100,10 @@ class QualityStore extends ChangeNotifier {
     if (_busy || _queue.isEmpty) return;
     final ch = _queue.removeAt(0);
     _busy = true;
+    final generation = _generation;
     final url = ch.url;
     Isolate.run(() => StreamProbe.probe(url)).then((q) {
+      if (generation != _generation) return;
       if (q != null) {
         _map[ch.url] = q;
         _changed();
@@ -108,8 +111,10 @@ class QualityStore extends ChangeNotifier {
         _failed[ch.url] = DateTime.now();
       }
     }).catchError((_) {
+      if (generation != _generation) return;
       _failed[ch.url] = DateTime.now();
     }).whenComplete(() {
+      if (generation != _generation) return;
       _busy = false;
       _pump();
     });
@@ -120,12 +125,24 @@ class QualityStore extends ChangeNotifier {
     notifyListeners();
     if (_savePending) return;
     _savePending = true;
+    final generation = _generation;
     Future.delayed(const Duration(seconds: 2), () {
+      if (generation != _generation) return;
       _savePending = false;
       try {
         _file.writeAsStringSync(jsonEncode(_map.map((k, v) => MapEntry(k, v.toJson()))));
       } catch (_) {}
     });
+  }
+
+  void clear() {
+    _generation++;
+    _queue.clear();
+    _map.clear();
+    _failed.clear();
+    _busy = false;
+    _savePending = false;
+    notifyListeners();
   }
 
   static Quality? guess(String name) {

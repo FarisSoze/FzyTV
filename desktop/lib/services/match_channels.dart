@@ -139,6 +139,19 @@ class MatchChannelFinder extends ChangeNotifier {
   final Map<String, Future<void>> _inflight = {};
   int _gen = 0;
   bool _notifyPending = false;
+  int _resetGeneration = 0;
+
+  void clear() {
+    _resetGeneration++;
+    _prefetchTimer?.cancel();
+    _inflight.clear();
+    _guide.clear();
+    _memo.clear();
+    _indexedFor = null;
+    _ix = _Index.build(Catalog());
+    _gen++;
+    notifyListeners();
+  }
 
   bool _fresh(Channel c) {
     final g = _guide[c.id];
@@ -173,8 +186,10 @@ class MatchChannelFinder extends ChangeNotifier {
   }
 
   Future<void> _fetch(Channel c) async {
+    final generation = _resetGeneration;
     try {
       final items = await _fetchGuide(c);
+      if (generation != _resetGeneration) return;
       _guide[c.id] = (at: DateTime.now(), items: items);
       _gen++;
       _notifySoon();
@@ -186,10 +201,11 @@ class MatchChannelFinder extends ChangeNotifier {
 
   /// Loads the short guide for [channels] that are not fresh yet, [parallel] at a time, in the given order.
   Future<void> _loadAll(List<Channel> channels) async {
+    final generation = _resetGeneration;
     final todo = [for (final c in channels) if (!_fresh(c)) c];
     var next = 0;
     Future<void> worker() async {
-      while (next < todo.length) {
+      while (generation == _resetGeneration && next < todo.length) {
         await _load(todo[next++]);
       }
     }

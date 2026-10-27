@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/net.dart';
+import 'store.dart';
 
 class Team {
-  const Team({required this.name, this.logo, this.score, this.short});
+  const Team({required this.name, this.id, this.logo, this.score, this.short});
   final String name;
+  final String? id;
 
   /// ESPN short name ("Hilal"), another way the guide may write the team.
   final String? short;
@@ -39,19 +41,37 @@ class MatchesService extends ChangeNotifier {
 
   List<Match> top = [];
   List<Match> all = [];
+  List<Match> get followed {
+    final s = AppStore.shared.settings;
+    return all.where((m) =>
+      s.competitionModes[m.leagueSlug] == 'all' ||
+      s.followedClubs.contains(m.home.id ?? m.home.name) ||
+      s.followedClubs.contains(m.away.id ?? m.away.name)
+    ).toList();
+  }
   bool loading = false;
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
+  int _generation = 0;
+
+  void clear() {
+    _generation++;
+    top = [];
+    all = [];
+    loading = false;
+    _last = DateTime.fromMillisecondsSinceEpoch(0);
+    notifyListeners();
+  }
 
   static const leagues = [
     ('ksa.1', 'دوري روشن السعودي', 100),
-    ('uefa.champions', 'دوري أبطال أوروبا', 95),
+    ('ksa.kings.cup', 'كأس خادم الحرمين', 75),
     ('afc.champions', 'دوري أبطال آسيا للنخبة', 85),
     ('eng.1', 'الدوري الإنجليزي', 80),
     ('esp.1', 'الدوري الإسباني', 78),
-    ('ksa.kings.cup', 'كأس خادم الحرمين', 75),
     ('ita.1', 'الدوري الإيطالي', 60),
     ('ger.1', 'الدوري الألماني', 58),
     ('fra.1', 'الدوري الفرنسي', 55),
+    ('uefa.champions', 'دوري أبطال أوروبا', 95),
     ('uefa.europa', 'الدوري الأوروبي', 50),
     ('fifa.world', 'كأس العالم', 120),
     ('fifa.worldq.afc', 'تصفيات كأس العالم - آسيا', 70),
@@ -112,6 +132,7 @@ class MatchesService extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    final generation = _generation;
     // ESPN days are US Eastern; asking yesterday..+2 covers every time zone.
     final now = DateTime.now();
     final days = [for (var d = -1; d <= 2; d++) now.toUtc().subtract(const Duration(hours: 5)).add(Duration(days: d))]
@@ -124,6 +145,7 @@ class MatchesService extends ChangeNotifier {
       }
     }
     final lists = await Future.wait(futures);
+    if (generation != _generation) return;
     final seen = <String>{};
     final horizon = now.add(const Duration(hours: 48));
     final candidates = <Match>[];
@@ -147,7 +169,7 @@ class MatchesService extends ChangeNotifier {
         return la != lb ? la.compareTo(lb) : a.date.compareTo(b.date);
       });
     top = byTime(candidates.take(4).toList());
-    all = byTime(candidates.take(12).toList());
+    all = byTime(candidates);
     loading = false;
     notifyListeners();
   }
@@ -179,7 +201,7 @@ class MatchesService extends ChangeNotifier {
         final state = st == 'in' ? MatchState.live : st == 'post' ? MatchState.post : MatchState.pre;
         Team team(Map<String, dynamic> t) {
           final info = t['team'] is Map<String, dynamic> ? t['team'] as Map<String, dynamic> : <String, dynamic>{};
-          return Team(name: info.s('displayName') ?? '?', short: info.s('shortDisplayName'), logo: info.s('logo'), score: state == MatchState.pre ? null : t.s('score'));
+          return Team(name: info.s('displayName') ?? '?', id: info.s('id'), short: info.s('shortDisplayName'), logo: info.s('logo'), score: state == MatchState.pre ? null : t.s('score'));
         }
 
         final ts = teams.cast<Map<String, dynamic>>();

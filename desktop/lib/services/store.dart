@@ -14,6 +14,10 @@ class Settings {
   bool probeQuality = true; // read a second of a focused channel to show "4K · 50"
   String userName = '';
   bool askedName = false;
+  bool askedFollows = false;
+  /// ESPN league slug -> 'all' or 'clubs'. A missing slug is not followed.
+  Map<String, String> competitionModes = {};
+  Set<String> followedClubs = {};
   int volume = 100;
 
   /// The channel the viewer chose for a competition (league slug -> channel id), shown first next time.
@@ -22,7 +26,8 @@ class Settings {
   Map<String, dynamic> toJson() => {
         'showStats': showStats, 'liveFormat': liveFormat, 'bufferMs': bufferMs, 'autoplayNext': autoplayNext,
         'probeQuality': probeQuality, 'userName': userName, 'askedName': askedName, 'volume': volume,
-        'matchPicks': matchPicks,
+        'matchPicks': matchPicks, 'askedFollows': askedFollows,
+        'competitionModes': competitionModes, 'followedClubs': followedClubs.toList(),
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -36,6 +41,16 @@ class Settings {
     s.probeQuality = j['probeQuality'] is bool ? j['probeQuality'] as bool : true;
     s.userName = j['userName'] is String ? j['userName'] as String : '';
     s.askedName = j['askedName'] is bool ? j['askedName'] as bool : false;
+    s.askedFollows = j['askedFollows'] is bool ? j['askedFollows'] as bool : false;
+    final modes = j['competitionModes'];
+    if (modes is Map) {
+      s.competitionModes = {for (final e in modes.entries) if (e.key is String && (e.value == 'all' || e.value == 'clubs')) e.key as String: e.value as String};
+    } else if (j['followedLeagues'] is List) {
+      // An earlier Windows build used one mode for every selected competition.
+      final mode = j['onlyMyClubs'] == true ? 'clubs' : 'all';
+      s.competitionModes = {for (final slug in (j['followedLeagues'] as List).whereType<String>()) slug: mode};
+    }
+    s.followedClubs = (j['followedClubs'] is List ? j['followedClubs'] as List : []).whereType<String>().toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
     final picks = j['matchPicks'];
     if (picks is Map) s.matchPicks = {for (final e in picks.entries) if (e.value is String) '${e.key}': e.value as String};
@@ -182,10 +197,13 @@ class AppStore extends ChangeNotifier {
   }
 
   bool _pending = false;
+  int _saveGeneration = 0;
   void _saveSoon() {
     if (_pending) return;
     _pending = true;
+    final generation = _saveGeneration;
     Future.delayed(const Duration(milliseconds: 400), () {
+      if (generation != _saveGeneration) return;
       _pending = false;
       try {
         final tmp = File('${_file.path}.tmp');
@@ -193,5 +211,21 @@ class AppStore extends ChangeNotifier {
         tmp.renameSync(_file.path);
       } catch (_) {}
     });
+  }
+
+  /// Erase only the application's own support directory and return to first run.
+  Future<void> eraseAllData() async {
+    _saveGeneration++;
+    _pending = false;
+    if (await dataDir.exists()) await dataDir.delete(recursive: true);
+    await dataDir.create(recursive: true);
+    accounts = [];
+    activeId = null;
+    favorites = [];
+    _favSet = {};
+    resume = {};
+    recents = [];
+    settings = Settings();
+    notifyListeners();
   }
 }

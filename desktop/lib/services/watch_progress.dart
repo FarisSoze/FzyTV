@@ -122,6 +122,8 @@ class WatchProgress extends ChangeNotifier {
 
   /// Forget everything (Erase all data).
   void clear() {
+    _saveGeneration++;
+    _pending = false;
     points.clear();
     entries.clear();
     try {
@@ -202,11 +204,14 @@ class WatchProgress extends ChangeNotifier {
   }
 
   bool _pending = false;
+  int _saveGeneration = 0;
   void _saveSoon() {
     final f = _file;
     if (f == null || _pending) return;
     _pending = true;
+    final generation = _saveGeneration;
     Future.delayed(const Duration(milliseconds: 400), () {
+      if (generation != _saveGeneration) return;
       _pending = false;
       try {
         final tmp = File('${f.path}.tmp');
