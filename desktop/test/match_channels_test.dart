@@ -90,6 +90,7 @@ Future<(List<Channel>, List<Channel>)> oldLookup(Catalog catalog) async {
 }
 
 void main() {
+  shortWordsStandAlone();
   final catalog = bigCatalog();
 
   test('old and new find the same channels; new is faster', () async {
@@ -139,5 +140,24 @@ void main() {
     expect(w.sure.single.name, 'AR: SSC 3 HD');
     expect(coldMs, lessThan(oldMs));
     expect(warmMs, lessThan(50));
+  });
+}
+
+void shortWordsStandAlone() {
+  test('"ssc" is a whole word: TAGESSCHAU and Van Assche are not SSC channels', () {
+    expect(hasWord('ar: ssc 1 hd', 'ssc'), isTrue);
+    expect(hasWord('ssc1', 'ssc'), isTrue);
+    expect(hasWord('de: tagesschau24 hd', 'ssc'), isFalse);
+    expect(hasWord('van assche, luca vs tien', 'ssc'), isFalse);
+    expect(hasWord('beinsports 1', 'bein'), isTrue);
+
+    final c = Catalog();
+    c.liveCats = [const Category('1', 'News')];
+    c.live.addAll([
+      const Channel(id: 'a', name: 'DE: TAGESSCHAU24 HD', categoryId: '1', url: 'x', number: 1, streamId: 1),
+      const Channel(id: 'b', name: 'AR: SSC 1 HD', categoryId: '1', url: 'x', number: 2, streamId: 2),
+    ]);
+    final f = MatchChannelFinder(fetchGuide: (_) async => const [], catalog: () => c);
+    expect(f.candidates(match).map((c) => c.name), ['AR: SSC 1 HD']);
   });
 }
