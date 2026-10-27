@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
 import '../core/models.dart';
+import '../core/platform.dart';
 import '../core/ui.dart';
 import '../services/library.dart';
 import '../services/store.dart';
@@ -171,6 +172,8 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                         for (var i = 0; i < tabs.length; i++)
                           // The lens copy uses the same Tap wrapper (inert) so every label lines up to the pixel.
                           _TabItem(key: interactive ? _tabKeys[i] : null, label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i,
+                              // The TV remote needs something focused to start from.
+                              autofocus: isTv && interactive && i == 0,
                               onTap: interactive ? () => Shell.tab.value = i : null),
                       ]);
                   final radius = lens == null ? 0.0 : lens.height / 2;
@@ -215,7 +218,8 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({super.key, required this.label, required this.icon, required this.selected, this.onTap});
+  const _TabItem({super.key, required this.label, required this.icon, required this.selected, this.onTap, this.autofocus = false});
+  final bool autofocus;
   final String label;
   final IconData icon;
   final bool selected;
@@ -224,6 +228,7 @@ class _TabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
         onTap: onTap,
+        autofocus: autofocus,
         radius: 34,
         scale: 1.02,
         child: _TabLabel(label: label, icon: icon, selected: selected),
@@ -428,8 +433,8 @@ class _AddAccountFormState extends State<AddAccountForm> {
         const SizedBox(height: 16),
         Row(children: [
           Expanded(child: FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: Text('حفظ', style: th(17, w: 500)))),
-          const SizedBox(width: 12),
-          OutlinedButton.icon(
+          if (!isTv) const SizedBox(width: 12),
+          if (!isTv) OutlinedButton.icon(
             onPressed: () => restoreBackup(context),
             icon: const Icon(Icons.restore),
             label: Text('استرجاع نسخة احتياطية', style: th(15)),
