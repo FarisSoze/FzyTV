@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 import 'dart:math' as math;
 
@@ -106,12 +108,30 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     FragmentProgram.fromAsset('shaders/nav_lens.frag').then((program) {
       if (mounted) setState(() => _lensShader = program.fragmentShader());
     }).catchError((Object _) {});
+    // FZYTV_NAV_DEMO=<ms> cycles the tabs on a timer (for capturing the glass lens in motion).
+    final demo = int.tryParse(Platform.environment['FZYTV_NAV_DEMO'] ?? '');
+    if (demo != null) {
+      const order = [1, 0, 3, 1, 6, 0];
+      _demo = Timer.periodic(Duration(milliseconds: demo), (t) => Shell.tab.value = order[(t.tick - 1) % order.length]);
+    }
   }
+  Timer? _demo;
 
   @override
   void dispose() {
+    _demo?.cancel();
     _lensMotion.dispose();
     super.dispose();
+  }
+
+  /// Where the lens is this frame: springs between tabs and stretches with the speed of travel.
+  Rect? _lensRect() {
+    if (_lensTo == null) return null;
+    final t = _lensMotion.value.clamp(0.0, 1.0);
+    final rect = Rect.lerp(_lensFrom, _lensTo, t)!;
+    final travel = (_lensTo!.center.dx - _lensFrom!.center.dx).abs();
+    final stretch = 1 + math.min(0.22, travel / 850) * math.sin(math.pi * t);
+    return Rect.fromCenter(center: rect.center, width: rect.width * stretch, height: rect.height / stretch);
   }
 
   void _measureLens(int tab) {
@@ -143,30 +163,30 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
               child: Glass(
                 radius: 40,
                 padding: const EdgeInsets.all(6),
-                child: Stack(children: [
-                  Row(key: _rowKey, mainAxisSize: MainAxisSize.min, children: [
-                    for (var i = 0; i < tabs.length; i++)
-                      _TabItem(key: _tabKeys[i], label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i, onTap: () => Shell.tab.value = i),
-                  ]),
-                  if (_lensTo != null)
-                    Builder(builder: (context) {
-                      final t = _lensMotion.value.clamp(0.0, 1.0);
-                      final rect = Rect.lerp(_lensFrom, _lensTo, t)!;
-                      final travel = (_lensTo!.center.dx - _lensFrom!.center.dx).abs();
-                      final stretch = 1 + math.min(0.22, travel / 850) * math.sin(math.pi * t);
-                      final width = rect.width * stretch;
-                      return Positioned(
-                        left: rect.center.dx - width / 2, top: rect.center.dy - rect.height / stretch / 2,
-                        width: width, height: rect.height / stretch,
-                        child: IgnorePointer(child: _NavLens(shader: _lensShader)),
-                      );
-                    }),
-                  IgnorePointer(child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (var i = 0; i < tabs.length; i++)
-                      Opacity(opacity: tab == i ? 1 : 0,
-                        child: _TabLabel(label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i)),
-                  ])),
-                ]),
+                child: Builder(builder: (context) {
+                  final lens = _lensRect();
+                  Widget row({Key? key, bool interactive = false}) => Row(key: key, mainAxisSize: MainAxisSize.min, children: [
+                        for (var i = 0; i < tabs.length; i++)
+                          // The lens copy uses the same Tap wrapper (inert) so every label lines up to the pixel.
+                          _TabItem(key: interactive ? _tabKeys[i] : null, label: tabs[i].$1, icon: tabs[i].$2, selected: tab == i,
+                              onTap: interactive ? () => Shell.tab.value = i : null),
+                      ]);
+                  final radius = lens == null ? 0.0 : lens.height / 2;
+                  return Stack(children: [
+                    // The labels are drawn once: outside the lens by this row, inside it by the lens.
+                    ClipPath(
+                      clipper: _OutsideLens(lens, radius),
+                      child: row(key: _rowKey, interactive: true),
+                    ),
+                    if (lens != null)
+                      Positioned.fromRect(
+                        rect: lens,
+                        child: IgnorePointer(child: _NavLens(shader: _lensShader, radius: radius, content: Stack(clipBehavior: Clip.none, children: [
+                          Positioned(left: -lens.left, top: -lens.top, child: row()),
+                        ]))),
+                      ),
+                  ]);
+                }),
               ),
             ),
             const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 24), child: StatusBadge())),
@@ -193,11 +213,11 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({super.key, required this.label, required this.icon, required this.selected, required this.onTap});
+  const _TabItem({super.key, required this.label, required this.icon, required this.selected, this.onTap});
   final String label;
   final IconData icon;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Tap(
@@ -225,36 +245,67 @@ class _TabLabel extends StatelessWidget {
       );
 }
 
-class _NavLens extends StatelessWidget {
-  const _NavLens({this.shader});
-  final FragmentShader? shader;
+/// Clips the tab row to everything outside the lens, so no label is drawn twice.
+class _OutsideLens extends CustomClipper<Path> {
+  _OutsideLens(this.lens, this.radius);
+  final Rect? lens;
+  final double radius;
 
-  ImageFilter _filter(double width, double height) {
-    if (shader != null && ImageFilter.isShaderFilterSupported) {
-      shader!..setFloat(0, width)..setFloat(1, height);
-      return ImageFilter.shader(shader!);
-    }
-    return ImageFilter.blur(sigmaX: 8, sigmaY: 8);
+  @override
+  Path getClip(Size size) {
+    final all = Path()..addRect(Offset.zero & size);
+    if (lens == null) return all;
+    return Path.combine(PathOperation.difference, all, Path()..addRRect(RRect.fromRectAndRadius(lens!, Radius.circular(radius))));
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, size) => ClipRRect(
-        borderRadius: BorderRadius.circular(34),
-        child: BackdropFilter(
-          filter: _filter(size.maxWidth, size.maxHeight),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(34),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [Colors.white.withValues(alpha: 0.29), Colors.white.withValues(alpha: 0.10), Colors.white.withValues(alpha: 0.20)],
-              ),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.44)),
-              boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.20), blurRadius: 8, spreadRadius: -3)],
-            ),
-          ),
-        ),
-      ));
+  bool shouldReclip(_OutsideLens old) => old.lens != lens || old.radius != radius;
+}
+
+/// Liquid-glass lens. [content] is the part of the tab row under the lens, already aligned 1:1;
+/// the shader leaves the middle untouched and bends only a thin band at the rim.
+class _NavLens extends StatelessWidget {
+  const _NavLens({this.shader, required this.radius, required this.content});
+  final FragmentShader? shader;
+  final double radius;
+  final Widget content;
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final r = BorderRadius.circular(radius);
+    // The near-invisible fill makes the filtered area exactly the lens; without it the engine
+    // only hands the shader the box around the glyphs, and the rim maths lands in the wrong place.
+    Widget inside = ClipRRect(borderRadius: r, child: Stack(fit: StackFit.expand, children: [
+      const ColoredBox(color: Color(0x01000000)),
+      content,
+    ]));
+    if (shader != null && ImageFilter.isShaderFilterSupported) {
+      shader!.setFloat(2, radius * dpr);
+      inside = ImageFiltered(imageFilter: ImageFilter.shader(shader!), child: inside);
+    }
+    return Stack(fit: StackFit.expand, children: [
+      // Body: a faint frosted fill, lighter at the top.
+      DecoratedBox(decoration: BoxDecoration(
+        borderRadius: r,
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [
+          Colors.white.withValues(alpha: 0.20), Colors.white.withValues(alpha: 0.07), Colors.white.withValues(alpha: 0.12),
+        ], stops: const [0, 0.55, 1]),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3))],
+      )),
+      inside,
+      // Rim: thin light edge, brighter along the top (specular), and a soft top highlight.
+      DecoratedBox(decoration: BoxDecoration(
+        borderRadius: r,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.30), width: 0.8),
+      )),
+      Positioned(left: radius * 0.45, right: radius * 0.45, top: 1.5, height: 10, child: DecoratedBox(decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: [Colors.white.withValues(alpha: 0.38), Colors.white.withValues(alpha: 0)]),
+      ))),
+    ]);
+  }
 }
 
 /// Small "updating…" / error badge.

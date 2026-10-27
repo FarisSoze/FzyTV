@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/net.dart';
+import 'club_names.dart';
 import 'store.dart';
 
 class Team {
@@ -111,16 +112,20 @@ class MatchesService extends ChangeNotifier {
     return null;
   }
 
-  static (String, int)? _club(String name) {
-    final hit = clubs[name];
+  /// Whole name first, then a name that starts with the key ("Al Hilal SFC").
+  /// Never a match in the middle: "Shabab Al Ahli" is not "Al Ahli".
+  static V? _lookup<V>(Map<String, V> map, String name) {
+    final hit = map[name];
     if (hit != null) return hit;
-    for (final e in clubs.entries) {
-      if (name.contains(e.key)) return e.value;
+    for (final e in map.entries) {
+      if (name.startsWith('${e.key} ')) return e.value;
     }
     return null;
   }
 
-  static String arabic(String name) => _club(name)?.$1 ?? name;
+  static (String, int)? _club(String name) => _lookup(clubs, name);
+
+  static String arabic(String name) => clubArabicNames[name] ?? _club(name)?.$1 ?? _lookup(clubArabicNames, name) ?? name;
   static int _boost(String name) => _club(name)?.$2 ?? 0;
 
   void refresh({bool force = false}) {

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/net.dart';
 import 'fold.dart';
+import 'follow_catalog.dart';
 import 'matches.dart';
 import 'store.dart';
 
@@ -58,14 +59,15 @@ class ClubCatalog extends ChangeNotifier {
     try {
       final data = jsonDecode(await _cache.readAsString()) as Map<String, dynamic>;
       saved = DateTime.tryParse(data['savedAt'] as String? ?? '');
-      clubs = (data['clubs'] as List).map(ClubOption.fromJson).whereType<ClubOption>().toList();
+      clubs = withoutNationalTeams((data['clubs'] as List).map(ClubOption.fromJson).whereType<ClubOption>());
       notifyListeners();
     } catch (_) {}
     if (saved != null && clubs.isNotEmpty && DateTime.now().difference(saved).inDays < 7) return;
 
     loading = true;
     notifyListeners();
-    final slugs = <String>{...selected, ...MatchesService.leagues.map((league) => league.$1)};
+    final slugs = <String>{...selected, ...MatchesService.leagues.map((league) => league.$1)}
+      ..removeWhere(isNationalCompetition);
     final fetched = await Future.wait(slugs.map(fetchLeague));
     if (generation != _generation) return;
     final merged = <String, ClubOption>{for (final club in clubs) club.id: club};
@@ -94,7 +96,17 @@ class ClubCatalog extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops national-team competitions from every club, and the teams that only play in those (Saudi Arabia).
+  static List<ClubOption> withoutNationalTeams(Iterable<ClubOption> clubs) => [
+        for (final c in clubs)
+          if (c.leagues.any((l) => !isNationalCompetition(l)))
+            c.leagues.any(isNationalCompetition)
+                ? ClubOption(id: c.id, name: c.name, logo: c.logo, leagues: c.leagues.where((l) => !isNationalCompetition(l)).toSet())
+                : c,
+      ];
+
   static Future<List<ClubOption>> fetchLeague(String slug) async {
+    if (isNationalCompetition(slug)) return [];
     try {
       final data = await Net.json('https://site.api.espn.com/apis/site/v2/sports/soccer/$slug/teams');
       if (data is! Map) return [];

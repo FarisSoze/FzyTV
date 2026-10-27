@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../core/ui.dart';
@@ -9,27 +11,152 @@ const _expand = Duration(milliseconds: 320);
 
 /// Round crest: the logo on a soft disc, or an icon when there is none.
 class Crest extends StatelessWidget {
-  const Crest(this.url, {super.key, this.size = 56, this.icon = Icons.shield_outlined});
+  const Crest(this.url, {super.key, this.size = 44, this.icon = Icons.shield_outlined, this.asset, this.badge = false});
   final String? url;
   final double size;
   final IconData icon;
+
+  /// Bundled logo, used instead of [url].
+  final String? asset;
+
+  /// Draw a clean trophy badge (no logo exists).
+  final bool badge;
+
+  @override
+  Widget build(BuildContext context) {
+    if (badge) return _TrophyBadge(size: size);
+    final fallback = Icon(icon, size: size * 0.5, color: AppColors.text3);
+    final cache = (size * 2).round();
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.12),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.04)]),
+      ),
+      child: asset != null
+          ? Image.asset(asset!, fit: BoxFit.contain, cacheWidth: cache, filterQuality: FilterQuality.medium,
+              errorBuilder: (_, __, ___) => fallback)
+          : NetImage(darkLogo(url), fit: BoxFit.contain, cacheWidth: cache,
+              fallback: NetImage(url, fit: BoxFit.contain, cacheWidth: cache, fallback: fallback)),
+    );
+  }
+
+  /// ESPN keeps a dark-background version of each logo; dark crests (Premier League, Spurs) stay visible.
+  static String? darkLogo(String? url) => url?.replaceFirst('/soccer/500/', '/soccer/500-dark/');
+}
+
+/// Saudi-green disc with a gold rim and trophy, for cups without a usable logo (King's Cup).
+class _TrophyBadge extends StatelessWidget {
+  const _TrophyBadge({required this.size});
+  final double size;
+
+  static const _gold = Color(0xFFE7C66B);
 
   @override
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        padding: EdgeInsets.all(size * 0.14),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.04)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0xFF14A05A), Color(0xFF006C35)]),
+          border: Border.all(color: _gold, width: size * 0.045),
+          boxShadow: [BoxShadow(color: const Color(0xFF14A05A).withValues(alpha: 0.35), blurRadius: size * 0.25)],
         ),
-        child: NetImage(darkLogo(url), fit: BoxFit.contain, cacheWidth: (size * 2).round(),
-            fallback: NetImage(url, fit: BoxFit.contain, cacheWidth: (size * 2).round(),
-                fallback: Icon(icon, size: size * 0.5, color: AppColors.text3))),
+        child: Icon(Icons.emoji_events_rounded, size: size * 0.56, color: _gold),
       );
+}
 
-  /// ESPN keeps a dark-background version of each logo; dark crests (Premier League, Spurs) stay visible.
-  static String? darkLogo(String? url) => url?.replaceFirst('/soccer/500/', '/soccer/500-dark/');
+/// Frosted glass card: blurred backdrop, faint fill, thin light rim and a soft top highlight.
+/// Inside a [BackdropGroup] every card shares one backdrop read.
+class GlassCard extends StatelessWidget {
+  const GlassCard({super.key, required this.child, this.radius = 16, this.height, this.accent});
+  final Widget child;
+  final double radius;
+  final double? height;
+
+  /// Edge and glow colour when the card is picked.
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    final on = accent != null;
+    return AnimatedContainer(
+      duration: _fast,
+      curve: Curves.easeOut,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: [
+          if (on) BoxShadow(color: accent!.withValues(alpha: 0.32), blurRadius: 18, spreadRadius: -5)
+          else BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter.grouped(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: AnimatedContainer(
+            duration: _fast,
+            curve: Curves.easeOut,
+            decoration: BoxDecoration(
+              borderRadius: r,
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [
+                on ? accent!.withValues(alpha: 0.26) : Colors.white.withValues(alpha: 0.11),
+                on ? accent!.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.035),
+              ]),
+              border: Border.all(color: on ? accent! : Colors.white.withValues(alpha: 0.16), width: on ? 1.6 : 0.8),
+            ),
+            child: Stack(children: [
+              // Specular highlight along the top edge.
+              Positioned(left: radius * 0.6, right: radius * 0.6, top: 0, height: 1.2, child: DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [
+                  Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 0.55), Colors.white.withValues(alpha: 0),
+                ])),
+              )),
+              Positioned(left: 0, right: 0, top: 0, height: 22, child: DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    colors: [Colors.white.withValues(alpha: 0.07), Colors.white.withValues(alpha: 0)])),
+              )),
+              Positioned.fill(child: child),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A name that never gets cut: up to [lines] lines, shrunk until every word fits.
+class FitName extends StatelessWidget {
+  const FitName(this.text, {super.key, required this.style, this.lines = 2, this.ltr = false});
+  final String text;
+  final TextStyle style;
+  final int lines;
+  final bool ltr;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final dir = ltr ? TextDirection.ltr : Directionality.of(context);
+        final scaler = MediaQuery.textScalerOf(context);
+        double width(String t, double size, {int? maxLines, double max = double.infinity}) {
+          final tp = TextPainter(text: TextSpan(text: t, style: style.copyWith(fontSize: size)),
+              textDirection: dir, maxLines: maxLines, textScaler: scaler)..layout(maxWidth: max);
+          return maxLines != null && tp.didExceedMaxLines ? double.infinity : tp.width;
+        }
+        var size = style.fontSize ?? 14;
+        while (size > 8) {
+          final fits = width(text, size, maxLines: lines, max: box.maxWidth).isFinite &&
+              text.split(' ').every((w) => width(w, size) <= box.maxWidth);
+          if (fits) break;
+          size -= 0.5;
+        }
+        return Text(text, maxLines: lines, textAlign: TextAlign.center, textDirection: dir,
+            style: style.copyWith(fontSize: size, height: 1.15));
+      });
 }
 
 /// Small round check that pops in when [on].
@@ -54,7 +181,7 @@ class CheckBadge extends StatelessWidget {
       );
 }
 
-/// A competition card. Tap follows it in full; the "اختر أندية" pill opens its clubs.
+/// A competition card. Tap follows it in full; the "أندية" pill opens its clubs.
 class CompetitionCard extends StatelessWidget {
   const CompetitionCard({super.key, required this.competition, required this.mode, required this.clubCount,
     required this.expanded, required this.onToggle, required this.onExpand});
@@ -64,41 +191,29 @@ class CompetitionCard extends StatelessWidget {
   final bool expanded;
   final VoidCallback onToggle, onExpand;
 
+  static const height = 132.0;
+
   @override
   Widget build(BuildContext context) {
     final all = mode == 'all';
     final some = !all && clubCount > 0;
-    final edge = all ? AppColors.accent : some ? AppColors.purple : Colors.white.withValues(alpha: expanded ? 0.4 : 0.12);
+    final c = competition;
     return Tap(
       onTap: onToggle,
-      radius: 22,
+      radius: 16,
       scale: 1.03,
-      child: AnimatedContainer(
-        duration: _fast,
-        curve: Curves.easeOut,
-        height: 176,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [
-            all ? AppColors.accent.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.09),
-            Colors.black.withValues(alpha: 0.45),
-          ]),
-          border: Border.all(color: edge, width: all || some ? 2 : 1.2),
-          boxShadow: [
-            if (all) BoxShadow(color: AppColors.accent.withValues(alpha: 0.35), blurRadius: 26, spreadRadius: -4),
-            if (some) BoxShadow(color: AppColors.purple.withValues(alpha: 0.28), blurRadius: 22, spreadRadius: -6),
-          ],
-        ),
+      child: GlassCard(
+        height: height,
+        accent: all ? AppColors.accent : some ? AppColors.purple : expanded ? Colors.white.withValues(alpha: 0.45) : null,
         child: Stack(children: [
           Positioned.fill(child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 16, 12, 10),
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 7),
             child: Column(children: [
-              Crest(competition.logo, size: 58, icon: competition.cup ? Icons.emoji_events_rounded : Icons.sports_soccer_rounded),
-              const SizedBox(height: 8),
-              Text(competition.arabic, maxLines: 1, overflow: TextOverflow.ellipsis, style: th(16.5, w: 500)),
-              Text(competition.english, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.ltr, style: th(12, color: AppColors.text3)),
-              const Spacer(),
+              Crest(c.logo, size: 44, asset: c.asset, badge: c.badge,
+                  icon: c.cup ? Icons.emoji_events_rounded : Icons.sports_soccer_rounded),
+              const SizedBox(height: 5),
+              Expanded(child: Center(child: FitName(c.arabic, style: th(14, w: 500), lines: 2))),
+              const SizedBox(height: 4),
               Row(children: [
                 Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: AnimatedSwitcher(
                   duration: _fast,
@@ -106,14 +221,13 @@ class CompetitionCard extends StatelessWidget {
                       ? _Chip(key: const ValueKey('all'), text: 'كامل', color: AppColors.accent)
                       : some
                           ? _Chip(key: ValueKey('n$clubCount'), text: countLabel(clubCount), color: AppColors.purple)
-                          : const SizedBox(key: ValueKey('none'), height: 22),
+                          : const SizedBox(key: ValueKey('none'), height: 20),
                 ))),
-                const SizedBox(width: 6),
-                _ExpandPill(expanded: expanded, onTap: onExpand),
+                if (!c.national) _ExpandPill(expanded: expanded, onTap: onExpand),
               ]),
             ]),
           )),
-          PositionedDirectional(top: 10, start: 10, child: CheckBadge(on: all)),
+          PositionedDirectional(top: 7, start: 7, child: CheckBadge(on: all, size: 18)),
         ]),
       ),
     );
@@ -129,10 +243,10 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(20),
             border: Border.all(color: color.withValues(alpha: 0.6))),
-        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: th(12.5, w: 500, color: Colors.white)),
+        child: Text(text, maxLines: 1, style: th(11.5, w: 500, color: Colors.white)),
       );
 }
 
@@ -148,16 +262,15 @@ class _ExpandPill extends StatelessWidget {
         scale: 1.06,
         child: AnimatedContainer(
           duration: _fast,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: expanded ? 0.22 : 0.1),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('اختر أندية', maxLines: 1, style: th(12.5, color: Colors.white)),
-            const SizedBox(width: 2),
+            Text('أندية', maxLines: 1, style: th(11.5, color: Colors.white)),
             AnimatedRotation(turns: expanded ? 0.5 : 0, duration: _expand,
-                child: const Icon(Icons.expand_more_rounded, size: 18, color: Colors.white)),
+                child: const Icon(Icons.expand_more_rounded, size: 16, color: Colors.white)),
           ]),
         ),
       );
@@ -165,42 +278,42 @@ class _ExpandPill extends StatelessWidget {
 
 /// A club crest tile with a check when picked.
 class ClubTile extends StatelessWidget {
-  const ClubTile({super.key, required this.club, required this.selected, required this.onTap, this.width = 124});
+  const ClubTile({super.key, required this.club, required this.selected, required this.onTap, this.width = 96});
   final ClubOption club;
   final bool selected;
   final VoidCallback onTap;
   final double width;
 
+  static const height = 112.0;
+
   @override
-  Widget build(BuildContext context) => SizedBox(width: width, child: Tap(
+  Widget build(BuildContext context) {
+    final translated = club.arabic != club.name;
+    return SizedBox(width: width, child: Tap(
         onTap: onTap,
-        radius: 18,
+        radius: 14,
         scale: 1.05,
-        child: AnimatedContainer(
-          duration: _fast,
-          curve: Curves.easeOut,
-          height: 134,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: selected ? AppColors.accent.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.06),
-            border: Border.all(color: selected ? AppColors.accent : Colors.white.withValues(alpha: 0.1), width: selected ? 2 : 1),
-            boxShadow: selected ? [BoxShadow(color: AppColors.accent.withValues(alpha: 0.3), blurRadius: 18, spreadRadius: -4)] : null,
-          ),
+        child: GlassCard(
+          radius: 14,
+          height: height,
+          accent: selected ? AppColors.accent : null,
           child: Stack(children: [
             Positioned.fill(child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+              padding: const EdgeInsets.fromLTRB(5, 9, 5, 6),
               child: Column(children: [
-                AnimatedScale(scale: selected ? 1.06 : 1, duration: _fast, child: Crest(club.logo, size: 58)),
-                const SizedBox(height: 8),
-                Text(club.arabic, maxLines: 1, overflow: TextOverflow.ellipsis, style: th(14.5, w: 500)),
-                Text(club.name, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr,
-                    style: th(11.5, color: AppColors.text3)),
+                AnimatedScale(scale: selected ? 1.06 : 1, duration: _fast, child: Crest(club.logo, size: 42)),
+                const SizedBox(height: 5),
+                Expanded(child: Center(child: FitName(club.arabic, style: th(13, w: 500), lines: 2, ltr: !translated))),
+                if (translated)
+                  SizedBox(height: 13, child: FittedBox(fit: BoxFit.scaleDown, child: Text(club.name, maxLines: 1,
+                      textDirection: TextDirection.ltr, style: th(10.5, color: AppColors.text3)))),
               ]),
             )),
-            PositionedDirectional(top: 8, start: 8, child: CheckBadge(on: selected, size: 20)),
+            PositionedDirectional(top: 6, start: 6, child: CheckBadge(on: selected, size: 17)),
           ]),
         ),
       ));
+  }
 }
 
 /// Wrap of club tiles that stretches each tile to fill the row.
@@ -212,8 +325,8 @@ class ClubGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        const gap = 12.0, minW = 118.0;
-        final cols = ((box.maxWidth + gap) / (minW + gap)).floor().clamp(1, 20);
+        const gap = 8.0, minW = 92.0;
+        final cols = ((box.maxWidth + gap) / (minW + gap)).floor().clamp(1, 24);
         final w = (box.maxWidth - gap * (cols - 1)) / cols - 0.5; // rounding must not push the last tile to a new row
         return Wrap(spacing: gap, runSpacing: gap, children: [
           for (final c in clubs) ClubTile(key: ValueKey(c.id), club: c, selected: selected.contains(c.id), onTap: () => onTap(c), width: w),
@@ -231,8 +344,9 @@ class CompetitionGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        const gap = 14.0, minW = 196.0;
-        final cols = ((box.maxWidth + gap) / (minW + gap)).floor().clamp(1, 8);
+        const gap = 10.0, minW = 132.0;
+        // A short list (6 leagues) fills the row instead of leaving empty slots.
+        final cols = ((box.maxWidth + gap) / (minW + gap)).floor().clamp(1, items.length.clamp(1, 12));
         final w = (box.maxWidth - gap * (cols - 1)) / cols - 0.5; // rounding must not push the last tile to a new row
         final rows = <Widget>[];
         for (var i = 0; i < items.length; i += cols) {

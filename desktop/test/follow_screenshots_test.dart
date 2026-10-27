@@ -34,13 +34,13 @@ void main() {
     ClubCatalog.shared.clubs = merged.values.toList();
   });
 
-  // Crests are drawn through ResizeImage (Crest asks for twice its size), so warm those exact keys for real.
+  // Crests are drawn through ResizeImage (Crest asks for twice its size: 44, 42 and 34 px), so warm those exact keys for real.
   Future<void> warmCrests(WidgetTester tester) => tester.runAsync(() async {
         final urls = {...followCompetitions.map((c) => c.logo), ...ClubCatalog.shared.clubs.map((k) => k.logo)}
             .whereType<String>().expand((u) => [u, Crest.darkLogo(u)!]);
         await Future.wait([
           for (final u in urls)
-            for (final w in [116, 68])
+            for (final w in [88, 84, 68])
               () async {
                 final done = Completer<void>();
                 final stream = ResizeImage(NetworkImage(u), width: w).resolve(ImageConfiguration.empty);
