@@ -99,10 +99,12 @@ struct XtreamClient {
     }
 
     /// Expiry, connections and status from user_info (one small request).
-    func accountInfo() async -> AccountInfo? {
-        guard let u = try? api(nil),
-              let obj = try? await Net.json(u) as? [String: Any],
-              let ui = obj["user_info"] as? [String: Any] else { return nil }
+    /// Throws only on HTTP 401/403 (subscription refused); other failures give nil.
+    func accountInfo() async throws -> AccountInfo? {
+        guard let u = try? api(nil) else { return nil }
+        let any: Any
+        do { any = try await Net.json(u) } catch NetError.http(let c) where c == 401 || c == 403 { throw NetError.http(c) } catch { return nil }
+        guard let obj = any as? [String: Any], let ui = obj["user_info"] as? [String: Any] else { return nil }
         var info = AccountInfo()
         if let exp = ui.i("exp_date"), exp > 0 { info.expiry = Date(timeIntervalSince1970: TimeInterval(exp)) }
         info.maxConnections = ui.i("max_connections")

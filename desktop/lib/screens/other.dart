@@ -13,6 +13,7 @@ import '../services/factory_reset.dart';
 import '../services/library.dart';
 import '../services/store.dart';
 import 'follow_setup.dart';
+import 'egg.dart';
 import 'home.dart';
 import 'root.dart';
 import 'vod.dart';
@@ -336,7 +337,7 @@ class _SettingsViewState extends State<SettingsView> {
                   onTap: resetting ? null : _confirmEraseAll,
                 ),
               ]),
-              Center(child: Text('FzyTV $appVersion · Windows', style: th(14, color: AppColors.text3))),
+              Center(child: EggTrigger(child: Text('FzyTV $appVersion · Windows', style: th(14, color: AppColors.text3)))),
             ]),
           ),
         );

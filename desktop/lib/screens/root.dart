@@ -11,6 +11,7 @@ import '../core/ui.dart';
 import '../services/library.dart';
 import '../services/store.dart';
 import 'follow_setup.dart';
+import 'egg.dart';
 import 'home.dart';
 import 'live.dart';
 import 'other.dart';
@@ -360,11 +361,13 @@ class WelcomeView extends StatelessWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(40),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr, children: [
-              const Icon(Icons.live_tv_rounded, size: 48, color: AppColors.accent),
-              const SizedBox(width: 12),
-              Text('FzyTV', style: th(46, w: 500)),
-            ]),
+            EggTrigger(
+              child: Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr, children: [
+                const Icon(Icons.live_tv_rounded, size: 48, color: AppColors.accent),
+                const SizedBox(width: 12),
+                Text('FzyTV', style: th(46, w: 500)),
+              ]),
+            ),
             const SizedBox(height: 8),
             Text('أضف اشتراكك عشان تبدأ'.tw, style: th(22, color: AppColors.text2)),
             const SizedBox(height: 28),

@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/conn_status.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
+import '../player/controller.dart';
 import '../player/player_screen.dart';
 import '../services/library.dart';
 import '../services/match_channels.dart';
@@ -22,7 +24,8 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   final matches = MatchesService.shared;
-  Timer? _timer;
+  Timer? _timer, _connTimer;
+  AppLifecycleListener? _life;
 
   @override
   void initState() {
@@ -34,6 +37,13 @@ class _HomeViewState extends State<HomeView> {
     Library.shared.addListener(_prefetch);
     AppStore.shared.addListener(_prefetch);
     _prefetch();
+    // Connection count: every 60 s while home is on screen, and when the window comes back.
+    _connTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (mounted && Shell.tab.value == 0 && (ModalRoute.of(context)?.isCurrent ?? true) && !PlayerController.anyOpen) {
+        Library.shared.refreshConnections();
+      }
+    });
+    _life = AppLifecycleListener(onResume: Library.shared.refreshConnections);
   }
 
   void _prefetch() => MatchChannelFinder.shared.prefetch(matches.followed.take(4).toList());
@@ -44,6 +54,8 @@ class _HomeViewState extends State<HomeView> {
     Library.shared.removeListener(_prefetch);
     AppStore.shared.removeListener(_prefetch);
     _timer?.cancel();
+    _connTimer?.cancel();
+    _life?.dispose();
     super.dispose();
   }
 
@@ -187,8 +199,44 @@ class Greeting extends StatelessWidget {
               ],
             ]),
           ]),
+          const Spacer(),
+          if (acc != null)
+            Builder(builder: (_) {
+              final s = ConnStatus.make(
+                  xtream: acc.kind == AccountKind.xtream,
+                  active: lib.accountInfo?.activeConnections,
+                  max: lib.accountInfo?.maxConnections,
+                  httpError: lib.accountError,
+                  playing: PlayerController.anyOpen);
+              return s == null ? const SizedBox.shrink() : ConnPill(status: s);
+            }),
         ]);
       },
+    );
+  }
+}
+
+/// "N اتصال من M" pill at the far end of the greeting line.
+class ConnPill extends StatelessWidget {
+  const ConnPill({super.key, required this.status});
+  final ConnStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = status.color;
+    return Glass(
+      radius: 30,
+      tint: status.tone == ConnTone.normal ? null : c.withValues(alpha: 0.35),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(status.tone == ConnTone.denied ? Icons.block_rounded : Icons.people_alt_rounded, size: 18, color: c),
+        const SizedBox(width: 8),
+        Text(status.text, style: th(16, w: 500, color: c)),
+        if (status.hint != null) ...[
+          Text('  ·  ', style: th(14, color: AppColors.text3)),
+          Text(status.hint!, style: th(14, color: c.withValues(alpha: 0.85))),
+        ],
+      ]),
     );
   }
 }

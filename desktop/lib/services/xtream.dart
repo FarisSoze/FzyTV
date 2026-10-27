@@ -113,6 +113,8 @@ class XtreamClient {
     return out;
   }
 
+  /// Expiry, connections and status from user_info (one small request).
+  /// Throws only on an HTTP 401/403 (subscription refused); other failures give null.
   Future<AccountInfo?> accountInfo() async {
     try {
       final obj = await Net.json(api());
@@ -125,6 +127,9 @@ class XtreamClient {
       info.activeConnections = ui.i('active_cons');
       info.status = ui.s('status');
       return info;
+    } on NetError catch (e) {
+      if (e.code == 401 || e.code == 403) rethrow;
+      return null;
     } catch (_) {
       return null;
     }

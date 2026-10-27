@@ -274,6 +274,7 @@ struct PlayerScreen: View {
 
     // MARK: Actions
     private func start() {
+        PlayerPresence.open += 1
         switch item {
         case .live(let ch, let list):
             liveList = list.isEmpty ? [ch] : list
@@ -393,6 +394,7 @@ struct PlayerScreen: View {
     }
 
     private func finish() {
+        PlayerPresence.open = max(0, PlayerPresence.open - 1)
         saveProgress()
         saveTimer?.invalidate()
         hideTask?.cancel()

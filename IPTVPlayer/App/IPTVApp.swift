@@ -29,6 +29,7 @@ struct RootView: View {
     @ObservedObject private var store = AppStore.shared
     @ObservedObject private var lib = Library.shared
     @State private var tab = Demo.on ? Demo.tab : 0
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Group {
@@ -56,6 +57,7 @@ struct RootView: View {
         .background(Theme.bg.ignoresSafeArea())
         .onAppear { lib.load(store.active); Demo.forceLandscape() }
         .onChange(of: store.activeId) { _ in lib.load(store.active) }
+        .onChange(of: phase) { p in if p == .active { lib.refreshConnections() } }   // back from the background
         .onChange(of: store.accounts.isEmpty) { empty in if empty { tab = 0 } }   // after "erase all data", start on home
     }
 }
