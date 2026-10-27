@@ -133,9 +133,9 @@ void main() {
         'NEW after home prefetch: done in ${warmMs.toStringAsFixed(1)} ms\n'
         'NEW reopen:              ${againUs} us');
 
-    expect(first.candidates.length, 160);
+    expect(first.candidates.length, 30);
     expect(r.sure.map((c) => c.id), oldSure.map((c) => c.id));
-    expect(r.maybe.map((c) => c.id), oldMaybe.map((c) => c.id));
+    expect(r.maybe, isEmpty);
     expect(w.done, isTrue);
     expect(w.sure.single.name, 'AR: SSC 3 HD');
     expect(coldMs, lessThan(oldMs));
@@ -159,5 +159,19 @@ void shortWordsStandAlone() {
     ]);
     final f = MatchChannelFinder(fetchGuide: (_) async => const [], catalog: () => c);
     expect(f.candidates(match).map((c) => c.name), ['AR: SSC 1 HD']);
+  });
+
+  test('Saudi competitions search SSC and Thmanyah before unrelated sports', () {
+    final c = Catalog();
+    c.liveCats = [const Category('1', 'Sports')];
+    c.live.addAll([
+      const Channel(id: 'other', name: 'beIN SPORTS 1', categoryId: '1', url: 'x', number: 1, streamId: 1),
+      const Channel(id: 'thmanyah', name: 'SA: THAMANYA 1', categoryId: '1', url: 'x', number: 2, streamId: 2),
+      const Channel(id: 'ssc', name: 'AR: SSC 1 HD', categoryId: '1', url: 'x', number: 3, streamId: 3),
+    ]);
+    final f = MatchChannelFinder(fetchGuide: (_) async => const [], catalog: () => c);
+    expect(match.regional, 'SSC / Thmanyah');
+    expect(f.candidates(match).map((ch) => ch.id), ['thmanyah', 'ssc']);
+    expect(f.regionalOf(match, f.candidates(match)).map((ch) => ch.id), ['thmanyah', 'ssc']);
   });
 }

@@ -76,7 +76,7 @@ class MatchesService extends ChangeNotifier {
       case 'ksa.1':
       case 'ksa.kings.cup':
       case 'afc.champions':
-        return 'SSC';
+        return 'SSC / Thmanyah';
       case 'eng.1':
       case 'esp.1':
       case 'fra.1':

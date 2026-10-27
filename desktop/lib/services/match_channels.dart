@@ -51,7 +51,7 @@ class MatchChannelFinder extends ChangeNotifier {
     return _sports;
   }
 
-  /// Sports channels for a match: its regional broadcaster's first, in playlist order.
+  /// Search known broadcasters' channels first. Unknown leagues use the sports list.
   List<Channel> candidates(Match m) {
     final r = _Regional.of(m);
     final first = <Channel>[], rest = <Channel>[];
@@ -62,7 +62,8 @@ class MatchChannelFinder extends ChangeNotifier {
         rest.add(s.channel);
       }
     }
-    return [...first, ...rest].take(maxCandidates).toList();
+    if (first.isNotEmpty) return first;
+    return rest.take(maxCandidates).toList();
   }
 
   /// The match's regional broadcaster's channels among [list].
@@ -250,7 +251,7 @@ class _Prog {
 
 enum _Regional {
   bein(['bein', 'بي ان', 'بين سبورت']),
-  ssc(['ssc', 'اس اس سي']);
+  sscThmanyah(['ssc', 'اس اس سي', 'thmanyah', 'thamanya', 'ثمانية']);
 
   const _Regional(this.words);
   final List<String> words;
@@ -261,19 +262,21 @@ enum _Regional {
   static _Regional? of(Match m) {
     final r = m.regional?.toLowerCase();
     if (r == null) return null;
-    return r.contains('bein') ? bein : ssc;
+    if (r.contains('bein')) return bein;
+    if (r.contains('ssc') || r.contains('thmanyah')) return sscThmanyah;
+    return null;
   }
 }
 
 class _SportChannel {
-  _SportChannel(this.channel, this.sport, this.bein, this.ssc);
+  _SportChannel(this.channel, this.sport, this.bein, this.sscThmanyah);
   final Channel channel;
-  final bool sport, bein, ssc;
+  final bool sport, bein, sscThmanyah;
 
-  bool isRegional(_Regional r) => r == _Regional.bein ? bein : ssc;
+  bool isRegional(_Regional r) => r == _Regional.bein ? bein : sscThmanyah;
 
   static const sportWords = [
-    'sport', 'رياض', 'bein', 'ssc', 'alkass', 'الكاس', 'ad sport', 'dubai sport', 'abu dhabi sport', 'shahid', 'thmanyah', 'ثمانية',
+    'sport', 'رياض', 'bein', 'ssc', 'alkass', 'الكاس', 'ad sport', 'dubai sport', 'abu dhabi sport', 'shahid', 'thmanyah', 'thamanya', 'ثمانية',
     'espn', 'sky sport', 'tnt sport', 'dazn', 'canal+ sport', 'supersport', 'eleven', 'arena sport', 'sport tv', 'football', 'كرة',
   ];
 
@@ -287,9 +290,9 @@ class _SportChannel {
     final out = <_SportChannel>[];
     for (final ch in c.live) {
       final n = ch.name.toLowerCase();
-      final bein = _Regional.bein.inName(n), ssc = _Regional.ssc.inName(n);
+      final bein = _Regional.bein.inName(n), sscThmanyah = _Regional.sscThmanyah.inName(n);
       final sport = (cats[ch.categoryId] ?? false) || _isSport(n);
-      if (sport || bein || ssc) out.add(_SportChannel(ch, sport, bein, ssc));
+      if (sport || bein || sscThmanyah) out.add(_SportChannel(ch, sport, bein, sscThmanyah));
     }
     return out;
   }
