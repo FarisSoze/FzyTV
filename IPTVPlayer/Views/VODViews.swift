@@ -5,12 +5,13 @@ import SwiftUI
 struct MoviesView: View {
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
+    @ObservedObject private var wp = WatchProgress.shared
     @State private var selected = "__all"
     @State private var demoOpen = false
+    @State private var play: PlayItem?
 
     private var categories: [Category] {
         var c: [Category] = []
-        if !continueWatching.isEmpty { c.append(Category(id: "__cont", name: "▶︎ متابعة المشاهدة")) }
         if !favs.isEmpty { c.append(Category(id: "__fav", name: "⭐ المفضلة")) }
         c.append(Category(id: "__all", name: "كل الأفلام"))
         return c + lib.catalog.movieCats
@@ -19,13 +20,8 @@ struct MoviesView: View {
         let p = "\(store.active?.id ?? "")|movie|"
         return store.favorites.filter { $0.hasPrefix(p) }.compactMap { lib.movieById[String($0.dropFirst(p.count))] }
     }
-    private var continueWatching: [Movie] {
-        let p = "\(store.active?.id ?? "")|movie-"
-        return store.resume.keys.filter { $0.hasPrefix(p) }.compactMap { lib.movieById[String($0.dropFirst(p.count))] }
-    }
     private var movies: [Movie] {
         switch selected {
-        case "__cont": return continueWatching
         case "__fav": return favs
         case "__all": return lib.catalog.movies
         default: return lib.movies(selected)
@@ -38,15 +34,20 @@ struct MoviesView: View {
                 CategoryColumn(items: categories, selected: $selected)
                     .frame(width: 520.k)
                 let list = movies
-                if list.isEmpty {
+                let cont = selected == "__all" ? wp.row("movie") : []
+                if list.isEmpty && cont.isEmpty {
                     EmptyState(icon: "film", text: lib.loading ? "جاري تحميل الأفلام…" : "ما فيه أفلام هنا")
                 } else {
                     ScrollView {
+                        ContinueRow(title: "كمّل فيلمك", entries: cont, onOpen: { e in
+                            play = .movie(lib.movieById[e.itemId] ?? Movie(id: e.itemId, name: e.name, poster: e.poster, categoryId: "",
+                                                                          url: e.url, rating: nil, streamId: nil))
+                        }, onRemove: { wp.remove($0) })
                         LazyVGrid(columns: posterColumns, spacing: 50.k) {
                             ForEach(list) { m in
                                 NavigationLink(value: m) {
                                     PosterCard(title: m.name, poster: m.poster, badge: m.rating.flatMap(ratingBadge),
-                                               progress: store.resumeTime("movie-" + m.id) > 0 ? 0.5 : 0)
+                                               progress: store.resumeTime("movie-" + m.id) > 0 ? wp.fraction("movie-" + m.id) : 0)
                                 }
                                 .cardButton()
                             }
@@ -61,6 +62,7 @@ struct MoviesView: View {
                 if let m = lib.catalog.movies.first { MovieDetailView(movie: m) }
             }
         }
+        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
         .onAppear { if Demo.on, Demo.open == "movie" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { demoOpen = true } } }
     }
 }
@@ -136,8 +138,10 @@ struct MovieDetailView: View {
 struct SeriesView: View {
     @ObservedObject private var lib = Library.shared
     @ObservedObject private var store = AppStore.shared
+    @ObservedObject private var wp = WatchProgress.shared
     @State private var selected = "__all"
     @State private var demoOpen = false
+    @State private var play: PlayItem?
 
     private var categories: [Category] {
         var c: [Category] = []
@@ -163,10 +167,13 @@ struct SeriesView: View {
                 CategoryColumn(items: categories, selected: $selected)
                     .frame(width: 520.k)
                 let items = list
-                if items.isEmpty {
+                let cont = selected == "__all" ? wp.row("series") : []
+                if items.isEmpty && cont.isEmpty {
                     EmptyState(icon: "rectangle.stack", text: lib.loading ? "جاري تحميل المسلسلات…" : "ما فيه مسلسلات هنا")
                 } else {
                     ScrollView {
+                        ContinueRow(title: "كمّل مسلسلك", entries: cont, onOpen: { e in Task { await resume(e) } },
+                                    onRemove: { wp.remove($0) })
                         LazyVGrid(columns: posterColumns, spacing: 50.k) {
                             ForEach(items) { s in
                                 NavigationLink(value: s) {
@@ -185,13 +192,78 @@ struct SeriesView: View {
                 if let s = lib.catalog.series.first { SeriesDetailView(series: s) }
             }
         }
+        .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
         .onAppear { if Demo.on, Demo.open == "series" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { demoOpen = true } } }
+    }
+
+    /// Plays the episode a Continue card points at, with its season around it so "next" works.
+    @MainActor private func resume(_ e: WatchProgress.Entry) async {
+        guard let saved = e.episode else { return }
+        let s = lib.seriesById[e.itemId] ?? Series(id: e.itemId, name: e.name, poster: e.poster, categoryId: "",
+                                                   plot: nil, rating: nil, seriesId: nil, episodes: nil)
+        var all = s.episodes ?? wp.episodesBySeries[s.id] ?? []
+        if all.isEmpty, let sid = s.seriesId, let acc = store.active {
+            all = (try? await XtreamClient(account: acc, liveFormat: store.settings.liveFormat).seriesEpisodes(sid)) ?? []
+        }
+        if !all.isEmpty { wp.episodesBySeries[s.id] = all }
+        let ep = all.first(where: { $0.id == saved.id }) ?? saved
+        let season = all.filter { $0.season == ep.season }
+        play = .episode(ep, series: s, list: season.contains(where: { $0.id == ep.id }) ? season : [ep])
+    }
+}
+
+/// "Continue" row: newest first, tap resumes, long-press (context menu) removes.
+struct ContinueRow: View {
+    let title: String
+    let entries: [WatchProgress.Entry]
+    let onOpen: (WatchProgress.Entry) -> Void
+    let onRemove: (WatchProgress.Entry) -> Void
+
+    static func subtitle(_ e: WatchProgress.Entry) -> String {
+        guard let ep = e.episode else {
+            return e.duration > 0 ? "باقي \(Int(((e.duration - e.position) / 60).rounded(.up))) د" : ""
+        }
+        let se = "S\(ep.season) · E\(ep.number)"
+        return e.position > 0 ? "\(se) · \(ep.title)" : "\(se) · الحلقة التالية"
+    }
+
+    var body: some View {
+        if !entries.isEmpty {
+            VStack(alignment: .leading, spacing: 14.k) {
+                Text(title).font(.th(38, .medium)).padding(.horizontal, 40.k)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 44.k) {
+                        ForEach(entries) { e in
+                            VStack(alignment: .leading, spacing: 10.k) {
+                                Button { onOpen(e) } label: {
+                                    PosterCard(title: e.name, poster: e.poster, progress: e.fraction)
+                                }
+                                .cardButton()
+                                .contextMenu {
+                                    Button(role: .destructive) { onRemove(e) } label: {
+                                        Label("إزالة من «\(title)»", systemImage: "xmark.circle")
+                                    }
+                                }
+                                Text(Self.subtitle(e)).font(.th(23)).foregroundStyle(.secondary).lineLimit(1)
+                                    .frame(width: 240.k, alignment: .leading)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 40.k)
+                    .padding(.vertical, 24.k)
+                }
+            }
+            .padding(.top, 30.k)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tvFocusSection()
+        }
     }
 }
 
 struct SeriesDetailView: View {
     let series: Series
     @ObservedObject private var store = AppStore.shared
+    @ObservedObject private var wp = WatchProgress.shared
     @State private var episodes: [Episode] = []
     @State private var season = 1
     @State private var loading = true
@@ -241,7 +313,13 @@ struct SeriesDetailView: View {
                                     Text("\(e.number). \(e.title)").font(.th(30, .medium)).lineLimit(1)
                                     if let p = e.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(2) }
                                     let r = store.resumeTime("ep-" + e.id)
-                                    if r > 0 { Text("متابعة من \(Fmt.clock(r))").font(.th(22)).foregroundStyle(Theme.accent) }
+                                    let pt = wp.point("ep-" + e.id)
+                                    if r > 0 {
+                                        Text("متابعة من \(Fmt.clock(r))").font(.th(22)).foregroundStyle(Theme.accent)
+                                        if let pt, pt.d > 0 { ProgressView(value: progressFraction(r, pt.d)).tint(Theme.accent).frame(maxWidth: 420.k) }
+                                    } else if let pt, isFinished(pt.p, pt.d) {
+                                        Text("تمت المشاهدة").font(.th(22)).foregroundStyle(.tertiary)
+                                    }
                                 }
                             }
                         }
@@ -262,6 +340,7 @@ struct SeriesDetailView: View {
         } else if let sid = series.seriesId, let acc = store.active {
             episodes = (try? await XtreamClient(account: acc, liveFormat: store.settings.liveFormat).seriesEpisodes(sid)) ?? []
         }
+        if !episodes.isEmpty { WatchProgress.shared.episodesBySeries[series.id] = episodes }
         season = seasons.first ?? 1
         loading = false
     }

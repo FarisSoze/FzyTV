@@ -6,6 +6,7 @@ import 'core/ui.dart';
 import 'screens/root.dart';
 import 'services/quality.dart';
 import 'services/store.dart';
+import 'services/watch_progress.dart';
 
 /// Shown in Settings; set at build time (--dart-define=APP_VERSION=1.1).
 const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.1');
@@ -15,6 +16,7 @@ Future<void> main() async {
   MediaKit.ensureInitialized();
   await windowManager.ensureInitialized();
   await AppStore.shared.init();
+  WatchProgress.shared.load(AppStore.shared.dataDir);
   QualityStore.shared.init();
   const options = WindowOptions(
     size: Size(1440, 860),

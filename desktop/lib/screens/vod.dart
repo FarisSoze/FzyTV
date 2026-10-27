@@ -6,6 +6,7 @@ import '../core/ui.dart';
 import '../player/player_screen.dart';
 import '../services/library.dart';
 import '../services/store.dart';
+import '../services/watch_progress.dart';
 import '../services/xtream.dart';
 import 'home.dart';
 import 'live.dart';
@@ -62,7 +63,7 @@ class PosterCard extends StatelessWidget {
 
 /// Category list + poster grid, shared by Movies and Series.
 class _VodBrowser<T> extends StatelessWidget {
-  const _VodBrowser({required this.cats, required this.selected, required this.onSelect, required this.items, required this.card, required this.emptyText, required this.icon});
+  const _VodBrowser({required this.cats, required this.selected, required this.onSelect, required this.items, required this.card, required this.emptyText, required this.icon, this.header});
   final List<Category> cats;
   final String selected;
   final ValueChanged<String> onSelect;
@@ -70,21 +71,93 @@ class _VodBrowser<T> extends StatelessWidget {
   final Widget Function(T) card;
   final String emptyText;
   final IconData icon;
+  /// Shown above the grid (the Continue row).
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
     return Row(children: [
       SizedBox(width: 330, child: CategoryColumn(items: cats, selected: selected, onSelect: onSelect)),
       Expanded(
-        child: items.isEmpty
+        child: items.isEmpty && header == null
             ? EmptyState(icon: icon, text: emptyText)
-            : GridView.builder(
+            : CustomScrollView(
                 key: PageStorageKey('grid-$selected'),
-                padding: const EdgeInsets.fromLTRB(30, 14, 20, 40),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 196, mainAxisExtent: 300, crossAxisSpacing: 22, mainAxisSpacing: 22),
-                itemCount: items.length,
-                itemBuilder: (_, i) => card(items[i]),
+                slivers: [
+                  if (header != null) SliverToBoxAdapter(child: header),
+                  if (items.isEmpty)
+                    SliverFillRemaining(hasScrollBody: false, child: EmptyState(icon: icon, text: emptyText))
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(30, 14, 20, 40),
+                      sliver: SliverGrid.builder(
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 196, mainAxisExtent: 300, crossAxisSpacing: 22, mainAxisSpacing: 22),
+                        itemCount: items.length,
+                        itemBuilder: (_, i) => card(items[i]),
+                      ),
+                    ),
+                ],
               ),
+      ),
+    ]);
+  }
+}
+
+/// "Continue" row: newest first, tap resumes, right-click / long-press removes.
+class ContinueRow extends StatelessWidget {
+  const ContinueRow({super.key, required this.title, required this.entries, required this.onOpen, required this.onRemove});
+  final String title;
+  final List<ContinueEntry> entries;
+  final void Function(ContinueEntry) onOpen;
+  final void Function(ContinueEntry) onRemove;
+
+  static String subtitle(ContinueEntry e) {
+    final ep = e.episode;
+    final left = e.duration > 0 ? 'باقي ${((e.duration - e.position) / 60).ceil()} د' : null;
+    if (ep == null) return left ?? '';
+    final se = 'S${ep.season} · E${ep.number}';
+    return e.position > 0 ? '$se · ${ep.title}' : '$se · الحلقة التالية';
+  }
+
+  Future<void> _askRemove(BuildContext context, ContinueEntry e) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('إزالة «${e.name}» من «$title»؟', style: th(18, w: 500)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text('إلغاء', style: th(15))),
+          TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(true), child: Text('إزالة', style: th(15, color: AppColors.accent))),
+        ],
+      ),
+    );
+    if (ok == true) onRemove(e);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(30, 16, 30, 6), child: Text(title, style: th(22, w: 500))),
+      SizedBox(
+        height: 322,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 8),
+          itemCount: entries.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 22),
+          itemBuilder: (context, i) {
+            final e = entries[i];
+            return Tap(
+              onTap: () => onOpen(e),
+              onSecondary: () => _askRemove(context, e),
+              radius: 14,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                PosterCard(title: e.name, poster: e.poster, progress: e.fraction, width: 170),
+                SizedBox(width: 170, child: Text(subtitle(e), style: th(13, color: AppColors.text2), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ]),
+            );
+          },
+        ),
       ),
     ]);
   }
@@ -102,7 +175,7 @@ class _MoviesViewState extends State<MoviesView> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Library.shared, AppStore.shared]),
+      listenable: Listenable.merge([Library.shared, AppStore.shared, WatchProgress.shared]),
       builder: (context, _) {
         final lib = Library.shared, store = AppStore.shared;
         final favs = store.favIds('movie').map((id) => lib.movieById[id]).whereType<Movie>().toList();
@@ -112,7 +185,16 @@ class _MoviesViewState extends State<MoviesView> {
           ...lib.catalog.movieCats,
         ];
         final list = switch (selected) { '__fav' => favs, '__all' => lib.catalog.movies, _ => lib.movies(selected) };
+        final acc = store.active?.id ?? '', wp = WatchProgress.shared;
         return _VodBrowser<Movie>(
+          header: selected == '__all'
+              ? ContinueRow(
+                  title: 'كمّل فيلمك',
+                  entries: wp.row(acc, 'movie'),
+                  onOpen: (e) => openPlayer(context, PlayMovie(lib.movieById[e.id] ?? Movie(id: e.id, name: e.name, poster: e.poster, categoryId: '', url: e.url))),
+                  onRemove: (e) => wp.remove(acc, 'movie', e.id),
+                )
+              : null,
           cats: cats,
           selected: selected,
           onSelect: (id) => setState(() => selected = id),
@@ -123,7 +205,7 @@ class _MoviesViewState extends State<MoviesView> {
             onTap: () => Navigator.of(context).push(fadeRoute(MovieDetailView(movie: m))),
             onSecondary: () => store.toggleFav('movie', m.id),
             radius: 14,
-            child: PosterCard(title: m.name, poster: m.poster, badge: ratingBadge(m.rating), progress: store.resumeTime('movie-${m.id}') > 0 ? 0.5 : 0),
+            child: PosterCard(title: m.name, poster: m.poster, badge: ratingBadge(m.rating), progress: store.resumeTime('movie-${m.id}') > 0 ? WatchProgress.shared.fraction(store.active?.id ?? '', 'movie-${m.id}') : 0),
           ),
         );
       },
@@ -143,7 +225,7 @@ class _SeriesViewState extends State<SeriesView> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Library.shared, AppStore.shared]),
+      listenable: Listenable.merge([Library.shared, AppStore.shared, WatchProgress.shared]),
       builder: (context, _) {
         final lib = Library.shared, store = AppStore.shared;
         final favs = store.favIds('series').map((id) => lib.seriesById[id]).whereType<Series>().toList();
@@ -153,7 +235,16 @@ class _SeriesViewState extends State<SeriesView> {
           ...lib.catalog.seriesCats,
         ];
         final list = switch (selected) { '__fav' => favs, '__all' => lib.catalog.series, _ => lib.series(selected) };
+        final acc = store.active?.id ?? '', wp = WatchProgress.shared;
         return _VodBrowser<Series>(
+          header: selected == '__all'
+              ? ContinueRow(
+                  title: 'كمّل مسلسلك',
+                  entries: wp.row(acc, 'series'),
+                  onOpen: (e) => _resumeSeries(context, e),
+                  onRemove: (e) => wp.remove(acc, 'series', e.id),
+                )
+              : null,
           cats: cats,
           selected: selected,
           onSelect: (id) => setState(() => selected = id),
@@ -170,6 +261,26 @@ class _SeriesViewState extends State<SeriesView> {
       },
     );
   }
+}
+
+/// Plays the episode a Continue card points at, with its season around it so "next" works.
+Future<void> _resumeSeries(BuildContext context, ContinueEntry e) async {
+  final saved = e.episode;
+  if (saved == null) return;
+  final lib = Library.shared, acc = AppStore.shared.active;
+  final s = lib.seriesById[e.id] ?? Series(id: e.id, name: e.name, poster: e.poster, categoryId: '');
+  var all = s.episodes;
+  if (all == null && s.seriesId != null && acc != null) {
+    try {
+      all = await XtreamClient(acc).seriesEpisodes(s.seriesId!);
+    } catch (_) {}
+  }
+  all ??= const [];
+  final ep = all.firstWhere((x) => x.id == saved.id, orElse: () => saved);
+  final season = all.where((x) => x.season == ep.season).toList();
+  final list = season.any((x) => x.id == ep.id) ? season : [ep];
+  if (!context.mounted) return;
+  await openPlayer(context, PlayEpisode(ep, s, list, all: all.isEmpty ? null : all));
 }
 
 /// Page frame for detail pages: background, back button, Escape to go back.
@@ -239,7 +350,7 @@ class _MovieDetailViewState extends State<MovieDetailView> {
   Widget build(BuildContext context) {
     final m = widget.movie;
     return ListenableBuilder(
-      listenable: AppStore.shared,
+      listenable: Listenable.merge([AppStore.shared, WatchProgress.shared]),
       builder: (context, _) {
         final store = AppStore.shared;
         final resume = store.resumeTime('movie-${m.id}');
@@ -340,7 +451,7 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
     final s = widget.series;
     final seasonEps = episodes.where((e) => e.season == season).toList();
     return ListenableBuilder(
-      listenable: AppStore.shared,
+      listenable: Listenable.merge([AppStore.shared, WatchProgress.shared]),
       builder: (context, _) {
         final store = AppStore.shared;
         final fav = store.isFav('series', s.id);
@@ -389,10 +500,12 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
                                 itemBuilder: (context, i) {
                                   final e = seasonEps[i];
                                   final r = store.resumeTime('ep-${e.id}');
+                                  final pt = WatchProgress.shared.point(store.active?.id ?? '', 'ep-${e.id}');
+                                  final seen = pt != null && isFinished(pt.position, pt.duration);
                                   return Padding(
                                     padding: const EdgeInsets.symmetric(vertical: 4),
                                     child: Tap(
-                                      onTap: () => openPlayer(context, PlayEpisode(e, s, seasonEps)),
+                                      onTap: () => openPlayer(context, PlayEpisode(e, s, seasonEps, all: episodes)),
                                       radius: 16,
                                       scale: 1.01,
                                       child: Container(
@@ -412,7 +525,16 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
                                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                               Text('${e.number}. ${e.title}', style: th(17, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
                                               if (e.plot != null) Text(e.plot!, style: th(14, color: AppColors.text2), maxLines: 2, overflow: TextOverflow.ellipsis),
-                                              if (r > 0) Text('متابعة من ${fmtClock(r)}', style: th(13, color: AppColors.accent)),
+                                              if (r > 0) Text('متابعة من ${fmtClock(r)}', style: th(13, color: AppColors.accent))
+                                              else if (seen) Text('تمت المشاهدة', style: th(13, color: AppColors.text3)),
+                                              if (r > 0 && pt != null && pt.duration > 0)
+                                                Padding(
+                                                  padding: const EdgeInsets.only(top: 6),
+                                                  child: ClipRRect(
+                                                    borderRadius: BorderRadius.circular(2),
+                                                    child: LinearProgressIndicator(value: progressFraction(r, pt.duration), minHeight: 3, color: AppColors.accent, backgroundColor: Colors.white12),
+                                                  ),
+                                                ),
                                             ]),
                                           ),
                                         ]),
