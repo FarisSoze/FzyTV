@@ -230,10 +230,12 @@ class PlayMovie extends PlayItem {
 }
 
 class PlayEpisode extends PlayItem {
-  const PlayEpisode(this.episode, this.series, this.list);
+  const PlayEpisode(this.episode, this.series, this.list, {this.all});
   final Episode episode;
   final Series series;
   final List<Episode> list;
+  /// Every episode of the series (all seasons), to find the next one after the last of a season.
+  final List<Episode>? all;
 }
 
 /// FNV-1a: the same id on every launch.
