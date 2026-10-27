@@ -21,6 +21,7 @@ final class EPGService: ObservableObject {
     private var xtream: [Int: (at: Date, items: [EPGItem])] = [:]
     private var inflight = Set<Int>()
     private var guideFor: String?
+    private var guideTask: Task<Void, Never>?
 
     func injectDemo(_ g: [String: [EPGItem]]) {
         DispatchQueue.main.async {
@@ -61,7 +62,8 @@ final class EPGService: ObservableObject {
     private func loadGuide(account: Account, url: URL, sport: Set<String>, other: Set<String>, force: Bool) {
         guard !sport.isEmpty || !other.isEmpty else { return }
         let path = GuideFile.dir.appendingPathComponent(account.id + ".xml")
-        Task.detached(priority: .utility) {
+        guideTask?.cancel()
+        guideTask = Task.detached(priority: .utility) {
             let result = await GuideFile.load(url: url, path: path, sport: sport, other: other,
                                               maxAge: force ? 0 : GuideFile.life)
             await MainActor.run {
@@ -72,6 +74,19 @@ final class EPGService: ObservableObject {
                 self.version += 1
             }
         }
+    }
+
+    /// Factory reset: stop the guide download and forget every guide (the files go with the Caches folder).
+    func reset() {
+        guideTask?.cancel()
+        guideTask = nil
+        account = nil
+        guideFor = nil
+        xtream = [:]
+        queue = []
+        guide = .empty
+        guideGen += 1
+        version += 1
     }
 
     /// Current and upcoming programmes (empty until loaded).

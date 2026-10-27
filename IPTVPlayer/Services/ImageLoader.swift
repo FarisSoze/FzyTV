@@ -21,6 +21,12 @@ final class ImageLoader {
         session = URLSession(configuration: c)
     }
 
+    /// Factory reset: forget downloaded logos and posters.
+    func clear() {
+        cache.removeAllObjects()
+        session.configuration.urlCache?.removeAllCachedResponses()
+    }
+
     func cached(_ url: String, _ px: CGFloat) -> UIImage? { cache.object(forKey: key(url, px)) }
 
     func load(_ url: String, _ px: CGFloat, done: @escaping (UIImage?) -> Void) {

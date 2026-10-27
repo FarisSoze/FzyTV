@@ -17,6 +17,9 @@ final class AppStore: ObservableObject {
         var askedFollows = false               // first-launch "what do you follow" done
         var competitionModes: [String: String] = [:] // ESPN league slug -> "all" or "clubs"; missing = not followed
         var followedClubs: Set<String> = []    // ESPN team ids (same keys as Windows, so backups move across)
+        var volume = 100                       // used on Windows only; kept so a Windows backup survives a round trip
+
+        private enum LegacyKeys: String, CodingKey { case followedLeagues, onlyMyClubs }
 
         init() {}
         // Missing keys (older backups / versions) fall back to defaults instead of failing.
@@ -34,6 +37,13 @@ final class AppStore: ObservableObject {
             competitionModes = ((try? c.decode([String: String].self, forKey: .competitionModes)) ?? [:])
                 .filter { $0.value == "all" || $0.value == "clubs" }
             followedClubs = (try? c.decode(Set<String>.self, forKey: .followedClubs)) ?? []
+            volume = (try? c.decode(Int.self, forKey: .volume)) ?? 100
+            // An earlier Windows build kept one mode for every followed competition.
+            if !c.contains(.competitionModes), let old = try? decoder.container(keyedBy: LegacyKeys.self),
+               let slugs = try? old.decode([String].self, forKey: .followedLeagues) {
+                let mode = ((try? old.decode(Bool.self, forKey: .onlyMyClubs)) ?? false) ? "clubs" : "all"
+                competitionModes = Dictionary(slugs.map { ($0, mode) }, uniquingKeysWith: { a, _ in a })
+            }
         }
     }
 
@@ -55,6 +65,23 @@ final class AppStore: ObservableObject {
         var resume: [String: Double]
         var recents: [String]
         var settings: Settings
+
+        init(accounts: [Account], activeId: String?, favorites: [String], resume: [String: Double],
+             recents: [String], settings: Settings) {
+            self.accounts = accounts; self.activeId = activeId; self.favorites = favorites
+            self.resume = resume; self.recents = recents; self.settings = settings
+        }
+
+        // Like Windows: a missing list is empty, but a value of the wrong type fails the whole file.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            accounts = try c.decode([Account].self, forKey: .accounts)
+            activeId = try c.decodeIfPresent(String.self, forKey: .activeId)
+            favorites = try c.decodeIfPresent([String].self, forKey: .favorites) ?? []
+            resume = try c.decodeIfPresent([String: Double].self, forKey: .resume) ?? [:]
+            recents = try c.decodeIfPresent([String].self, forKey: .recents) ?? []
+            settings = try c.decodeIfPresent(Settings.self, forKey: .settings) ?? Settings()
+        }
     }
 
     private init() {
@@ -111,22 +138,78 @@ final class AppStore: ObservableObject {
     }
 
     // MARK: Backup (exported to the phone, so a reinstall with a new certificate loses nothing)
+    /// Backup version 2: the same keys and values as the Windows backup (desktop/lib/services/store.dart),
+    /// so a backup made on one platform restores on the other.
+    static let backupVersion = 2
+
     func exportJSON() -> Data {
         let s = Snapshot(accounts: accounts, activeId: activeId, favorites: favorites,
                          resume: resume, recents: recents, settings: settings)
-        let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return (try? enc.encode(s)) ?? Data("{}".utf8)
+        guard let data = try? JSONEncoder().encode(s),
+              var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Data("{}".utf8) }
+        json["backupVersion"] = Self.backupVersion
+        json["watchProgress"] = WatchProgress.shared.exportPortable()
+        return (try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]))
+            ?? Data("{}".utf8)
     }
 
+    /// Restores a backup (version 1 or 2, Apple or Windows). Everything is checked before anything changes:
+    /// a broken file returns false and leaves the app as it was. Settings missing from the file keep their
+    /// current values; Continue watching is replaced only when the file has it.
     @discardableResult
     func importJSON(_ data: Data) -> Bool {
-        guard let s = try? JSONDecoder().decode(Snapshot.self, from: data) else { return false }
+        guard var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              json["accounts"] is [Any] else { return false }
+        if let v = json["backupVersion"], !(v is NSNull) {
+            guard let n = v as? NSNumber, !isBool(n), n.doubleValue == n.doubleValue.rounded(), n.intValue >= 1 else { return false }
+        }
+        var progress: WatchProgress.Portable?
+        if let raw = json["watchProgress"], !(raw is NSNull) {
+            guard let p = WatchProgress.decodePortable(raw) else { return false }
+            progress = p
+        }
+        if let raw = json["settings"], !(raw is NSNull) {
+            guard var incoming = raw as? [String: Any] else { return false }
+            if !incoming.keys.contains("competitionModes") && incoming.keys.contains("followedLeagues") {
+                // Old Windows file: let the decoder convert followedLeagues instead of keeping today's modes.
+                var current = currentSettingsJSON()
+                current["competitionModes"] = nil
+                incoming = current.merging(incoming) { _, new in new }
+            } else {
+                incoming = currentSettingsJSON().merging(incoming) { _, new in new }
+            }
+            json["settings"] = incoming
+        } else {
+            json["settings"] = currentSettingsJSON()
+        }
+        json.removeValue(forKey: "watchProgress")
+        guard JSONSerialization.isValidJSONObject(json),
+              let clean = try? JSONSerialization.data(withJSONObject: json),
+              let s = try? JSONDecoder().decode(Snapshot.self, from: clean) else { return false }
         loading = true
         apply(s)
         loading = false
+        if let p = progress { WatchProgress.shared.restorePortable(p) }
         save()
         return true
+    }
+
+    private func currentSettingsJSON() -> [String: Any] {
+        guard let d = try? JSONEncoder().encode(settings),
+              let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return [:] }
+        return j
+    }
+
+    private func isBool(_ n: NSNumber) -> Bool { CFGetTypeID(n) == CFBooleanGetTypeID() }
+
+    /// Factory reset of the saved state (see FactoryReset for the caches and services).
+    /// No account and default settings, so the app shows the first-run screens again.
+    func eraseAllData() {
+        loading = true
+        accounts = []; activeId = nil; favorites = []; favSet = []
+        resume = [:]; recents = []; settings = Settings()
+        loading = false
+        UserDefaults.standard.removeObject(forKey: key)
     }
 
     private func apply(_ s: Snapshot) {

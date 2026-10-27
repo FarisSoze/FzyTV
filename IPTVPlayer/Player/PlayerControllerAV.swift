@@ -30,7 +30,11 @@ final class PlayerController: NSObject, ObservableObject {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, policy: AudioPolicy.longForm, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
         view.backgroundColor = .black
+        NotificationCenter.default.addObserver(self, selector: #selector(stopForReset), name: .fzyStopAllPlayback, object: nil)
     }
+
+    /// Factory reset: stop whatever is playing.
+    @objc private func stopForReset() { stop() }
 
     func play(_ urlString: String, startAt: Double = 0, live: Bool) {
         guard let url = URL(string: urlString) else { failed = true; return }

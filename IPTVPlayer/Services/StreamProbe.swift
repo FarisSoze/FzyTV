@@ -47,6 +47,15 @@ final class QualityStore: ObservableObject {
         if let d = try? Data(contentsOf: file), let m = try? JSONDecoder().decode([String: Quality].self, from: d) { map = m }
     }
 
+    /// Factory reset: forget measured qualities.
+    func clear() {
+        map = [:]
+        queue = []
+        failed = [:]
+        try? FileManager.default.removeItem(at: file)
+        version += 1
+    }
+
     /// Known quality, or a guess from the channel name.
     func quality(_ ch: Channel) -> Quality? {
         if let q = map[ch.url] { return q }

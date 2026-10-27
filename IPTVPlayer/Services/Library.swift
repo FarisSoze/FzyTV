@@ -88,6 +88,18 @@ final class Library: ObservableObject {
         }
     }
 
+    /// Factory reset: stop loading and show no lists.
+    func reset() {
+        task?.cancel()
+        task = nil
+        loadedAccount = nil
+        accountInfo = nil
+        error = nil
+        loading = false
+        apply(Catalog())
+        clearCache()
+    }
+
     func clearCache() {
         try? FileManager.default.removeItem(at: cacheDir)
     }

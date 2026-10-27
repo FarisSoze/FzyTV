@@ -47,7 +47,11 @@ final class PlayerController: NSObject, ObservableObject {
         super.init()
         AudioOut.activate()
         player.drawable = view
+        NotificationCenter.default.addObserver(self, selector: #selector(stopForReset), name: .fzyStopAllPlayback, object: nil)
     }
+
+    /// Factory reset: stop whatever is playing.
+    @objc private func stopForReset() { stop() }
 
     deinit { poll?.invalidate() }
 
