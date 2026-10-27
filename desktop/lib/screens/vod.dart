@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/platform.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
 import '../player/player_screen.dart';
@@ -296,6 +297,7 @@ class DetailFrame extends StatelessWidget {
             bindings: {
               const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
               const SingleActivator(LogicalKeyboardKey.backspace): () => Navigator.of(context).maybePop(),
+              if (isTv) const SingleActivator(LogicalKeyboardKey.browserBack): () => Navigator.of(context).maybePop(),
             },
             child: Focus(
               autofocus: true,

@@ -1,85 +1,27 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../core/models.dart';
 import '../core/net.dart';
-import '../services/library.dart';
 import '../services/store.dart';
-
-/// Technical details of the stream being played.
-class StreamStats {
-  String videoCodec = '—', resolution = '—', nominalFps = '—', measuredFps = '—', bitrate = '—';
-  String audioCodec = '—', audioDetail = '—', scanType = '—', decoder = '—';
-  int dropped = 0, width = 0, height = 0;
-  double fps = 0;
-  String codecShort = '';
-}
-
-String codecName(String c) {
-  switch (c.toLowerCase()) {
-    case 'h264':
-      return 'H.264 (AVC)';
-    case 'hevc':
-    case 'h265':
-      return 'H.265 (HEVC)';
-    case 'mpeg2video':
-      return 'MPEG-2';
-    case 'mpeg4':
-      return 'MPEG-4';
-    case 'av1':
-      return 'AV1';
-    case 'vp9':
-      return 'VP9';
-    case 'aac':
-      return 'AAC';
-    case 'ac3':
-      return 'AC-3 (Dolby Digital)';
-    case 'eac3':
-      return 'E-AC-3 (Dolby Digital+)';
-    case 'mp2':
-    case 'mp3':
-      return 'MPEG Audio (MP2/MP3)';
-    case 'opus':
-      return 'Opus';
-    case 'dts':
-      return 'DTS';
-    case 'flac':
-      return 'FLAC';
-    case '':
-      return '—';
-  }
-  return c.toUpperCase();
-}
-
-String resolutionLabel(int h) => h >= 2000 ? '4K' : h >= 1400 ? '1440p' : h >= 1000 ? '1080p' : h >= 700 ? '720p' : h >= 540 ? '576p' : 'SD';
-
-String channelsLabel(int n) => switch (n) { 1 => 'Mono', 2 => 'Stereo', 6 => '5.1', 8 => '7.1', _ => '$n ch' };
+import 'controller.dart';
 
 /// One mpv player plus an optional second one that only plays the sound of another channel.
-class PlayerController extends ChangeNotifier {
-  static final Set<PlayerController> _active = {};
-
-  /// True while a player screen is open (its stream is one of the account's connections).
-  static bool get anyOpen => _active.isNotEmpty;
-
-  static Future<void> stopAll() async {
-    await Future.wait(_active.toList().map((controller) async {
-      await controller.player.stop();
-      await controller._ext?.stop();
-    }));
-  }
-
-  /// App exit: stop and free every mpv player (main and external audio) so their streams close.
-  static Future<void> closeAll() async {
-    await Future.wait(_active.toList().map((controller) => controller._close()));
+class MpvController extends PlayerController {
+  @override
+  Future<void> stop() async {
+    await player.stop();
+    await _ext?.stop();
   }
 
   bool _closed = false;
 
-  Future<void> _close() async {
+  /// App exit: stop and free every mpv player (main and external audio) so their streams close.
+  @override
+  Future<void> close() async {
     if (_closed) return;
     _closed = true;
     _statsTimer?.cancel();
@@ -94,8 +36,7 @@ class PlayerController extends ChangeNotifier {
     ]);
   }
 
-  PlayerController() {
-    _active.add(this);
+  MpvController() : super.base() {
     player = Player(configuration: const PlayerConfiguration(title: 'FzyTV', bufferSize: 64 * 1024 * 1024));
     video = VideoController(player);
     _subs.addAll([
@@ -132,22 +73,27 @@ class PlayerController extends ChangeNotifier {
   late final VideoController video;
   final List<StreamSubscription> _subs = [];
   Duration? _pendingStart;
-  bool failed = false;
-  bool live = false;
-  int volume = 100;
-  StreamStats stats = StreamStats();
   Timer? _statsTimer;
 
   // Sound from another channel
   Player? _ext;
-  Channel? externalAudio;
-  bool externalFailed = false;
-  double audioDelay = 0; // seconds, + = later
 
+  @override
+  Stream<bool> get completed => player.stream.completed;
+  @override
+  Stream<Duration> get positionStream => player.stream.position;
+  @override
+  Widget view() => Video(controller: video, controls: NoVideoControls, fill: Colors.black);
+  @override
+  bool get supportsExternalAudio => true;
+
+  @override
   bool get isPlaying => player.state.playing;
+  @override
   bool get isLoading => player.state.buffering;
 
   /// Show the spinner only when the picture isn't moving (a live stream can report "buffering" while playing fine).
+  @override
   bool get stalled {
     if (!player.state.buffering && player.state.playing) return false;
     if (stats.height == 0) return true;
@@ -156,11 +102,14 @@ class PlayerController extends ChangeNotifier {
 
   DateTime _lastMove = DateTime.now();
   Duration _lastPos = Duration.zero;
+  @override
   double get time => player.state.position.inMilliseconds / 1000;
+  @override
   double get length => player.state.duration.inMilliseconds / 1000;
 
   NativePlayer? get _native => player.platform is NativePlayer ? player.platform as NativePlayer : null;
 
+  @override
   Future<void> play(String url, {double startAt = 0, required bool live}) async {
     this.live = live;
     failed = false;
@@ -182,20 +131,24 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   void togglePause() {
     player.playOrPause();
   }
 
+  @override
   void seekBy(double seconds) {
     final t = (time + seconds).clamp(0, length > 0 ? length - 1 : 0).toDouble();
     player.seek(Duration(milliseconds: (t * 1000).round()));
   }
 
+  @override
   void seekTo(double fraction) {
     if (length <= 0) return;
     player.seek(Duration(milliseconds: (fraction.clamp(0, 1) * length * 1000).round()));
   }
 
+  @override
   void setVolume(int v) {
     volume = v.clamp(0, 100);
     if (externalAudio != null) {
@@ -208,22 +161,38 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void changeVolume(int by) => setVolume(volume + by);
-
   // Tracks
-  List<AudioTrack> get audioTracks => player.state.tracks.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
-  List<SubtitleTrack> get subtitleTracks => player.state.tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
+  List<AudioTrack> get _audio => player.state.tracks.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
+  List<SubtitleTrack> get _subtitles => player.state.tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
+  @override
+  List<MediaTrack> get audioTracks => [for (final t in _audio) MediaTrack(t.id, title: t.title, language: t.language)];
+  @override
+  List<MediaTrack> get subtitleTracks => [for (final t in _subtitles) MediaTrack(t.id, title: t.title, language: t.language)];
+  @override
   String get currentAudio => player.state.track.audio.id;
+  @override
   String get currentSubtitle => player.state.track.subtitle.id;
 
-  void setAudio(AudioTrack t) {
+  @override
+  void setAudio(MediaTrack t) {
+    final track = _audio.where((a) => a.id == t.id).firstOrNull;
+    if (track == null) return;
     if (externalAudio != null) stopExternalAudio();
-    player.setAudioTrack(t);
+    player.setAudioTrack(track);
   }
 
-  void setSubtitle(SubtitleTrack t) => player.setSubtitleTrack(t);
+  @override
+  void setSubtitle(MediaTrack? t) {
+    if (t == null) {
+      player.setSubtitleTrack(SubtitleTrack.no());
+      return;
+    }
+    final track = _subtitles.where((s) => s.id == t.id).firstOrNull;
+    if (track != null) player.setSubtitleTrack(track);
+  }
 
   /// Plays the sound of another channel instead of this one (e.g. another commentator).
+  @override
   Future<void> startExternalAudio(Channel ch) async {
     externalFailed = false;
     _ext ??= Player(configuration: const PlayerConfiguration(title: 'FzyTV audio', bufferSize: 16 * 1024 * 1024));
@@ -248,6 +217,7 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   Future<void> stopExternalAudio() async {
     externalAudio = null;
     externalFailed = false;
@@ -257,6 +227,7 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   Future<void> setAudioDelay(double seconds) async {
     audioDelay = (seconds * 4).round() / 4;
     final e = _ext;
@@ -312,11 +283,6 @@ class PlayerController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _active.remove(this);
-    // The panel needs a moment to drop the stream before the count is right.
-    Future.delayed(const Duration(seconds: 3), () {
-      if (_active.isEmpty) Library.shared.refreshConnections();
-    });
     _statsTimer?.cancel();
     for (final s in _subs) {
       s.cancel();

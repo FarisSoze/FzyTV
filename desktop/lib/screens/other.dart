@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../core/platform.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
 import '../main.dart';
@@ -304,8 +305,9 @@ class _SettingsViewState extends State<SettingsView> {
               _section('القوائم والنسخ الاحتياطي', [
                 Wrap(spacing: 12, runSpacing: 12, children: [
                   GlassButton(icon: Icons.refresh_rounded, label: 'تحديث القوائم الحين', size: 15, onTap: () => Library.shared.load(store.active, force: true)),
-                  GlassButton(icon: Icons.download_rounded, label: 'حفظ نسخة احتياطية', size: 15, onTap: () => exportBackup(context)),
-                  GlassButton(icon: Icons.upload_rounded, label: 'استرجاع نسخة احتياطية', size: 15, onTap: () => restoreBackup(context)),
+                  // No file picker on the TV.
+                  if (!isTv) GlassButton(icon: Icons.download_rounded, label: 'حفظ نسخة احتياطية', size: 15, onTap: () => exportBackup(context)),
+                  if (!isTv) GlassButton(icon: Icons.upload_rounded, label: 'استرجاع نسخة احتياطية', size: 15, onTap: () => restoreBackup(context)),
                 ]),
                 const SizedBox(height: 8),
                 Text('النسخة الاحتياطية نفسها تشتغل على Apple TV وعلى ويندوز.', style: th(14, color: AppColors.text3)),

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/platform.dart';
 import '../core/conn_status.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
@@ -461,7 +461,7 @@ class AllMatchesView extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: CallbackShortcuts(
-          bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
+          bindings: backBindings(() => Navigator.of(context).maybePop()),
           child: Focus(
             autofocus: true,
             child: ListenableBuilder(
@@ -543,7 +543,7 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
     return Scaffold(
       body: AppBackground(
         child: CallbackShortcuts(
-          bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
+          bindings: backBindings(() => Navigator.of(context).maybePop()),
           child: Padding(
             padding: const EdgeInsets.all(36),
             child: Glass(
