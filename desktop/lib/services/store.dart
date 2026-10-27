@@ -287,6 +287,17 @@ class AppStore extends ChangeNotifier {
     });
   }
 
+  /// Writes a save that is still waiting, so quitting the app keeps it.
+  void flushPending() {
+    if (!_pending) return;
+    _pending = false;
+    try {
+      final tmp = File('${_file.path}.tmp');
+      tmp.writeAsStringSync(jsonEncode(_snapshot()));
+      tmp.renameSync(_file.path);
+    } catch (_) {}
+  }
+
   /// Erase only the application's own support directory and return to first run.
   Future<void> eraseAllData() async {
     _saveGeneration++;

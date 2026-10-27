@@ -68,6 +68,28 @@ class PlayerController extends ChangeNotifier {
     }));
   }
 
+  /// App exit: stop and free every mpv player (main and external audio) so their streams close.
+  static Future<void> closeAll() async {
+    await Future.wait(_active.toList().map((controller) => controller._close()));
+  }
+
+  bool _closed = false;
+
+  Future<void> _close() async {
+    if (_closed) return;
+    _closed = true;
+    _statsTimer?.cancel();
+    final ext = _ext;
+    await Future.wait([
+      player.stop().catchError((_) {}),
+      if (ext != null) ext.stop().catchError((_) {}),
+    ]);
+    await Future.wait([
+      player.dispose().catchError((_) {}),
+      if (ext != null) ext.dispose().catchError((_) {}),
+    ]);
+  }
+
   PlayerController() {
     _active.add(this);
     player = Player(configuration: const PlayerConfiguration(title: 'FzyTV', bufferSize: 64 * 1024 * 1024));
@@ -291,8 +313,11 @@ class PlayerController extends ChangeNotifier {
     for (final s in _subs) {
       s.cancel();
     }
-    player.dispose();
-    _ext?.dispose();
+    if (!_closed) {
+      _closed = true;
+      player.dispose();
+      _ext?.dispose();
+    }
     super.dispose();
   }
 }

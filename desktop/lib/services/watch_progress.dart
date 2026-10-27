@@ -229,4 +229,16 @@ class WatchProgress extends ChangeNotifier {
       } catch (_) {}
     });
   }
+
+  /// Writes a save that is still waiting, so quitting the app keeps it.
+  void flushPending() {
+    final f = _file;
+    if (f == null || !_pending) return;
+    _pending = false;
+    try {
+      final tmp = File('${f.path}.tmp');
+      tmp.writeAsStringSync(jsonEncode(toJson()));
+      tmp.renameSync(f.path);
+    } catch (_) {}
+  }
 }

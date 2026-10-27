@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'core/app_exit.dart';
 import 'core/ui.dart';
 import 'screens/root.dart';
 import 'services/quality.dart';
@@ -15,6 +16,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   await windowManager.ensureInitialized();
+  await AppExit.shared.install();
   await AppStore.shared.init();
   WatchProgress.shared.load(AppStore.shared.dataDir);
   QualityStore.shared.init();
