@@ -5,16 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/models.dart';
+import 'watch_progress.dart';
 
 class Settings {
   bool showStats = false; // stream info panel always on
   String liveFormat = 'ts'; // "ts" (fastest) or "m3u8"
   int bufferMs = 1000; // network caching
   bool autoplayNext = true;
-  bool probeQuality = true; // read a second of a focused channel to show "4K · 50"
+  bool probeQuality =
+      true; // read a second of a focused channel to show "4K · 50"
   String userName = '';
   bool askedName = false;
   bool askedFollows = false;
+
   /// ESPN league slug -> 'all' or 'clubs'. A missing slug is not followed.
   Map<String, String> competitionModes = {};
   Set<String> followedClubs = {};
@@ -24,10 +27,18 @@ class Settings {
   Map<String, String> matchPicks = {};
 
   Map<String, dynamic> toJson() => {
-        'showStats': showStats, 'liveFormat': liveFormat, 'bufferMs': bufferMs, 'autoplayNext': autoplayNext,
-        'probeQuality': probeQuality, 'userName': userName, 'askedName': askedName, 'volume': volume,
-        'matchPicks': matchPicks, 'askedFollows': askedFollows,
-        'competitionModes': competitionModes, 'followedClubs': followedClubs.toList(),
+        'showStats': showStats,
+        'liveFormat': liveFormat,
+        'bufferMs': bufferMs,
+        'autoplayNext': autoplayNext,
+        'probeQuality': probeQuality,
+        'userName': userName,
+        'askedName': askedName,
+        'volume': volume,
+        'matchPicks': matchPicks,
+        'askedFollows': askedFollows,
+        'competitionModes': competitionModes,
+        'followedClubs': followedClubs.toList(),
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -37,23 +48,40 @@ class Settings {
     s.showStats = j['showStats'] is bool ? j['showStats'] as bool : false;
     s.liveFormat = j['liveFormat'] is String ? j['liveFormat'] as String : 'ts';
     s.bufferMs = j['bufferMs'] is int ? j['bufferMs'] as int : 1000;
-    s.autoplayNext = j['autoplayNext'] is bool ? j['autoplayNext'] as bool : true;
-    s.probeQuality = j['probeQuality'] is bool ? j['probeQuality'] as bool : true;
+    s.autoplayNext =
+        j['autoplayNext'] is bool ? j['autoplayNext'] as bool : true;
+    s.probeQuality =
+        j['probeQuality'] is bool ? j['probeQuality'] as bool : true;
     s.userName = j['userName'] is String ? j['userName'] as String : '';
     s.askedName = j['askedName'] is bool ? j['askedName'] as bool : false;
-    s.askedFollows = j['askedFollows'] is bool ? j['askedFollows'] as bool : false;
+    s.askedFollows =
+        j['askedFollows'] is bool ? j['askedFollows'] as bool : false;
     final modes = j['competitionModes'];
     if (modes is Map) {
-      s.competitionModes = {for (final e in modes.entries) if (e.key is String && (e.value == 'all' || e.value == 'clubs')) e.key as String: e.value as String};
+      s.competitionModes = {
+        for (final e in modes.entries)
+          if (e.key is String && (e.value == 'all' || e.value == 'clubs'))
+            e.key as String: e.value as String
+      };
     } else if (j['followedLeagues'] is List) {
       // An earlier Windows build used one mode for every selected competition.
       final mode = j['onlyMyClubs'] == true ? 'clubs' : 'all';
-      s.competitionModes = {for (final slug in (j['followedLeagues'] as List).whereType<String>()) slug: mode};
+      s.competitionModes = {
+        for (final slug in (j['followedLeagues'] as List).whereType<String>())
+          slug: mode
+      };
     }
-    s.followedClubs = (j['followedClubs'] is List ? j['followedClubs'] as List : []).whereType<String>().toSet();
+    s.followedClubs =
+        (j['followedClubs'] is List ? j['followedClubs'] as List : [])
+            .whereType<String>()
+            .toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
     final picks = j['matchPicks'];
-    if (picks is Map) s.matchPicks = {for (final e in picks.entries) if (e.value is String) '${e.key}': e.value as String};
+    if (picks is Map)
+      s.matchPicks = {
+        for (final e in picks.entries)
+          if (e.value is String) '${e.key}': e.value as String
+      };
     return s;
   }
 }
@@ -78,10 +106,13 @@ class AppStore extends ChangeNotifier {
   Future<void> init() async {
     // FZYTV_DATA=<folder> runs the app with separate data (testing without touching the real settings).
     final override = Platform.environment['FZYTV_DATA'];
-    dataDir = override != null && override.isNotEmpty ? Directory(override) : await getApplicationSupportDirectory();
+    dataDir = override != null && override.isNotEmpty
+        ? Directory(override)
+        : await getApplicationSupportDirectory();
     if (!dataDir.existsSync()) dataDir.createSync(recursive: true);
     try {
-      if (_file.existsSync()) _apply(jsonDecode(_file.readAsStringSync()) as Map<String, dynamic>);
+      if (_file.existsSync())
+        _apply(jsonDecode(_file.readAsStringSync()) as Map<String, dynamic>);
     } catch (_) {}
   }
 
@@ -109,7 +140,10 @@ class AppStore extends ChangeNotifier {
 
   List<String> favIds(String kind) {
     final p = '${active?.id ?? ''}|$kind|';
-    return favorites.where((f) => f.startsWith(p)).map((f) => f.substring(p.length)).toList();
+    return favorites
+        .where((f) => f.startsWith(p))
+        .map((f) => f.substring(p.length))
+        .toList();
   }
 
   String _resumeKey(String id) => '${active?.id ?? ''}|$id';
@@ -137,9 +171,17 @@ class AppStore extends ChangeNotifier {
 
   // Accounts
   void add(Account a) {
-    final i = accounts.indexWhere((x) => x.server == a.server && x.username == a.username);
+    final i = accounts
+        .indexWhere((x) => x.server == a.server && x.username == a.username);
     if (i >= 0) {
-      accounts[i] = Account(id: accounts[i].id, name: a.name, kind: a.kind, server: a.server, username: a.username, password: a.password, epgUrl: a.epgUrl);
+      accounts[i] = Account(
+          id: accounts[i].id,
+          name: a.name,
+          kind: a.kind,
+          server: a.server,
+          username: a.username,
+          password: a.password,
+          epgUrl: a.epgUrl);
       activeId = accounts[i].id;
     } else {
       accounts.add(a);
@@ -158,21 +200,33 @@ class AppStore extends ChangeNotifier {
 
   // Backup
   Map<String, dynamic> _snapshot() => {
+        'backupVersion': 2,
         'accounts': accounts.map((a) => a.toJson()).toList(),
         'activeId': activeId,
         'favorites': favorites,
         'resume': resume,
         'recents': recents,
         'settings': settings.toJson(),
+        'watchProgress': WatchProgress.shared.toJson(),
       };
 
-  String exportJson() => const JsonEncoder.withIndent('  ').convert(_snapshot());
+  String exportJson() =>
+      const JsonEncoder.withIndent('  ').convert(_snapshot());
 
   bool importJson(String text) {
     try {
       final j = jsonDecode(text) as Map<String, dynamic>;
       if (j['accounts'] is! List) return false;
-      _apply(j);
+      final version = j['backupVersion'] ?? 1;
+      if (version is! int || version < 1) return false;
+      if (j['watchProgress'] != null && j['watchProgress'] is! Map)
+        return false;
+      // Validate both sections before changing either one.
+      if (j['watchProgress'] is Map)
+        WatchProgress().applyJson(j['watchProgress'] as Map);
+      _apply(j, preserveMissingSettings: true);
+      if (j['watchProgress'] is Map)
+        WatchProgress.shared.replaceJson(j['watchProgress'] as Map);
       changed();
       return true;
     } catch (_) {
@@ -180,14 +234,34 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  void _apply(Map<String, dynamic> j) {
-    accounts = ((j['accounts'] as List?) ?? []).map((e) => Account.fromJson(e as Map<String, dynamic>)).toList();
-    activeId = j['activeId'] as String?;
-    favorites = ((j['favorites'] as List?) ?? []).cast<String>().toList();
-    _favSet = favorites.toSet();
-    resume = ((j['resume'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as num).toDouble()));
-    recents = ((j['recents'] as List?) ?? []).cast<String>().toList();
-    settings = Settings.fromJson(j['settings'] as Map<String, dynamic>?);
+  void _apply(Map<String, dynamic> j, {bool preserveMissingSettings = false}) {
+    final nextAccounts = ((j['accounts'] as List?) ?? [])
+        .map((e) => Account.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final nextActiveId = j['activeId'] as String?;
+    final nextFavorites =
+        ((j['favorites'] as List?) ?? []).cast<String>().toList();
+    final nextResume = ((j['resume'] as Map?) ?? {})
+        .map((k, v) => MapEntry(k as String, (v as num).toDouble()));
+    final nextRecents = ((j['recents'] as List?) ?? []).cast<String>().toList();
+    final rawSettings = j['settings'] as Map<String, dynamic>?;
+    final mergedSettings = preserveMissingSettings
+        ? <String, dynamic>{...settings.toJson(), ...?rawSettings}
+        : rawSettings;
+    if (preserveMissingSettings &&
+        rawSettings != null &&
+        !rawSettings.containsKey('competitionModes') &&
+        rawSettings.containsKey('followedLeagues')) {
+      mergedSettings!.remove('competitionModes');
+    }
+    final nextSettings = Settings.fromJson(mergedSettings);
+    accounts = nextAccounts;
+    activeId = nextActiveId;
+    favorites = nextFavorites;
+    _favSet = nextFavorites.toSet();
+    resume = nextResume;
+    recents = nextRecents;
+    settings = nextSettings;
   }
 
   /// Something visible changed: redraw and save.

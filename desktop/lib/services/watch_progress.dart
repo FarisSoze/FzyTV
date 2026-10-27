@@ -115,6 +115,15 @@ class WatchProgress extends ChangeNotifier {
     }
   }
 
+  /// Restore a backup and write it to the separate progress file.
+  void replaceJson(Map j) {
+    _saveGeneration++;
+    _pending = false;
+    applyJson(j);
+    notifyListeners();
+    _saveSoon();
+  }
+
   Map<String, dynamic> toJson() => {
         'points': points.map((k, v) => MapEntry(k, v.toJson())),
         'entries': entries.map((k, v) => MapEntry(k, v.toJson())),
