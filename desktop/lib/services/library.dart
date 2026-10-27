@@ -52,6 +52,10 @@ class Library extends ChangeNotifier {
   bool loading = false;
   String? error;
   AccountInfo? accountInfo;
+
+  /// HTTP status of the last failed player_api call (401/403 = subscription refused), else null.
+  int? accountError;
+  bool _infoBusy = false;
   String? _loadedAccount;
   int _gen = 0;
   final Set<Future<void>> _jobs = {};
@@ -82,6 +86,10 @@ class Library extends ChangeNotifier {
     }
     final switching = _loadedAccount != account.id;
     _loadedAccount = account.id;
+    if (switching) {
+      accountInfo = null;
+      accountError = null;
+    }
     refreshAccountInfo(account);
     final file = _cacheFile(account);
     Catalog? cached;
@@ -145,6 +153,7 @@ class Library extends ChangeNotifier {
     _ix = _Indexed(Catalog());
     _loadedAccount = null;
     accountInfo = null;
+    accountError = null;
     loading = false;
     error = null;
     notifyListeners();
@@ -154,14 +163,35 @@ class Library extends ChangeNotifier {
     final generation = _gen;
     if (account.kind != AccountKind.xtream) {
       accountInfo = null;
+      accountError = null;
       notifyListeners();
       return;
     }
-    final info = await XtreamClient(account).accountInfo();
-    if (generation != _gen) return;
-    if (info != null) {
-      accountInfo = info;
+    AccountInfo? info;
+    int? err;
+    try {
+      info = await XtreamClient(account).accountInfo();
+    } on NetError catch (e) {
+      err = e.code;
+    }
+    if (generation != _gen || AppStore.shared.active?.id != account.id) return;
+    if (info != null || err != null) {
+      if (info != null) accountInfo = info;
+      accountError = err;
       notifyListeners();
+    }
+  }
+
+  /// Connection count only: one player_api call for the active account, no list reload.
+  /// Called on start, when the window comes back, every 60 s on home and after playback stops.
+  Future<void> refreshConnections() async {
+    final acc = AppStore.shared.active;
+    if (acc == null || _infoBusy) return;
+    _infoBusy = true;
+    try {
+      await refreshAccountInfo(acc);
+    } finally {
+      _infoBusy = false;
     }
   }
 

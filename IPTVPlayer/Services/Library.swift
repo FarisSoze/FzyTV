@@ -9,6 +9,9 @@ final class Library: ObservableObject {
     @Published private(set) var loading = false
     /// Subscription status, refreshed on every launch (not only with the channel list).
     @Published private(set) var accountInfo: AccountInfo?
+    /// HTTP status of the last failed player_api call (401/403 = subscription refused), else nil.
+    @Published private(set) var accountError: Int?
+    private var infoBusy = false
     @Published var error: String?
 
     // Grouped once, so switching category is instant even with 50k items.
@@ -34,6 +37,7 @@ final class Library: ObservableObject {
         guard let account = account else { apply(Catalog()); loadedAccount = nil; return }
         let switching = loadedAccount != account.id
         loadedAccount = account.id
+        if switching { accountInfo = nil; accountError = nil }
         refreshAccountInfo(account)
         if account.server == Demo.server {          // simulator screenshots
             let c = Demo.catalog
@@ -80,12 +84,27 @@ final class Library: ObservableObject {
             accountInfo = AccountInfo(expiry: Date().addingTimeInterval(23 * 86400 + 3600), maxConnections: 2, activeConnections: 1, status: "Active")
             return
         }
-        guard account.kind == .xtream else { accountInfo = nil; return }
+        guard account.kind == .xtream else { accountInfo = nil; accountError = nil; return }
+        guard !infoBusy else { return }
+        infoBusy = true
         let client = XtreamClient(account: account, liveFormat: AppStore.shared.settings.liveFormat)
         Task {
-            let info = await client.accountInfo()
-            await MainActor.run { if let info = info { self.accountInfo = info } }
+            var info: AccountInfo?
+            var err: Int?
+            do { info = try await client.accountInfo() } catch NetError.http(let c) { err = c } catch {}
+            await MainActor.run {
+                self.infoBusy = false
+                guard AppStore.shared.active?.id == account.id, info != nil || err != nil else { return }
+                if let info = info { self.accountInfo = info }
+                self.accountError = err
+            }
         }
+    }
+
+    /// Connection count only: one player_api call for the active account, no list reload.
+    /// Called on start, when the app comes back, every 60 s on home and after playback stops.
+    func refreshConnections() {
+        if let a = AppStore.shared.active { refreshAccountInfo(a) }
     }
 
     /// Factory reset: stop loading and show no lists.
@@ -94,6 +113,7 @@ final class Library: ObservableObject {
         task = nil
         loadedAccount = nil
         accountInfo = nil
+        accountError = nil
         error = nil
         loading = false
         apply(Catalog())

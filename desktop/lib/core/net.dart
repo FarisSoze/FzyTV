@@ -6,12 +6,15 @@ import 'dart:typed_data';
 const userAgent = 'FzyTV/1.1 (Windows)';
 
 class NetError implements Exception {
-  NetError(this.message);
+  NetError(this.message, {this.code});
   final String message;
+
+  /// HTTP status code when the server answered with an error.
+  final int? code;
   @override
   String toString() => message;
 
-  static NetError http(int code) => NetError('السيرفر رد بخطأ ($code)');
+  static NetError http(int code) => NetError('السيرفر رد بخطأ ($code)', code: code);
   static final parse = NetError('ما قدرت أقرأ رد السيرفر');
   static final auth = NetError('اسم المستخدم أو كلمة السر غلط، أو الاشتراك منتهي');
   static final badUrl = NetError('الرابط غير صحيح');

@@ -7,6 +7,9 @@ let appDisplayName = UI.isTV ? "FzyTvOS" : "FzyTV"
 /// First launch: nothing set up yet.
 /// Apple TV: QR code (typing with the remote is slow). iPad: type the subscription directly.
 struct WelcomeView: View {
+    @State private var eggBurst = TapBurst()
+    @State private var showEgg = false
+
     var body: some View {
         ScrollView {
             VStack(spacing: 30.k) {
@@ -14,6 +17,10 @@ struct WelcomeView: View {
                     Image(systemName: "play.tv.fill").font(.system(size: 70.k)).foregroundStyle(Theme.accent)
                     Text(appDisplayName).font(.th(64, .medium))
                 }
+                #if !os(tvOS)
+                .contentShape(Rectangle())
+                .onTapGesture { if eggBurst.tap() { showEgg = true } }
+                #endif
                 Text("أضف اشتراكك عشان تبدأ".tw).font(.th(36)).foregroundStyle(.secondary)
                 if UI.isTV {
                     PhoneLinkView(mode: .add)
@@ -27,6 +34,7 @@ struct WelcomeView: View {
             .padding(60.k)
             .frame(maxWidth: .infinity)
         }
+        .eggCover($showEgg)
     }
 }
 

@@ -6,6 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../core/models.dart';
 import '../core/net.dart';
+import '../services/library.dart';
 import '../services/store.dart';
 
 /// Technical details of the stream being played.
@@ -60,6 +61,9 @@ String channelsLabel(int n) => switch (n) { 1 => 'Mono', 2 => 'Stereo', 6 => '5.
 /// One mpv player plus an optional second one that only plays the sound of another channel.
 class PlayerController extends ChangeNotifier {
   static final Set<PlayerController> _active = {};
+
+  /// True while a player screen is open (its stream is one of the account's connections).
+  static bool get anyOpen => _active.isNotEmpty;
 
   static Future<void> stopAll() async {
     await Future.wait(_active.toList().map((controller) async {
@@ -309,6 +313,10 @@ class PlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _active.remove(this);
+    // The panel needs a moment to drop the stream before the count is right.
+    Future.delayed(const Duration(seconds: 3), () {
+      if (_active.isEmpty) Library.shared.refreshConnections();
+    });
     _statsTimer?.cancel();
     for (final s in _subs) {
       s.cancel();

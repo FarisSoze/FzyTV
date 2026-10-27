@@ -169,6 +169,8 @@ struct SettingsView: View {
     @State private var confirmDelete: Account?
     @State private var demoAdd = false
     @State private var confirmReset = false
+    @State private var eggBurst = TapBurst()
+    @State private var showEgg = false
 
     var body: some View {
         NavigationStack {
@@ -234,8 +236,14 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("\(appDisplayName) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                        .foregroundStyle(.secondary)
+                    // 7 quick taps (Apple TV: 7 select presses) open the hidden card.
+                    Button { if eggBurst.tap() { showEgg = true } } label: {
+                        Text("\(appDisplayName) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                            .foregroundStyle(.secondary)
+                    }
+                    #if !os(tvOS)
+                    .buttonStyle(.plain)
+                    #endif
                 }
             }
             .frame(maxWidth: 1100.k)
@@ -248,6 +256,7 @@ struct SettingsView: View {
             } message: {
                 Text(confirmDelete?.name ?? "")
             }
+            .eggCover($showEgg)
             .fullScreenCover(isPresented: $confirmReset) {
                 EraseAllConfirmView(cancel: { confirmReset = false }, erase: {
                     confirmReset = false

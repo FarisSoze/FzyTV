@@ -116,6 +116,13 @@ struct HomeView: View {
             MatchChannelFinder.shared.prefetch(shown)
             withAnimation(.easeOut(duration: 0.7)) { appeared = true }
         }
+        // Connection count every 60 s while home is on screen (not behind the player).
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
+                if !Task.isCancelled && PlayerPresence.open == 0 && play == nil && pickFor == nil { lib.refreshConnections() }
+            }
+        }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 90 * 1_000_000_000)
@@ -175,6 +182,13 @@ struct Greeting: View {
                     }
                 }
                 .font(.th(22))
+            }
+            Spacer(minLength: 20.k)
+            if let acc = store.active,
+               let s = ConnStatus.make(xtream: acc.kind == .xtream, active: lib.accountInfo?.activeConnections,
+                                       max: lib.accountInfo?.maxConnections, httpError: lib.accountError,
+                                       playing: PlayerPresence.open > 0) {
+                ConnPill(status: s)
             }
         }
     }
