@@ -40,6 +40,9 @@ class Net {
     _client = _newClient();
   }
 
+  /// Drops every open socket at once when the app quits.
+  static void closeForExit() => _client.close(force: true);
+
   static Future<Uint8List> bytes(String url, {Duration timeout = const Duration(seconds: 180)}) async {
     _checkCancelled();
     final uri = Uri.tryParse(url);
