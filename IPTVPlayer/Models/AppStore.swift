@@ -13,6 +13,7 @@ final class AppStore: ObservableObject {
         var probeQuality = true          // read a second of a focused channel to show "4K · 50"
         var userName = ""                // shown after the greeting on home
         var askedName = false            // first-launch name question done
+        var matchPicks: [String: String] = [:] // competition (ESPN league slug) -> channel id chosen last time
 
         init() {}
         // Missing keys (older backups / versions) fall back to defaults instead of failing.
@@ -25,6 +26,7 @@ final class AppStore: ObservableObject {
             probeQuality = (try? c.decode(Bool.self, forKey: .probeQuality)) ?? true
             userName = (try? c.decode(String.self, forKey: .userName)) ?? ""
             askedName = (try? c.decode(Bool.self, forKey: .askedName)) ?? false
+            matchPicks = (try? c.decode([String: String].self, forKey: .matchPicks)) ?? [:]
         }
     }
 

@@ -4,6 +4,8 @@ struct Team: Hashable {
     let name: String
     let logo: String?
     let score: String?
+    /// ESPN short name ("Hilal"), another way the guide may write the team.
+    var short: String? = nil
 }
 
 struct Match: Identifiable, Hashable {
@@ -70,7 +72,7 @@ final class MatchesService: ObservableObject {
     /// Rights holders in Saudi Arabia / MENA, by competition.
     static func regionalBroadcaster(_ slug: String) -> String? {
         switch slug {
-        case "ksa.1", "ksa.kings.cup", "afc.champions": return "SSC"
+        case "ksa.1", "ksa.kings.cup", "afc.champions": return "SSC / Thmanyah"
         case "eng.1", "esp.1", "fra.1", "uefa.champions", "uefa.europa", "fifa.world": return "beIN SPORTS"
         default: return nil
         }
@@ -160,7 +162,8 @@ final class MatchesService: ObservableObject {
             let state: Match.State = stateRaw == "in" ? .live : stateRaw == "post" ? .post : .pre
             func team(_ t: [String: Any]) -> Team {
                 let info = t["team"] as? [String: Any] ?? [:]
-                return Team(name: info.s("displayName") ?? "?", logo: info.s("logo"), score: state == .pre ? nil : t.s("score"))
+                return Team(name: info.s("displayName") ?? "?", logo: info.s("logo"), score: state == .pre ? nil : t.s("score"),
+                            short: info.s("shortDisplayName"))
             }
             let home = teams.first { $0.s("homeAway") == "home" } ?? teams[0]
             let away = teams.first { $0.s("homeAway") == "away" } ?? teams[1]

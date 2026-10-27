@@ -1,31 +1,75 @@
 import Foundation
 
-/// Program guide: "now / next" for each channel.
-/// - Xtream: asks the server per channel (short EPG), cached for 15 minutes.
-/// - M3U: reads the XMLTV guide (plain or .gz) once, keeping only the next 12 hours.
+/// Program guide: "now / next" for each channel, and the full guide used to find a match's channels.
+/// - Full guide (XMLTV): the account's guide link, else the playlist's (M3U `url-tvg`, Xtream `xmltv.php`).
+///   Saved to a file in Caches, downloaded again once a day (or on "refresh lists"), read as a stream in the
+///   background (`GuideFile`). Keeps programmes from 3 hours ago to 36 hours ahead for sports channels only
+///   (M3U accounts also keep 12 hours of the other channels, their only "now / next" source).
+/// - Xtream short EPG: asked per channel, cached 15 minutes. Used only for channels the full guide lacks.
 final class EPGService: ObservableObject {
     static let shared = EPGService()
 
     /// Bumps whenever new guide data arrives, so views refresh.
     @Published private(set) var version = 0
 
+    /// Full guide by XMLTV channel id, with its word index. Read and replaced on the main thread.
+    private(set) var guide = GuideData.empty
+    /// Bumps every time `guide` is replaced.
+    @Published private(set) var guideGen = 0
+
     private var account: Account?
     private var xtream: [Int: (at: Date, items: [EPGItem])] = [:]
-    private var xmltv: [String: [EPGItem]] = [:]
     private var inflight = Set<Int>()
-    private var xmltvLoadedFor: String?
+    private var guideFor: String?
 
-    func injectDemo(_ guide: [String: [EPGItem]]) {
-        DispatchQueue.main.async { self.xmltv = guide; self.version += 1 }
+    func injectDemo(_ g: [String: [EPGItem]]) {
+        DispatchQueue.main.async {
+            self.guide = GuideData(items: g, words: GuideFile.index(g, only: Set(g.keys)))
+            self.guideGen += 1
+            self.version += 1
+        }
     }
 
-    func prepare(catalog: Catalog, account: Account) {
+    /// Call with every catalog (cached or fresh). `force` (refresh lists) downloads the guide again.
+    func prepare(catalog: Catalog, account: Account, force: Bool = false) {
+        // Worked out on the calling (background) thread.
+        let sport = SportChannels.epgIds(catalog)
+        let other: Set<String> = account.kind == .m3u ? Set(catalog.live.compactMap { $0.epgId }).subtracting(sport) : []
+        let url = Self.guideURL(catalog, account)
         DispatchQueue.main.async {
-            if self.account?.id != account.id { self.xtream = [:]; self.xmltv = [:]; self.xmltvLoadedFor = nil }
+            if self.account?.id != account.id {
+                self.xtream = [:]
+                self.guide = .empty
+                self.guideGen += 1
+                self.guideFor = nil
+            }
             self.account = account
-            if account.kind == .m3u, !catalog.epgURL.isEmpty, self.xmltvLoadedFor != catalog.epgURL {
-                self.xmltvLoadedFor = catalog.epgURL
-                self.loadXMLTV(catalog.epgURL, wanted: Set(catalog.live.compactMap { $0.epgId }))
+            guard let url = url else { return }
+            let key = account.id + "|" + url.absoluteString
+            if !force && self.guideFor == key { return }
+            self.guideFor = key
+            self.loadGuide(account: account, url: url, sport: sport, other: other, force: force)
+        }
+    }
+
+    /// Where the full guide comes from: the account's own guide link, else the playlist's.
+    static func guideURL(_ catalog: Catalog, _ account: Account) -> URL? {
+        let s = !account.epgURL.isEmpty ? account.epgURL : catalog.epgURL
+        return s.isEmpty ? nil : URL(string: s)
+    }
+
+    private func loadGuide(account: Account, url: URL, sport: Set<String>, other: Set<String>, force: Bool) {
+        guard !sport.isEmpty || !other.isEmpty else { return }
+        let path = GuideFile.dir.appendingPathComponent(account.id + ".xml")
+        Task.detached(priority: .utility) {
+            let result = await GuideFile.load(url: url, path: path, sport: sport, other: other,
+                                              maxAge: force ? 0 : GuideFile.life)
+            await MainActor.run {
+                guard self.account?.id == account.id else { return }
+                if result.items.isEmpty && !self.guide.items.isEmpty { return } // keep what we have
+                self.guide = result
+                self.guideGen += 1
+                self.version += 1
             }
         }
     }
@@ -34,11 +78,17 @@ final class EPGService: ObservableObject {
     func items(_ ch: Channel) -> [EPGItem] {
         let now = Date()
         if let sid = ch.streamId, let c = xtream[sid] { return c.items.filter { $0.end > now } }
-        if let e = ch.epgId, let list = xmltv[e] { return list.filter { $0.end > now } }
+        if let e = ch.epgId, let list = guide.items[e] { return list.filter { $0.end > now } }
         return []
     }
 
     func now(_ ch: Channel) -> EPGItem? { items(ch).first { $0.start <= Date() } }
+
+    /// The full guide has programmes for this channel.
+    func inGuide(_ ch: Channel) -> Bool {
+        guard let e = ch.epgId else { return false }
+        return guide.items[e] != nil
+    }
 
     /// True once an account is set (read on the main thread).
     var isReady: Bool { account != nil }
@@ -47,9 +97,9 @@ final class EPGService: ObservableObject {
     private var running = 0
     private var bumpPending = false
 
-    /// Fetch the guide for a channel if needed (Xtream). Queued, 4 at a time, newest first.
+    /// Fetch the guide for a channel if needed (Xtream, not in the full guide). Queued, 4 at a time, newest first.
     func request(_ ch: Channel) {
-        guard let sid = ch.streamId, let acc = account, acc.kind == .xtream else { return }
+        guard let sid = ch.streamId, let acc = account, acc.kind == .xtream, !inGuide(ch) else { return }
         if let c = xtream[sid], Date().timeIntervalSince(c.at) < 900 { return }
         guard !inflight.contains(sid) else { return }
         queue.removeAll { $0.streamId == sid }
@@ -85,7 +135,7 @@ final class EPGService: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.bumpPending = false; self.version += 1 }
     }
 
-    /// Guide for one channel, loading it if needed (used to find which channels show a match).
+    /// Short guide for one channel, asking the server if needed (match lookups, for channels the full guide lacks).
     func fetch(_ ch: Channel) async -> [EPGItem] {
         // Read shared state on the main thread only (this runs from many tasks at once).
         let (acc, cached, local): (Account?, [EPGItem]?, [EPGItem]) = await MainActor.run {
@@ -99,94 +149,11 @@ final class EPGService: ObservableObject {
         await MainActor.run { self.xtream[sid] = (Date(), items); self.bump() }
         return items
     }
-
-    // MARK: XMLTV
-    private func loadXMLTV(_ urlString: String, wanted: Set<String>) {
-        guard let url = URL(string: urlString), !wanted.isEmpty else { return }
-        Task.detached(priority: .utility) {
-            guard var data = try? await Net.data(url) else { return }
-            if data.count > 2, data[data.startIndex] == 0x1f, data[data.startIndex + 1] == 0x8b {
-                guard let raw = Gzip.inflate(data) else { return }
-                data = raw
-            }
-            let parser = XMLTVParser(wanted: wanted)
-            let result = parser.parse(data)
-            await MainActor.run {
-                self.xmltv = result
-                self.version += 1
-            }
-        }
-    }
-}
-
-/// Streams the XMLTV file, keeping programmes for known channels from now to +12h.
-final class XMLTVParser: NSObject, XMLParserDelegate {
-    private let wanted: Set<String>
-    private var out: [String: [EPGItem]] = [:]
-    private var cur: (ch: String, start: Date, end: Date)?
-    private var field = ""
-    private var title = ""
-    private var desc = ""
-    private let from = Date().addingTimeInterval(-3 * 3600)
-    private let to = Date().addingTimeInterval(12 * 3600)
-    private let fmt: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyyMMddHHmmss Z"
-        return f
-    }()
-    private let fmtNoZone: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.dateFormat = "yyyyMMddHHmmss"
-        return f
-    }()
-
-    init(wanted: Set<String>) { self.wanted = wanted }
-
-    func parse(_ data: Data) -> [String: [EPGItem]] {
-        let p = XMLParser(data: data)
-        p.delegate = self
-        p.parse()
-        for k in out.keys { out[k]?.sort { $0.start < $1.start } }
-        return out
-    }
-
-    private func date(_ s: String?) -> Date? {
-        guard let s = s?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
-        return fmt.date(from: s) ?? fmtNoZone.date(from: String(s.prefix(14)))
-    }
-
-    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes a: [String: String] = [:]) {
-        if name == "programme" {
-            guard let ch = a["channel"], wanted.contains(ch), let st = date(a["start"]), let en = date(a["stop"]),
-                  en > from, st < to else { cur = nil; return }
-            cur = (ch, st, en); title = ""; desc = ""
-        } else if cur != nil, name == "title" || name == "desc" {
-            field = name
-        }
-    }
-
-    func parser(_ parser: XMLParser, foundCharacters string: String) {
-        guard cur != nil else { return }
-        if field == "title" { title += string } else if field == "desc" { desc += string }
-    }
-
-    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
-        if name == "title" || name == "desc" { field = ""; return }
-        guard name == "programme", let c = cur else { return }
-        out[c.ch, default: []].append(EPGItem(title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                                              start: c.start, end: c.end,
-                                              desc: desc.trimmingCharacters(in: .whitespacesAndNewlines)))
-        cur = nil
-    }
 }
 
 enum Gzip {
-    /// Unpacks .gz data (gzip header + raw deflate).
-    static func inflate(_ data: Data) -> Data? {
-        let b = [UInt8](data)
+    /// Where the deflate data starts in a .gz file (after the header), from its first bytes.
+    static func bodyOffset(_ b: [UInt8]) -> Int? {
         guard b.count > 18, b[0] == 0x1f, b[1] == 0x8b, b[2] == 8 else { return nil }
         let flags = b[3]
         var i = 10
@@ -194,8 +161,6 @@ enum Gzip {
         if flags & 8 != 0 { while i < b.count, b[i] != 0 { i += 1 }; i += 1 }
         if flags & 16 != 0 { while i < b.count, b[i] != 0 { i += 1 }; i += 1 }
         if flags & 2 != 0 { i += 2 }
-        guard i < b.count - 8 else { return nil }
-        let body = Data(b[i..<(b.count - 8)]) as NSData
-        return try? body.decompressed(using: .zlib) as Data
+        return i < b.count ? i : nil
     }
 }
