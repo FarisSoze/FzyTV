@@ -12,6 +12,7 @@ import '../services/epg.dart';
 import '../services/factory_reset.dart';
 import '../services/library.dart';
 import '../services/store.dart';
+import 'follow_setup.dart';
 import 'home.dart';
 import 'root.dart';
 import 'vod.dart';

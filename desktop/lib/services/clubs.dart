@@ -66,7 +66,7 @@ class ClubCatalog extends ChangeNotifier {
     loading = true;
     notifyListeners();
     final slugs = <String>{...selected, ...MatchesService.leagues.map((league) => league.$1)};
-    final fetched = await Future.wait(slugs.map(_fetch));
+    final fetched = await Future.wait(slugs.map(fetchLeague));
     if (generation != _generation) return;
     final merged = <String, ClubOption>{for (final club in clubs) club.id: club};
     for (final club in fetched.expand((list) => list)) {
@@ -94,7 +94,7 @@ class ClubCatalog extends ChangeNotifier {
     notifyListeners();
   }
 
-  static Future<List<ClubOption>> _fetch(String slug) async {
+  static Future<List<ClubOption>> fetchLeague(String slug) async {
     try {
       final data = await Net.json('https://site.api.espn.com/apis/site/v2/sports/soccer/$slug/teams');
       if (data is! Map) return [];
