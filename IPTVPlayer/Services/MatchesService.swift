@@ -105,6 +105,13 @@ final class MatchesService: ObservableObject {
         lookup(clubs, name)?.boost ?? 0
     }
 
+    /// Factory reset: forget the loaded matches (they load again on the next home visit).
+    func clear() {
+        top = []
+        all = []
+        lastLoad = .distantPast
+    }
+
     func refresh(force: Bool = false) {
         guard force || Date().timeIntervalSince(lastLoad) > 600 else { return }
         lastLoad = Date()

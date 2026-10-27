@@ -164,6 +164,7 @@ struct SettingsView: View {
     @ObservedObject private var lib = Library.shared
     @State private var confirmDelete: Account?
     @State private var demoAdd = false
+    @State private var confirmReset = false
 
     var body: some View {
         NavigationStack {
@@ -218,6 +219,12 @@ struct SettingsView: View {
                     NavigationLink { PhoneLinkView(mode: .backup) } label: { Label("نسخة احتياطية عبر الجوال", systemImage: "iphone.and.arrow.forward") }
                 }
 
+                Section("حذف البيانات".tw) {
+                    Button(role: .destructive) { confirmReset = true } label: {
+                        Label("حذف جميع البيانات", systemImage: "trash").foregroundStyle(.red)
+                    }
+                }
+
                 Section {
                     Text("\(appDisplayName) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(.secondary)
@@ -233,6 +240,50 @@ struct SettingsView: View {
             } message: {
                 Text(confirmDelete?.name ?? "")
             }
+            .fullScreenCover(isPresented: $confirmReset) {
+                EraseAllConfirmView(cancel: { confirmReset = false }, erase: {
+                    confirmReset = false
+                    FactoryReset.run()
+                })
+            }
         }
+    }
+}
+
+/// "Erase all data" confirmation, same text as Windows. Cancel has the focus, so a stray click erases nothing.
+struct EraseAllConfirmView: View {
+    let cancel: () -> Void
+    let erase: () -> Void
+    private enum Choice { case cancel, erase }
+    @FocusState private var focus: Choice?
+
+    var body: some View {
+        VStack(spacing: 40.k) {
+            Image(systemName: "trash.circle.fill").font(.system(size: 90.k)).foregroundStyle(.red)
+            Text("حذف جميع البيانات من هذا الجهاز؟").font(.th(48, .medium)).foregroundStyle(.red)
+                .multilineTextAlignment(.center)
+            Text("سيتم حذف جميع الحسابات وبيانات الاشتراكات، المفضلة، الأندية والبطولات المتابعة، القنوات المحفوظة لكل بطولة، سجل المشاهدة والتقدم، اسمك المحفوظ، أدلة البرامج المحمّلة وكل ملفات التخزين المؤقت من هذا الجهاز. سيبدأ التطبيق كأنه ثُبّت للتو.\n\nاشتراك IPTV نفسه لن يتأثر، لكن ستحتاج إلى إضافته مرة أخرى. لا يمكن التراجع عن هذا الإجراء.")
+                .font(.th(28))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 1000.k)
+            HStack(spacing: 40.k) {
+                Button(action: cancel) { Text("إلغاء").padding(.horizontal, 40.k) }
+                    .focused($focus, equals: .cancel)
+                Button(role: .destructive, action: erase) {
+                    Text("حذف كل شيء").foregroundStyle(.white).padding(.horizontal, 40.k)
+                }
+                .tint(.red)
+                .buttonStyle(.borderedProminent)
+                .focused($focus, equals: .erase)
+            }
+        }
+        .padding(80.k)
+        .glass(40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CalmBackground())
+        .onAppear { DispatchQueue.main.async { focus = .cancel } }
+        #if os(tvOS)
+        .onExitCommand(perform: cancel)
+        #endif
     }
 }

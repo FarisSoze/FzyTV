@@ -237,6 +237,20 @@ final class MatchChannelFinder: ObservableObject {
         }
     }
 
+    /// Factory reset: drop cached short guides and results.
+    func clear() {
+        prefetchTask?.cancel()
+        prefetchTask = nil
+        for t in inflight.values { t.cancel() }
+        inflight = [:]
+        guide = [:]
+        memo = [:]
+        foldedFull = [:]
+        foldedGen = -1
+        gen += 1
+        version += 1
+    }
+
     /// Make sure what the match needs is loading (joins work already running).
     func ensure(_ m: Match) async { await loadAll(toFetch(m)) }
 
