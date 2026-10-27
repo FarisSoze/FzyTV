@@ -11,7 +11,12 @@ struct HomeView: View {
     @State private var reopenMatch: Match?
     @State private var play: PlayItem?
     @State private var showAllMatches = false
+    @State private var showFollow = false
     @State private var appeared = false
+
+    /// Only the matches of the competitions and clubs you follow, live first.
+    private var followed: [Match] { matches.followed(store.settings) }
+    private var shown: [Match] { Array(followed.prefix(4)) }
 
     private var continueMovie: Movie? {
         let p = "\(store.active?.id ?? "")|movie-"
@@ -58,7 +63,7 @@ struct HomeView: View {
                             Text("المباريات القادمة".tw).font(.th(36, .medium))
                             if matches.loading { ProgressView().scaleEffect(0.7) }
                             Spacer()
-                            if !matches.all.isEmpty {
+                            if !followed.isEmpty {
                                 Button { showAllMatches = true } label: {
                                     HStack(spacing: 10.k) {
                                         Text("عرض الكل").font(.th(22, .medium))
@@ -69,13 +74,23 @@ struct HomeView: View {
                                 .buttonStyle(GlassButtonStyle(radius: 30))
                             }
                         }
-                        if matches.top.isEmpty {
-                            Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات بارزة خلال اليومين الجاية")
-                                .font(.th(24)).foregroundStyle(.tertiary).padding(.vertical, 20.k)
+                        if shown.isEmpty {
+                            VStack(alignment: .leading, spacing: 18.k) {
+                                Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات لأنديتك وبطولاتك خلال اليومين الجاية")
+                                    .font(.th(24)).foregroundStyle(.tertiary)
+                                if !matches.loading {
+                                    Button { showFollow = true } label: {
+                                        Label("غيّر البطولات والأندية", systemImage: "slider.horizontal.3").font(.th(22, .medium))
+                                            .padding(.horizontal, 26.k).padding(.vertical, 12.k)
+                                    }
+                                    .buttonStyle(GlassButtonStyle(radius: 30))
+                                }
+                            }
+                            .padding(.vertical, 20.k)
                         } else {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 26.k) {
-                                    ForEach(matches.top) { m in
+                                    ForEach(shown) { m in
                                         Button { pickFor = m } label: { MatchCard(match: m) }
                                             .buttonStyle(GlassButtonStyle(radius: 22))
                                     }
@@ -93,10 +108,12 @@ struct HomeView: View {
             }
         }
         // Load the guide for the matches' channels before anyone taps one.
-        .onReceive(matches.$top) { MatchChannelFinder.shared.prefetch($0) }
-        .onReceive(Library.shared.$catalog) { _ in MatchChannelFinder.shared.prefetch(matches.top) }
+        // Only the matches on screen.
+        .onChange(of: shown) { MatchChannelFinder.shared.prefetch($0) }
+        .onReceive(Library.shared.$catalog) { _ in MatchChannelFinder.shared.prefetch(shown) }
         .onAppear {
             matches.refresh()
+            MatchChannelFinder.shared.prefetch(shown)
             withAnimation(.easeOut(duration: 0.7)) { appeared = true }
         }
         .task {
@@ -105,6 +122,7 @@ struct HomeView: View {
                 matches.refresh(force: matches.top.contains { $0.state == .live })
             }
         }
+        .fullScreenCover(isPresented: $showFollow) { FollowSetupView { showFollow = false } }
         .fullScreenCover(isPresented: $showAllMatches) {
             AllMatchesView { m in
                 showAllMatches = false
@@ -416,6 +434,7 @@ struct BroadcasterBadge: View {
 struct AllMatchesView: View {
     let onPick: (Match) -> Void
     @ObservedObject private var matches = MatchesService.shared
+    @ObservedObject private var store = AppStore.shared
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         ScrollView {
@@ -426,7 +445,7 @@ struct AllMatchesView: View {
                     CloseButton { dismiss() }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 470.k), spacing: 26.k)], spacing: 30.k) {
-                    ForEach(matches.all) { m in
+                    ForEach(matches.followed(store.settings)) { m in
                         Button { onPick(m) } label: { MatchCard(match: m) }
                             .buttonStyle(GlassButtonStyle(radius: 26))
                     }

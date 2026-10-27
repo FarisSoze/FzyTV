@@ -14,6 +14,9 @@ final class AppStore: ObservableObject {
         var userName = ""                // shown after the greeting on home
         var askedName = false            // first-launch name question done
         var matchPicks: [String: String] = [:] // competition (ESPN league slug) -> channel id chosen last time
+        var askedFollows = false               // first-launch "what do you follow" done
+        var competitionModes: [String: String] = [:] // ESPN league slug -> "all" or "clubs"; missing = not followed
+        var followedClubs: Set<String> = []    // ESPN team ids (same keys as Windows, so backups move across)
 
         init() {}
         // Missing keys (older backups / versions) fall back to defaults instead of failing.
@@ -27,6 +30,10 @@ final class AppStore: ObservableObject {
             userName = (try? c.decode(String.self, forKey: .userName)) ?? ""
             askedName = (try? c.decode(Bool.self, forKey: .askedName)) ?? false
             matchPicks = (try? c.decode([String: String].self, forKey: .matchPicks)) ?? [:]
+            askedFollows = (try? c.decode(Bool.self, forKey: .askedFollows)) ?? false
+            competitionModes = ((try? c.decode([String: String].self, forKey: .competitionModes)) ?? [:])
+                .filter { $0.value == "all" || $0.value == "clubs" }
+            followedClubs = (try? c.decode(Set<String>.self, forKey: .followedClubs)) ?? []
         }
     }
 

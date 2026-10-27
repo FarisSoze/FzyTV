@@ -6,6 +6,8 @@ struct Team: Hashable {
     let score: String?
     /// ESPN short name ("Hilal"), another way the guide may write the team.
     var short: String? = nil
+    /// ESPN team id: what "followed clubs" stores (same as Windows).
+    var id: String? = nil
 }
 
 struct Match: Identifiable, Hashable {
@@ -31,7 +33,7 @@ final class MatchesService: ObservableObject {
     static let shared = MatchesService()
 
     @Published private(set) var top: [Match] = []
-    /// Up to 12 notable matches for "عرض الكل".
+    /// Every match now / in the next two days, live first, then by kick-off.
     @Published private(set) var all: [Match] = []
     @Published private(set) var loading = false
     private var lastLoad = Date.distantPast
@@ -78,14 +80,29 @@ final class MatchesService: ObservableObject {
         }
     }
 
+    /// The matches of the competitions and clubs the viewer follows (Windows: MatchesService.followed), live first.
+    func followed(_ s: AppStore.Settings) -> [Match] {
+        if Demo.on { return all }
+        return all.filter { m in
+            s.competitionModes[m.leagueSlug] == "all" ||
+            s.followedClubs.contains(m.home.id ?? m.home.name) ||
+            s.followedClubs.contains(m.away.id ?? m.away.name)
+        }
+    }
+
+    /// Whole name first, then a name that starts with the key ("Al Hilal SFC").
+    /// Never a match in the middle: "Shabab Al Ahli" is not "Al Ahli".
+    private static func lookup<V>(_ map: [String: V], _ name: String) -> V? {
+        if let hit = map[name] { return hit }
+        return map.first(where: { name.hasPrefix($0.key + " ") })?.value
+    }
+
     static func arabic(_ name: String) -> String {
-        if let hit = clubs[name] { return hit.ar }
-        if let hit = clubs.first(where: { name.contains($0.key) }) { return hit.value.ar }
-        return name
+        clubArabicNames[name] ?? lookup(clubs, name)?.ar ?? lookup(clubArabicNames, name) ?? name
     }
 
     private static func boost(_ name: String) -> Int {
-        clubs[name]?.boost ?? clubs.first(where: { name.contains($0.key) })?.value.boost ?? 0
+        lookup(clubs, name)?.boost ?? 0
     }
 
     func refresh(force: Bool = false) {
@@ -132,7 +149,7 @@ final class MatchesService: ObservableObject {
                 l.sorted { ($0.state == .live ? 0 : 1, $0.date) < ($1.state == .live ? 0 : 1, $1.date) }
             }
             let picked = byTime(Array(ranked.prefix(4)))
-            let more = byTime(Array(ranked.prefix(12)))
+            let more = byTime(ranked)
             await MainActor.run {
                 self.top = picked
                 self.all = more
@@ -163,7 +180,7 @@ final class MatchesService: ObservableObject {
             func team(_ t: [String: Any]) -> Team {
                 let info = t["team"] as? [String: Any] ?? [:]
                 return Team(name: info.s("displayName") ?? "?", logo: info.s("logo"), score: state == .pre ? nil : t.s("score"),
-                            short: info.s("shortDisplayName"))
+                            short: info.s("shortDisplayName"), id: info.s("id"))
             }
             let home = teams.first { $0.s("homeAway") == "home" } ?? teams[0]
             let away = teams.first { $0.s("homeAway") == "away" } ?? teams[1]
