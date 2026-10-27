@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
 import '../services/library.dart';
+import '../services/clubs.dart';
+import '../services/fold.dart';
 import '../services/matches.dart';
 import '../services/store.dart';
 import 'home.dart';
@@ -372,19 +374,25 @@ class FollowSetupView extends StatefulWidget {
 }
 
 class _FollowSetupViewState extends State<FollowSetupView> {
-  late final leagues = AppStore.shared.settings.askedFollows
-      ? {...AppStore.shared.settings.followedLeagues}
-      : {for (final league in MatchesService.leagues) league.$1};
+  late final modes = {...AppStore.shared.settings.competitionModes};
   late final clubs = {...AppStore.shared.settings.followedClubs};
-  late bool onlyClubs = AppStore.shared.settings.onlyMyClubs;
-  final search = TextEditingController();
-  String? error;
+  final competitionSearch = TextEditingController(), clubSearch = TextEditingController();
+  int step = 0;
+
+  static const english = <String, String>{
+    'ksa.1': 'Saudi Pro League', 'ksa.kings.cup': 'King’s Cup', 'afc.champions': 'AFC Champions League',
+    'eng.1': 'Premier League', 'esp.1': 'La Liga', 'uefa.champions': 'UEFA Champions League',
+    'ita.1': 'Serie A', 'ger.1': 'Bundesliga', 'fra.1': 'Ligue 1',
+    'uefa.europa': 'Europa League', 'fifa.world': 'World Cup', 'fifa.worldq.afc': 'World Cup Qualifiers Asia',
+  };
 
   @override
   void initState() {
     super.initState();
     MatchesService.shared.addListener(_matchesChanged);
     MatchesService.shared.refresh();
+    ClubCatalog.shared.addListener(_matchesChanged);
+    ClubCatalog.shared.load(modes.keys.toSet());
   }
 
   void _matchesChanged() {
@@ -394,20 +402,17 @@ class _FollowSetupViewState extends State<FollowSetupView> {
   @override
   void dispose() {
     MatchesService.shared.removeListener(_matchesChanged);
-    search.dispose();
+    ClubCatalog.shared.removeListener(_matchesChanged);
+    competitionSearch.dispose();
+    clubSearch.dispose();
     super.dispose();
   }
 
   void _save() {
-    if (leagues.isEmpty || (onlyClubs && clubs.isEmpty)) {
-      setState(() => error = leagues.isEmpty ? 'اختر بطولة واحدة على الأقل' : 'اختر نادي واحد على الأقل');
-      return;
-    }
     final store = AppStore.shared;
     store.settings
-      ..followedLeagues = {...leagues}
+      ..competitionModes = {...modes}
       ..followedClubs = {...clubs}
-      ..onlyMyClubs = onlyClubs
       ..askedFollows = true;
     store.changed();
     widget.onDone?.call();
@@ -415,51 +420,63 @@ class _FollowSetupViewState extends State<FollowSetupView> {
 
   @override
   Widget build(BuildContext context) {
-    final names = <String>{...MatchesService.clubs.keys};
-    for (final match in MatchesService.shared.all) {
-      names.addAll([match.home.name, match.away.name]);
-    }
-    final query = search.text.trim().toLowerCase();
-    final visible = names.where((name) => query.isEmpty || name.toLowerCase().contains(query) ||
-        MatchesService.arabic(name).contains(query)).toList()
-      ..sort((a, b) => MatchesService.arabic(a).compareTo(MatchesService.arabic(b)));
+    final query = foldedWords(fold(competitionSearch.text)).toList();
+    final visibleLeagues = MatchesService.leagues.where((league) {
+      final text = fold('${league.$2} ${english[league.$1] ?? ''}');
+      return query.every(text.contains);
+    }).toList();
+    final visibleClubs = searchClubs(ClubCatalog.shared.clubs, clubSearch.text, modes.keys.toSet());
     return Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 900),
       child: Glass(radius: 28, padding: const EdgeInsets.all(28), child: Column(children: [
-        Text('تابع بطولاتك وأنديتك', style: th(30, w: 500)),
+        Text(step == 0 ? 'وش تتابع من بطولات؟' : 'وش أنديتك؟', style: th(30, w: 500)),
         const SizedBox(height: 8),
-        Text('اختر البطولات التي تظهر مبارياتها في الرئيسية', style: th(16, color: AppColors.text2)),
+        Text(step == 0 ? 'اختر كل المباريات أو مباريات أنديتك لكل بطولة' : 'النادي اللي تتابعه يظهر في الدوري والكأس وآسيا',
+            style: th(16, color: AppColors.text2)),
         const SizedBox(height: 14),
-        Expanded(child: ListView(children: [
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final league in MatchesService.leagues)
-              FilterChip(label: Text(league.$2), selected: leagues.contains(league.$1), onSelected: (on) => setState(() {
-                on ? leagues.add(league.$1) : leagues.remove(league.$1);
-                error = null;
-              })),
-          ]),
-          const SizedBox(height: 22),
-          Text('وش المباريات اللي تبي تشوف؟', style: th(20, w: 500)),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('كل المباريات')),
-              ButtonSegment(value: true, label: Text('مباريات أنديتي فقط')),
-            ],
-            selected: {onlyClubs},
-            onSelectionChanged: (selection) => setState(() { onlyClubs = selection.first; error = null; }),
-          ),
-          if (onlyClubs) ...[
-            Field(controller: search, label: 'ابحث عن نادي', onChanged: (_) => setState(() {})),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final club in visible)
-                FilterChip(label: Text(MatchesService.arabic(club)), selected: clubs.contains(club),
-                    onSelected: (on) => setState(() { on ? clubs.add(club) : clubs.remove(club); error = null; })),
-            ]),
-          ],
+        Field(controller: step == 0 ? competitionSearch : clubSearch,
+            label: step == 0 ? 'ابحث عن بطولة بالعربي أو الإنجليزي' : 'ابحث عن نادي بالعربي أو الإنجليزي',
+            onChanged: (_) => setState(() {})),
+        Expanded(child: ListView(children: step == 0 ? [
+          for (final league in visibleLeagues)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Glass(
+              radius: 16, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Row(children: [
+                Checkbox(value: modes.containsKey(league.$1), onChanged: (on) => setState(() {
+                  if (on == true) { modes[league.$1] = 'all'; } else { modes.remove(league.$1); }
+                })),
+                Expanded(child: Text('${league.$2}\n${english[league.$1] ?? ''}', style: th(16))),
+                if (modes.containsKey(league.$1)) SegmentedButton<String>(
+                  segments: const [ButtonSegment(value: 'all', label: Text('كل المباريات')),
+                    ButtonSegment(value: 'clubs', label: Text('أنديتي فقط'))],
+                  selected: {modes[league.$1]!},
+                  onSelectionChanged: (value) => setState(() => modes[league.$1] = value.first),
+                ),
+              ]),
+            )),
+        ] : [
+          if (ClubCatalog.shared.loading) const LinearProgressIndicator(),
+          if (!ClubCatalog.shared.loading && visibleClubs.isEmpty)
+            Padding(padding: const EdgeInsets.all(20), child: Text('ما لقينا أندية. جرّب بحث ثاني أو تخطّ هذه الخطوة.', style: th(16))),
+          for (final club in visibleClubs)
+            ListTile(
+              onTap: () => setState(() { clubs.contains(club.id) ? clubs.remove(club.id) : clubs.add(club.id); }),
+              leading: SizedBox(width: 36, height: 36, child: NetImage(club.logo, fit: BoxFit.contain,
+                fallback: const Icon(Icons.shield_outlined))),
+              title: Text(club.arabic, style: th(16)),
+              subtitle: Text(club.name, style: th(13, color: AppColors.text2)),
+              trailing: Icon(clubs.contains(club.id) ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+                color: clubs.contains(club.id) ? AppColors.accent : AppColors.text3),
+            ),
         ])),
-        if (error != null) Text(error!, style: th(15, color: Colors.redAccent)),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _save, child: Text('حفظ ومتابعة', style: th(17, w: 500))),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (step == 1) TextButton(onPressed: () => setState(() => step = 0), child: const Text('رجوع')),
+          TextButton(onPressed: () => step == 0 ? setState(() => step = 1) : _save(), child: const Text('تخطي')),
+          const SizedBox(width: 12),
+          FilledButton(onPressed: () => step == 0 ? setState(() => step = 1) : _save(),
+              child: Text(step == 0 ? 'التالي' : 'حفظ ومتابعة', style: th(17, w: 500))),
+        ]),
       ])),
     ));
   }

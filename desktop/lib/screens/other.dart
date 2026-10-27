@@ -255,7 +255,8 @@ class _SettingsViewState extends State<SettingsView> {
                   title: Text('البطولات والأندية المتابعة', style: th(16)),
                   subtitle: Text('غيّر المباريات التي تظهر في الرئيسية', style: th(14, color: AppColors.text2)),
                   trailing: const Icon(Icons.chevron_left_rounded),
-                  onTap: () => Navigator.of(context).push(fadeRoute(FollowSetupView(onDone: () => Navigator.of(context).pop()))),
+                  onTap: () => Navigator.of(context).push(fadeRoute(
+                    Scaffold(body: AppBackground(child: FollowSetupView(onDone: () => Navigator.of(context).pop()))))),
                 ),
               ]),
               _section('التشغيل', [

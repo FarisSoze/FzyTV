@@ -6,8 +6,9 @@ import '../core/net.dart';
 import 'store.dart';
 
 class Team {
-  const Team({required this.name, this.logo, this.score, this.short});
+  const Team({required this.name, this.id, this.logo, this.score, this.short});
   final String name;
+  final String? id;
 
   /// ESPN short name ("Hilal"), another way the guide may write the team.
   final String? short;
@@ -43,8 +44,9 @@ class MatchesService extends ChangeNotifier {
   List<Match> get followed {
     final s = AppStore.shared.settings;
     return all.where((m) =>
-      (s.followedLeagues.isEmpty || s.followedLeagues.contains(m.leagueSlug)) &&
-      (!s.onlyMyClubs || s.followedClubs.contains(m.home.name) || s.followedClubs.contains(m.away.name))
+      s.competitionModes[m.leagueSlug] == 'all' ||
+      s.followedClubs.contains(m.home.id ?? m.home.name) ||
+      s.followedClubs.contains(m.away.id ?? m.away.name)
     ).toList();
   }
   bool loading = false;
@@ -52,14 +54,14 @@ class MatchesService extends ChangeNotifier {
 
   static const leagues = [
     ('ksa.1', 'دوري روشن السعودي', 100),
-    ('uefa.champions', 'دوري أبطال أوروبا', 95),
+    ('ksa.kings.cup', 'كأس خادم الحرمين', 75),
     ('afc.champions', 'دوري أبطال آسيا للنخبة', 85),
     ('eng.1', 'الدوري الإنجليزي', 80),
     ('esp.1', 'الدوري الإسباني', 78),
-    ('ksa.kings.cup', 'كأس خادم الحرمين', 75),
     ('ita.1', 'الدوري الإيطالي', 60),
     ('ger.1', 'الدوري الألماني', 58),
     ('fra.1', 'الدوري الفرنسي', 55),
+    ('uefa.champions', 'دوري أبطال أوروبا', 95),
     ('uefa.europa', 'الدوري الأوروبي', 50),
     ('fifa.world', 'كأس العالم', 120),
     ('fifa.worldq.afc', 'تصفيات كأس العالم - آسيا', 70),
@@ -187,7 +189,7 @@ class MatchesService extends ChangeNotifier {
         final state = st == 'in' ? MatchState.live : st == 'post' ? MatchState.post : MatchState.pre;
         Team team(Map<String, dynamic> t) {
           final info = t['team'] is Map<String, dynamic> ? t['team'] as Map<String, dynamic> : <String, dynamic>{};
-          return Team(name: info.s('displayName') ?? '?', short: info.s('shortDisplayName'), logo: info.s('logo'), score: state == MatchState.pre ? null : t.s('score'));
+          return Team(name: info.s('displayName') ?? '?', id: info.s('id'), short: info.s('shortDisplayName'), logo: info.s('logo'), score: state == MatchState.pre ? null : t.s('score'));
         }
 
         final ts = teams.cast<Map<String, dynamic>>();

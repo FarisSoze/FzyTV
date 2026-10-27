@@ -15,8 +15,8 @@ class Settings {
   String userName = '';
   bool askedName = false;
   bool askedFollows = false;
-  bool onlyMyClubs = false;
-  Set<String> followedLeagues = {};
+  /// ESPN league slug -> 'all' or 'clubs'. A missing slug is not followed.
+  Map<String, String> competitionModes = {};
   Set<String> followedClubs = {};
   int volume = 100;
 
@@ -26,8 +26,8 @@ class Settings {
   Map<String, dynamic> toJson() => {
         'showStats': showStats, 'liveFormat': liveFormat, 'bufferMs': bufferMs, 'autoplayNext': autoplayNext,
         'probeQuality': probeQuality, 'userName': userName, 'askedName': askedName, 'volume': volume,
-        'matchPicks': matchPicks, 'askedFollows': askedFollows, 'onlyMyClubs': onlyMyClubs,
-        'followedLeagues': followedLeagues.toList(), 'followedClubs': followedClubs.toList(),
+        'matchPicks': matchPicks, 'askedFollows': askedFollows,
+        'competitionModes': competitionModes, 'followedClubs': followedClubs.toList(),
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -42,8 +42,14 @@ class Settings {
     s.userName = j['userName'] is String ? j['userName'] as String : '';
     s.askedName = j['askedName'] is bool ? j['askedName'] as bool : false;
     s.askedFollows = j['askedFollows'] is bool ? j['askedFollows'] as bool : false;
-    s.onlyMyClubs = j['onlyMyClubs'] is bool ? j['onlyMyClubs'] as bool : false;
-    s.followedLeagues = (j['followedLeagues'] is List ? j['followedLeagues'] as List : []).whereType<String>().toSet();
+    final modes = j['competitionModes'];
+    if (modes is Map) {
+      s.competitionModes = {for (final e in modes.entries) if (e.key is String && (e.value == 'all' || e.value == 'clubs')) e.key as String: e.value as String};
+    } else if (j['followedLeagues'] is List) {
+      // An earlier Windows build used one mode for every selected competition.
+      final mode = j['onlyMyClubs'] == true ? 'clubs' : 'all';
+      s.competitionModes = {for (final slug in (j['followedLeagues'] as List).whereType<String>()) slug: mode};
+    }
     s.followedClubs = (j['followedClubs'] is List ? j['followedClubs'] as List : []).whereType<String>().toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
     final picks = j['matchPicks'];

@@ -31,6 +31,7 @@ class _HomeViewState extends State<HomeView> {
     // Load the guide for the matches' channels before anyone taps one.
     matches.addListener(_prefetch);
     Library.shared.addListener(_prefetch);
+    AppStore.shared.addListener(_prefetch);
     _prefetch();
   }
 
@@ -40,6 +41,7 @@ class _HomeViewState extends State<HomeView> {
   void dispose() {
     matches.removeListener(_prefetch);
     Library.shared.removeListener(_prefetch);
+    AppStore.shared.removeListener(_prefetch);
     _timer?.cancel();
     super.dispose();
   }
@@ -99,7 +101,14 @@ class _HomeViewState extends State<HomeView> {
             if (top.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Text(matches.loading ? 'جاري جلب المباريات…' : 'ما فيه مباريات لأنديتك وبطولاتك خلال اليومين الجاية', style: th(17, color: AppColors.text3)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(matches.loading ? 'جاري جلب المباريات…' : 'ما فيه مباريات لأنديتك وبطولاتك خلال اليومين الجاية',
+                      style: th(17, color: AppColors.text3)),
+                  if (!matches.loading) Padding(padding: const EdgeInsets.only(top: 12), child:
+                    OutlinedButton.icon(onPressed: () => Navigator.of(context).push(fadeRoute(
+                        Scaffold(body: AppBackground(child: FollowSetupView(onDone: () => Navigator.of(context).pop()))))),
+                      icon: const Icon(Icons.tune_rounded), label: const Text('غيّر البطولات والأندية'))),
+                ]),
               )
             else
               SizedBox(
