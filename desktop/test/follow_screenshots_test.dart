@@ -65,7 +65,7 @@ void main() {
           colorScheme: ColorScheme.fromSeed(seedColor: AppColors.accent, brightness: Brightness.dark, primary: AppColors.accent)),
       home: Directionality(textDirection: TextDirection.rtl, child: RepaintBoundary(key: key, child: Scaffold(body: Stack(fit: StackFit.expand, children: [
         const ColoredBox(color: Colors.black),
-        Image.file(File('assets/art/bg-home.jpg'), fit: BoxFit.cover),
+        Image.file(File('assets/art/bg-home.png'), fit: BoxFit.cover),
         FollowSetupView(loadData: false, initialQuery: query, initialExpanded: expanded),
       ])))),
     ));

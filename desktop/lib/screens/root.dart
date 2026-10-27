@@ -24,7 +24,8 @@ class AppBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         const ColoredBox(color: Colors.black),
-        Image.asset('assets/art/bg-home.jpg', fit: BoxFit.cover),
+        // PNG cleaned by tool/clean_bg.py; medium = linear filtering, which keeps the colour-key guard intact.
+        Image.asset('assets/art/bg-home.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
         if (child != null) child!,
       ]);
 }
