@@ -164,6 +164,7 @@ struct SettingsView: View {
     @ObservedObject private var lib = Library.shared
     @State private var confirmDelete: Account?
     @State private var demoAdd = false
+    @State private var confirmReset = false
 
     var body: some View {
         NavigationStack {
@@ -216,6 +217,12 @@ struct SettingsView: View {
                     NavigationLink { PhoneLinkView(mode: .backup) } label: { Label("نسخة احتياطية عبر الجوال", systemImage: "iphone.and.arrow.forward") }
                 }
 
+                Section("حذف البيانات".tw) {
+                    Button(role: .destructive) { confirmReset = true } label: {
+                        Label("حذف جميع البيانات", systemImage: "trash")
+                    }
+                }
+
                 Section {
                     Text("\(appDisplayName) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(.secondary)
@@ -230,6 +237,12 @@ struct SettingsView: View {
                 Button("إلغاء", role: .cancel) { confirmDelete = nil }
             } message: {
                 Text(confirmDelete?.name ?? "")
+            }
+            .confirmationDialog("حذف جميع بيانات FzyTV من هذا الجهاز؟", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("حذف كل شيء", role: .destructive) { store.eraseAllData() }
+                Button("إلغاء", role: .cancel) {}
+            } message: {
+                Text("سيتم حذف الحسابات والمفضلة والتقدم في المشاهدة والإعدادات والتخزين المؤقت. لا يمكن التراجع عن هذا الإجراء.")
             }
         }
     }

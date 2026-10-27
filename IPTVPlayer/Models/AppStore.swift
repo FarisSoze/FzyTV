@@ -13,6 +13,10 @@ final class AppStore: ObservableObject {
         var probeQuality = true          // read a second of a focused channel to show "4K · 50"
         var userName = ""                // shown after the greeting on home
         var askedName = false            // first-launch name question done
+        var askedFollows = false
+        var competitionModes: [String: String] = [:]
+        var followedClubs: [String] = []
+        var volume = 100
         var matchPicks: [String: String] = [:] // competition (ESPN league slug) -> channel id chosen last time
 
         init() {}
@@ -26,6 +30,10 @@ final class AppStore: ObservableObject {
             probeQuality = (try? c.decode(Bool.self, forKey: .probeQuality)) ?? true
             userName = (try? c.decode(String.self, forKey: .userName)) ?? ""
             askedName = (try? c.decode(Bool.self, forKey: .askedName)) ?? false
+            askedFollows = (try? c.decode(Bool.self, forKey: .askedFollows)) ?? false
+            competitionModes = (try? c.decode([String: String].self, forKey: .competitionModes)) ?? [:]
+            followedClubs = (try? c.decode([String].self, forKey: .followedClubs)) ?? []
+            volume = (try? c.decode(Int.self, forKey: .volume)) ?? 100
             matchPicks = (try? c.decode([String: String].self, forKey: .matchPicks)) ?? [:]
         }
     }
@@ -107,19 +115,38 @@ final class AppStore: ObservableObject {
     func exportJSON() -> Data {
         let s = Snapshot(accounts: accounts, activeId: activeId, favorites: favorites,
                          resume: resume, recents: recents, settings: settings)
-        let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return (try? enc.encode(s)) ?? Data("{}".utf8)
+        guard let data = try? JSONEncoder().encode(s),
+              var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Data("{}".utf8) }
+        json["backupVersion"] = 2
+        json["watchProgress"] = WatchProgress.shared.exportPortable()
+        return (try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])) ?? Data("{}".utf8)
     }
 
     @discardableResult
     func importJSON(_ data: Data) -> Bool {
-        guard let s = try? JSONDecoder().decode(Snapshot.self, from: data) else { return false }
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              (json["backupVersion"] == nil || ((json["backupVersion"] as? Int).map { (1...2).contains($0) } ?? false)),
+              let s = try? JSONDecoder().decode(Snapshot.self, from: data),
+              let progress = WatchProgress.decodePortable(json["watchProgress"]) else { return false }
         loading = true
         apply(s)
         loading = false
+        if json["watchProgress"] != nil { WatchProgress.shared.restorePortable(progress) }
         save()
         return true
+    }
+
+    func eraseAllData() {
+        loading = true
+        accounts = []; activeId = nil; favorites = []; favSet = []
+        resume = [:]; recents = []; settings = Settings()
+        loading = false
+        UserDefaults.standard.removeObject(forKey: key)
+        WatchProgress.shared.clear()
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        if let items = try? FileManager.default.contentsOfDirectory(at: caches, includingPropertiesForKeys: nil) {
+            for item in items { try? FileManager.default.removeItem(at: item) }
+        }
     }
 
     private func apply(_ s: Snapshot) {

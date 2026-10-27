@@ -298,11 +298,10 @@ struct PosterArt: View {
     }
 }
 
-/// Deep purple background with slowly drifting glows.
-/// The app background: your wallpaper (Art/bg-home.jpg), shown as-is.
+/// Cleaned wallpaper shared with the Windows app.
 struct CalmBackground: View {
-    private static let image: UIImage? = UIImage(named: "bg-home.jpg")
-        ?? Bundle.main.path(forResource: "bg-home.jpg", ofType: nil).flatMap(UIImage.init(contentsOfFile:))
+    private static let image: UIImage? = UIImage(named: "bg-home.png")
+        ?? Bundle.main.path(forResource: "bg-home.png", ofType: nil).flatMap(UIImage.init(contentsOfFile:))
 
     var body: some View {
         GeometryReader { g in

@@ -89,6 +89,64 @@ final class WatchProgress: ObservableObject {
         UserDefaults.standard.removeObject(forKey: key)
     }
 
+    /// The same compact JSON keys and millisecond timestamps used by Windows.
+    func exportPortable() -> [String: Any] {
+        let p: [String: Any] = points.mapValues { ["p": $0.p, "d": $0.d, "t": $0.t * 1000] }
+        let e: [String: Any] = entries.mapValues { item in
+            var value: [String: Any] = ["k": item.kind, "id": item.itemId, "n": item.name,
+                "url": item.url, "pos": item.position, "dur": item.duration, "t": item.at * 1000]
+            if let poster = item.poster { value["p"] = poster }
+            if let ep = item.episode {
+                var epValue: [String: Any] = ["id": ep.id, "t": ep.title, "s": ep.season,
+                                              "n": ep.number, "url": ep.url]
+                if let plot = ep.plot { epValue["plot"] = plot }
+                if let image = ep.image { epValue["img"] = image }
+                value["ep"] = epValue
+            }
+            return value
+        }
+        return ["points": p, "entries": e]
+    }
+
+    typealias Portable = (points: [String: Point], entries: [String: Entry])
+
+    static func decodePortable(_ raw: Any?) -> Portable? {
+        guard let raw else { return ([:], [:]) }
+        guard let json = raw as? [String: Any], let pointJSON = json["points"] as? [String: Any],
+              let entryJSON = json["entries"] as? [String: Any] else { return nil }
+        var points: [String: Point] = [:], entries: [String: Entry] = [:]
+        for (key, value) in pointJSON {
+            guard let item = value as? [String: Any], let p = item["p"] as? Double,
+                  let d = item["d"] as? Double, let t = item["t"] as? Double else { return nil }
+            points[key] = Point(p: p, d: d, t: t / 1000)
+        }
+        for (key, value) in entryJSON {
+            guard let item = value as? [String: Any], let kind = item["k"] as? String,
+                  let id = item["id"] as? String, let name = item["n"] as? String,
+                  let pos = item["pos"] as? Double, let dur = item["dur"] as? Double,
+                  let t = item["t"] as? Double else { return nil }
+            var episode: Episode?
+            if let ep = item["ep"] as? [String: Any] {
+                guard let epId = ep["id"] as? String, let title = ep["t"] as? String,
+                      let season = ep["s"] as? Int, let number = ep["n"] as? Int,
+                      let url = ep["url"] as? String else { return nil }
+                episode = Episode(id: epId, title: title, season: season, number: number,
+                                  url: url, plot: ep["plot"] as? String, image: ep["img"] as? String)
+            }
+            entries[key] = Entry(kind: kind, itemId: id, name: name, poster: item["p"] as? String,
+                                 url: item["url"] as? String ?? "", position: pos, duration: dur,
+                                 at: t / 1000, episode: episode)
+        }
+        return (points, entries)
+    }
+
+    func restorePortable(_ value: Portable) {
+        points = value.points
+        entries = value.entries
+        episodesBySeries = [:]
+        save()
+    }
+
     func recordMovie(_ m: Movie, position: Double, duration: Double) {
         guard duration > 0, position > 0 else { return }
         let now = Date().timeIntervalSince1970, k = account + "|movie-" + m.id
