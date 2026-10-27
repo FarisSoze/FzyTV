@@ -36,6 +36,8 @@ struct RootView: View {
                 WelcomeView()
             } else if !store.settings.askedName && !Demo.on {
                 NameSetupView()
+            } else if !store.settings.askedFollows && !Demo.on {
+                FollowSetupView()
             } else {
                 TabView(selection: $tab) {
                     HomeView(tab: $tab).tabItem { Label("الرئيسية".tw, systemImage: "house") }.tag(0)

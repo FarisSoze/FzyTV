@@ -189,6 +189,8 @@ struct SettingsView: View {
                     TextField("اسمك (يطلع في الرئيسية)", text: $store.settings.userName)
                 }
 
+                Section("المباريات".tw) { FollowSettingsRow() }
+
                 Section("التشغيل".tw) {
                     Toggle("إظهار بيانات البث دائماً", isOn: $store.settings.showStats)
                     Toggle("فحص جودة القناة في القائمة (مثل 4K · 50)", isOn: $store.settings.probeQuality)
