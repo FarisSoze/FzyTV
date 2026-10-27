@@ -34,7 +34,7 @@ class _HomeViewState extends State<HomeView> {
     _prefetch();
   }
 
-  void _prefetch() => MatchChannelFinder.shared.prefetch(matches.top);
+  void _prefetch() => MatchChannelFinder.shared.prefetch(matches.followed.take(4).toList());
 
   @override
   void dispose() {
@@ -47,9 +47,11 @@ class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Library.shared, matches]),
+      listenable: Listenable.merge([Library.shared, matches, AppStore.shared]),
       builder: (context, _) {
         final lib = Library.shared;
+        final followed = matches.followed;
+        final top = followed.take(4).toList();
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(48, 26, 48, 40),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -80,7 +82,7 @@ class _HomeViewState extends State<HomeView> {
               const SizedBox(width: 12),
               if (matches.loading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
               const Spacer(),
-              if (matches.all.isNotEmpty)
+              if (followed.isNotEmpty)
                 Tap(
                   onTap: () => _showAll(context),
                   glass: true,
@@ -94,10 +96,10 @@ class _HomeViewState extends State<HomeView> {
                 ),
             ]),
             const SizedBox(height: 14),
-            if (matches.top.isEmpty)
+            if (top.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Text(matches.loading ? 'جاري جلب المباريات…' : 'ما فيه مباريات بارزة خلال اليومين الجاية', style: th(17, color: AppColors.text3)),
+                child: Text(matches.loading ? 'جاري جلب المباريات…' : 'ما فيه مباريات لأنديتك وبطولاتك خلال اليومين الجاية', style: th(17, color: AppColors.text3)),
               )
             else
               SizedBox(
@@ -105,9 +107,9 @@ class _HomeViewState extends State<HomeView> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                  itemCount: matches.top.length,
+                  itemCount: top.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 20),
-                  itemBuilder: (_, i) => Tap(onTap: () => openMatch(context, matches.top[i]), glass: true, radius: 22, child: MatchCard(match: matches.top[i])),
+                  itemBuilder: (_, i) => Tap(onTap: () => openMatch(context, top[i]), glass: true, radius: 22, child: MatchCard(match: top[i])),
                 ),
               ),
           ]),
@@ -403,14 +405,14 @@ class AllMatchesView extends StatelessWidget {
           child: Focus(
             autofocus: true,
             child: ListenableBuilder(
-              listenable: matches,
+              listenable: Listenable.merge([matches, AppStore.shared]),
               builder: (context, _) => SingleChildScrollView(
                 padding: const EdgeInsets.all(44),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [Text('كل المباريات القادمة'.tw, style: th(34, w: 500)), const Spacer(), const CloseButtonX()]),
                   const SizedBox(height: 24),
                   Wrap(spacing: 20, runSpacing: 20, children: [
-                    for (final m in matches.all)
+                    for (final m in matches.followed)
                       Tap(
                         onTap: () => Navigator.of(context).pop(m),
                         glass: true,

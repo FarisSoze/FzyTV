@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
 import '../services/library.dart';
+import '../services/matches.dart';
 import '../services/store.dart';
 import 'home.dart';
 import 'live.dart';
@@ -61,6 +62,8 @@ class _RootViewState extends State<RootView> {
       page = const WelcomeView();
     } else if (!store.settings.askedName) {
       page = const NameSetupView();
+    } else if (!store.settings.askedFollows) {
+      page = const FollowSetupView();
     } else {
       page = const Shell();
     }
@@ -357,4 +360,107 @@ class _NameSetupViewState extends State<NameSetupView> {
           ),
         ),
       );
+}
+
+/// Choose the competitions and clubs shown on the home match list.
+class FollowSetupView extends StatefulWidget {
+  const FollowSetupView({super.key, this.onDone});
+  final VoidCallback? onDone;
+
+  @override
+  State<FollowSetupView> createState() => _FollowSetupViewState();
+}
+
+class _FollowSetupViewState extends State<FollowSetupView> {
+  late final leagues = AppStore.shared.settings.askedFollows
+      ? {...AppStore.shared.settings.followedLeagues}
+      : {for (final league in MatchesService.leagues) league.$1};
+  late final clubs = {...AppStore.shared.settings.followedClubs};
+  late bool onlyClubs = AppStore.shared.settings.onlyMyClubs;
+  final search = TextEditingController();
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    MatchesService.shared.addListener(_matchesChanged);
+    MatchesService.shared.refresh();
+  }
+
+  void _matchesChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    MatchesService.shared.removeListener(_matchesChanged);
+    search.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (leagues.isEmpty || (onlyClubs && clubs.isEmpty)) {
+      setState(() => error = leagues.isEmpty ? 'اختر بطولة واحدة على الأقل' : 'اختر نادي واحد على الأقل');
+      return;
+    }
+    final store = AppStore.shared;
+    store.settings
+      ..followedLeagues = {...leagues}
+      ..followedClubs = {...clubs}
+      ..onlyMyClubs = onlyClubs
+      ..askedFollows = true;
+    store.changed();
+    widget.onDone?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final names = <String>{...MatchesService.clubs.keys};
+    for (final match in MatchesService.shared.all) {
+      names.addAll([match.home.name, match.away.name]);
+    }
+    final query = search.text.trim().toLowerCase();
+    final visible = names.where((name) => query.isEmpty || name.toLowerCase().contains(query) ||
+        MatchesService.arabic(name).contains(query)).toList()
+      ..sort((a, b) => MatchesService.arabic(a).compareTo(MatchesService.arabic(b)));
+    return Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 900),
+      child: Glass(radius: 28, padding: const EdgeInsets.all(28), child: Column(children: [
+        Text('تابع بطولاتك وأنديتك', style: th(30, w: 500)),
+        const SizedBox(height: 8),
+        Text('اختر البطولات التي تظهر مبارياتها في الرئيسية', style: th(16, color: AppColors.text2)),
+        const SizedBox(height: 14),
+        Expanded(child: ListView(children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final league in MatchesService.leagues)
+              FilterChip(label: Text(league.$2), selected: leagues.contains(league.$1), onSelected: (on) => setState(() {
+                on ? leagues.add(league.$1) : leagues.remove(league.$1);
+                error = null;
+              })),
+          ]),
+          const SizedBox(height: 22),
+          Text('وش المباريات اللي تبي تشوف؟', style: th(20, w: 500)),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('كل المباريات')),
+              ButtonSegment(value: true, label: Text('مباريات أنديتي فقط')),
+            ],
+            selected: {onlyClubs},
+            onSelectionChanged: (selection) => setState(() { onlyClubs = selection.first; error = null; }),
+          ),
+          if (onlyClubs) ...[
+            Field(controller: search, label: 'ابحث عن نادي', onChanged: (_) => setState(() {})),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final club in visible)
+                FilterChip(label: Text(MatchesService.arabic(club)), selected: clubs.contains(club),
+                    onSelected: (on) => setState(() { on ? clubs.add(club) : clubs.remove(club); error = null; })),
+            ]),
+          ],
+        ])),
+        if (error != null) Text(error!, style: th(15, color: Colors.redAccent)),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _save, child: Text('حفظ ومتابعة', style: th(17, w: 500))),
+      ])),
+    ));
+  }
 }

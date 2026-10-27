@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/net.dart';
+import 'store.dart';
 
 class Team {
   const Team({required this.name, this.logo, this.score, this.short});
@@ -39,6 +40,13 @@ class MatchesService extends ChangeNotifier {
 
   List<Match> top = [];
   List<Match> all = [];
+  List<Match> get followed {
+    final s = AppStore.shared.settings;
+    return all.where((m) =>
+      (s.followedLeagues.isEmpty || s.followedLeagues.contains(m.leagueSlug)) &&
+      (!s.onlyMyClubs || s.followedClubs.contains(m.home.name) || s.followedClubs.contains(m.away.name))
+    ).toList();
+  }
   bool loading = false;
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -147,7 +155,7 @@ class MatchesService extends ChangeNotifier {
         return la != lb ? la.compareTo(lb) : a.date.compareTo(b.date);
       });
     top = byTime(candidates.take(4).toList());
-    all = byTime(candidates.take(12).toList());
+    all = byTime(candidates);
     loading = false;
     notifyListeners();
   }

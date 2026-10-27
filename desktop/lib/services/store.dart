@@ -14,6 +14,10 @@ class Settings {
   bool probeQuality = true; // read a second of a focused channel to show "4K · 50"
   String userName = '';
   bool askedName = false;
+  bool askedFollows = false;
+  bool onlyMyClubs = false;
+  Set<String> followedLeagues = {};
+  Set<String> followedClubs = {};
   int volume = 100;
 
   /// The channel the viewer chose for a competition (league slug -> channel id), shown first next time.
@@ -22,7 +26,8 @@ class Settings {
   Map<String, dynamic> toJson() => {
         'showStats': showStats, 'liveFormat': liveFormat, 'bufferMs': bufferMs, 'autoplayNext': autoplayNext,
         'probeQuality': probeQuality, 'userName': userName, 'askedName': askedName, 'volume': volume,
-        'matchPicks': matchPicks,
+        'matchPicks': matchPicks, 'askedFollows': askedFollows, 'onlyMyClubs': onlyMyClubs,
+        'followedLeagues': followedLeagues.toList(), 'followedClubs': followedClubs.toList(),
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -36,6 +41,10 @@ class Settings {
     s.probeQuality = j['probeQuality'] is bool ? j['probeQuality'] as bool : true;
     s.userName = j['userName'] is String ? j['userName'] as String : '';
     s.askedName = j['askedName'] is bool ? j['askedName'] as bool : false;
+    s.askedFollows = j['askedFollows'] is bool ? j['askedFollows'] as bool : false;
+    s.onlyMyClubs = j['onlyMyClubs'] is bool ? j['onlyMyClubs'] as bool : false;
+    s.followedLeagues = (j['followedLeagues'] is List ? j['followedLeagues'] as List : []).whereType<String>().toSet();
+    s.followedClubs = (j['followedClubs'] is List ? j['followedClubs'] as List : []).whereType<String>().toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
     final picks = j['matchPicks'];
     if (picks is Map) s.matchPicks = {for (final e in picks.entries) if (e.value is String) '${e.key}': e.value as String};
