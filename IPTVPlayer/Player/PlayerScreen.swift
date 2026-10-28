@@ -22,7 +22,7 @@ struct VLCVideoView: UIViewRepresentable {
 }
 
 /// Full-screen player.
-/// Remote: click = show info · up/down = change channel (live) · left/right = ±10 s (movies)
+/// Remote: click = show info · up/down = change channel (live) · left/right = ± seek step (movies)
 /// Play/Pause = pause (movies) or stream info (live) · Menu = back.
 struct PlayerScreen: View {
     let item: PlayItem
@@ -46,6 +46,8 @@ struct PlayerScreen: View {
 
     enum Focus: Hashable { case surface, stats, fav, tracks, aspect, next, scrub }
 
+    /// Seconds per skip, from Settings (5, 10, 15 or 30).
+    private var seekStep: Int { AppStore.Settings.seekStepValue(store.settings.seekStep) }
     private var isLive: Bool { if case .live = item { return true } else { return false } }
     private var channel: Channel? { liveList.indices.contains(liveIndex) ? liveList[liveIndex] : nil }
 
@@ -54,19 +56,19 @@ struct PlayerScreen: View {
             Color.black.ignoresSafeArea()
             VLCVideoView(controller: pc).ignoresSafeArea()
 
+            #if os(tvOS)
             // Invisible full-screen button: receives clicks and arrow presses.
             Button(action: { toggleOverlay() }) { Color.clear.contentShape(Rectangle()) }
                 .buttonStyle(BareButtonStyle())
                 .focused($focus, equals: .surface)
                 .disabled((UI.isTV && overlay) || showTracks)
                 .ignoresSafeArea()
-                #if !os(tvOS)
-                .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { v in
-                    // iPad: swipe up / down to change channel
-                    guard isLive, abs(v.translation.height) > abs(v.translation.width) else { return }
-                    zap(v.translation.height < 0 ? 1 : -1)
-                })
-                #endif
+            #else
+            // iPad: tap, double-tap seek, volume / brightness drags, channel swipe (PlayerTouchLayer.swift).
+            PlayerTouchLayer(pc: pc, isLive: isLive, seekStep: seekStep,
+                             onSingleTap: { if !showTracks { toggleOverlay() } }, onZap: { zap($0) })
+                .disabled(showTracks)
+            #endif
 
             if pc.isLoading && !pc.failed {
                 ProgressView().scaleEffect(1.6)
@@ -270,7 +272,7 @@ struct PlayerScreen: View {
     }
 
     #if !os(tvOS)
-    /// iPad: close, change channel, play / pause, ±10 s.
+    /// iPad: close, change channel, play / pause, ± seek step.
     private var touchControls: some View {
         VStack {
             HStack(spacing: 18) {
@@ -294,8 +296,8 @@ struct PlayerScreen: View {
             Spacer()
             if !isLive {
                 HStack(spacing: 60) {
-                    Button { pc.seek(by: -10); showOverlay(focused: false) } label: { Image(systemName: "gobackward.10") }
-                    Button { pc.seek(by: 10); showOverlay(focused: false) } label: { Image(systemName: "goforward.10") }
+                    Button { pc.seek(by: Double(-seekStep)); showOverlay(focused: false) } label: { Image(systemName: "gobackward.\(seekStep)") }
+                    Button { pc.seek(by: Double(seekStep)); showOverlay(focused: false) } label: { Image(systemName: "goforward.\(seekStep)") }
                 }
                 .font(.system(size: 38))
                 .foregroundStyle(.white)
@@ -380,8 +382,8 @@ struct PlayerScreen: View {
             }
         } else {
             switch d {
-            case .left: pc.seek(by: -10); showOverlay(focused: false)
-            case .right: pc.seek(by: 10); showOverlay(focused: false)
+            case .left: pc.seek(by: Double(-seekStep)); showOverlay(focused: false)
+            case .right: pc.seek(by: Double(seekStep)); showOverlay(focused: false)
             default: showOverlay()
             }
         }
