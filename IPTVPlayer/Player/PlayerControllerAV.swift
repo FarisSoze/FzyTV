@@ -14,6 +14,7 @@ final class PlayerController: NSObject, ObservableObject {
     @Published private(set) var time: Double = 0
     @Published private(set) var length: Double = 0
     @Published private(set) var stats = StreamStats()
+    @Published private(set) var aspect = VideoAspect(rawValue: UserDefaults.standard.string(forKey: "fzy.videoAspect") ?? "") ?? .fit
 
     private var poll: Timer?
 
@@ -27,6 +28,7 @@ final class PlayerController: NSObject, ObservableObject {
     override init() {
         super.init()
         (view as? PlayerLayerView)?.playerLayer.player = player
+        applyAspect()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, policy: AudioPolicy.longForm, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
         view.backgroundColor = .black
@@ -81,6 +83,15 @@ final class PlayerController: NSObject, ObservableObject {
         UserDefaults.standard.set(audioDelay, forKey: "fzy.extAudioDelay")
     }
     func togglePause() { player.timeControlStatus == .playing ? player.pause() : player.play() }
+    func setAspect(_ value: VideoAspect) {
+        aspect = value
+        UserDefaults.standard.set(value.rawValue, forKey: "fzy.videoAspect")
+        applyAspect()
+    }
+    private func applyAspect() {
+        (view as? PlayerLayerView)?.playerLayer.videoGravity = aspect == .fill ? .resizeAspectFill :
+            aspect == .stretch ? .resize : .resizeAspect
+    }
     func seek(by seconds: Double) { player.seek(to: CMTime(seconds: max(0, time + seconds), preferredTimescale: 600)) }
     func seek(to fraction: Double) { if length > 0 { player.seek(to: CMTime(seconds: length * fraction, preferredTimescale: 600)) } }
 
@@ -96,6 +107,7 @@ final class PlayerController: NSObject, ObservableObject {
         guard let item = player.currentItem else { return }
         let playing = player.timeControlStatus == .playing
         if playing != isPlaying { isPlaying = playing }
+        if playing && failed { failed = false }
         let loading = player.timeControlStatus == .waitingToPlayAtSpecifiedRate && !playing
         if loading != isLoading { isLoading = loading }
         if item.status == .failed { failed = true; isLoading = false }
