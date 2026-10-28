@@ -119,7 +119,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
           width: 52, height: 52,
           decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accent.withValues(alpha: 0.16),
               border: Border.all(color: AppColors.accent.withValues(alpha: 0.5))),
-          child: const Icon(Icons.sports_soccer_rounded, color: AppColors.accent, size: 28),
+          child: Icon(Icons.sports_soccer_rounded, color: AppColors.accent, size: 28),
         ),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -150,7 +150,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30),
               borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30),
-              borderSide: const BorderSide(color: AppColors.accent, width: 1.6)),
+              borderSide: BorderSide(color: AppColors.accent, width: 1.6)),
         ),
       );
 
@@ -233,7 +233,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
         radius: 26,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         child: Row(children: [
-          const Icon(Icons.playlist_add_check_rounded, color: AppColors.accent),
+          Icon(Icons.playlist_add_check_rounded, color: AppColors.accent),
           const SizedBox(width: 10),
           Expanded(child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),

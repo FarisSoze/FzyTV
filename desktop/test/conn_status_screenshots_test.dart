@@ -45,7 +45,7 @@ void main() {
   Widget line(ConnStatus s) => Padding(
         padding: const EdgeInsets.fromLTRB(48, 18, 48, 18),
         child: Row(children: [
-          const Icon(Icons.nightlight_round, size: 34, color: AppColors.accent),
+          Icon(Icons.nightlight_round, size: 34, color: AppColors.accent),
           const SizedBox(width: 14),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('مــسـاء الـخــــيـر', style: th(34, w: 500)),

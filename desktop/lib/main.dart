@@ -60,7 +60,7 @@ class FzyApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: AppColors.accent, brightness: Brightness.dark, primary: AppColors.accent),
       scaffoldBackgroundColor: AppColors.bg,
       scrollbarTheme: ScrollbarThemeData(thumbColor: WidgetStatePropertyAll(Colors.white.withValues(alpha: 0.25))),
-      textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.accent),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: AppColors.accent),
     );
     return MaterialApp(
       title: 'FzyTV',

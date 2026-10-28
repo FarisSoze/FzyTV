@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'platform.dart';
+import 'theme.dart';
 import 'tv_keys.dart';
 
-/// Colors used across the app (same as the Apple TV version).
+/// Colors used across the app (same as the Apple TV version). Accent, second colour and background follow
+/// the theme chosen in Settings (lib/core/theme.dart).
 class AppColors {
-  static const accent = Color(0xFFFF8C38);
-  static const purple = Color(0xFF7D6BFF);
-  static const bg = Color(0xFF07070C);
+  static Color get accent => AppTheme.current.value.accent;
+  static Color get purple => AppTheme.current.value.second;
+  static Color get bg => AppTheme.current.value.bg;
   static const text2 = Color(0xB3FFFFFF);
   static const text3 = Color(0x73FFFFFF);
 }

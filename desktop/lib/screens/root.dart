@@ -375,7 +375,7 @@ class WelcomeView extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             EggTrigger(
               child: Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr, children: [
-                const Icon(Icons.live_tv_rounded, size: 48, color: AppColors.accent),
+                Icon(Icons.live_tv_rounded, size: 48, color: AppColors.accent),
                 const SizedBox(width: 12),
                 Text('FzyTV', style: th(46, w: 500)),
               ]),
@@ -520,7 +520,7 @@ class _NameSetupViewState extends State<NameSetupView> {
             radius: 30,
             padding: const EdgeInsets.all(40),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.person_add_alt_1_rounded, size: 60, color: AppColors.purple),
+              Icon(Icons.person_add_alt_1_rounded, size: 60, color: AppColors.purple),
               const SizedBox(height: 14),
               Text('وش نناديك؟'.tw, style: th(40, w: 500)),
               const SizedBox(height: 6),
