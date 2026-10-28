@@ -69,6 +69,10 @@ class FzyApp extends StatelessWidget {
       theme: isAndroidTv ? tvTheme(base) : base,
       builder: (context, child) {
         final app = Directionality(textDirection: TextDirection.rtl, child: child!);
+        if (isAndroidPhone) {
+          // Keep clear of the camera cutout at the side of the screen in landscape.
+          return ColoredBox(color: Colors.black, child: SafeArea(top: false, bottom: false, child: TvScale(child: app)));
+        }
         if (!isAndroidTv) return app;
         // Back on another tab of the main screen goes to Home first; Back on Home leaves the app.
         return TvScale(child: TvBackKeys(child: app, onUnused: () {

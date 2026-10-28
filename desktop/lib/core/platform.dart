@@ -16,6 +16,9 @@ bool _androidTv = const bool.fromEnvironment('FZY_ANDROID_TV');
 /// True on Android TV / Google TV (set by [initPlatform]).
 bool get isAndroidTv => Platform.isAndroid && _androidTv;
 
+/// An Android phone or tablet (not a TV): touch screen, landscape, full screen.
+bool get isAndroidPhone => Platform.isAndroid && !_androidTv;
+
 /// A TV with a remote: no mouse, no window, full screen, a Back key.
 bool get isTv => isTizen || isAndroidTv;
 
@@ -29,6 +32,11 @@ Future<void> initPlatform() async {
   }
   // Android starts in touch mode, which hides the focus ring the remote needs.
   if (_androidTv) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+  if (!_androidTv) {
+    // Phone: landscape only, full screen (a swipe from the edge shows the system bars for a moment).
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
 }
 
 /// Esc closes a screen on Windows; the TV remote's Back key arrives as browserBack (Samsung) or goBack (Android).
