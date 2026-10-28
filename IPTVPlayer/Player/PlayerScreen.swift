@@ -1,5 +1,20 @@
 import SwiftUI
 
+enum VideoAspect: String, CaseIterable, Identifiable {
+    case fit, fill, stretch, ratio16x9, ratio4x3, ratio21x9
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .fit: return "Fit"
+        case .fill: return "Fill"
+        case .stretch: return "Stretch"
+        case .ratio16x9: return "16:9"
+        case .ratio4x3: return "4:3"
+        case .ratio21x9: return "21:9"
+        }
+    }
+}
+
 struct VLCVideoView: UIViewRepresentable {
     let controller: PlayerController
     func makeUIView(context: Context) -> UIView { controller.view }
@@ -23,11 +38,13 @@ struct PlayerScreen: View {
     @State private var hideTask: DispatchWorkItem?
     @State private var zapBanner = false
     @State private var showTracks = false
+    @State private var showError = false
+    @State private var errorTask: DispatchWorkItem?
     @State private var saveTimer: Timer?
     @State private var episodeIndex = 0
     @FocusState private var focus: Focus?
 
-    enum Focus: Hashable { case surface, stats, fav, tracks, next, scrub }
+    enum Focus: Hashable { case surface, stats, fav, tracks, aspect, next, scrub }
 
     private var isLive: Bool { if case .live = item { return true } else { return false } }
     private var channel: Channel? { liveList.indices.contains(liveIndex) ? liveList[liveIndex] : nil }
@@ -54,7 +71,7 @@ struct PlayerScreen: View {
             if pc.isLoading && !pc.failed {
                 ProgressView().scaleEffect(1.6)
             }
-            if pc.failed {
+            if showError && !pc.isPlaying {
                 VStack(spacing: 12.k) {
                     Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 60.k)).foregroundStyle(.yellow)
                     Text("ما قدرت أشغّل هذا البث").font(.th(38, .medium))
@@ -83,6 +100,29 @@ struct PlayerScreen: View {
                     .transition(.opacity)
             }
 
+            #if !os(tvOS)
+            // The centre target remains available while the controls are hidden.
+            Button {
+                pc.togglePause()
+                if pc.isPlaying { showOverlay(focused: false) }
+            } label: {
+                ZStack {
+                    Color.clear.contentShape(Rectangle())
+                    if !pc.isPlaying && !pc.isLoading && !pc.failed {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 72, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .shadow(radius: 8)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .frame(width: 150, height: 150)
+            }
+            .buttonStyle(.plain)
+            .disabled(showTracks || pc.isLoading || pc.failed)
+            .accessibilityLabel(pc.isPlaying ? "Pause" : "Play")
+            #endif
+
             if overlay && !showTracks {
                 bottomBar
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -96,6 +136,18 @@ struct PlayerScreen: View {
         .environment(\.layoutDirection, .rightToLeft)
         .onAppear(perform: start)
         .onDisappear(perform: finish)
+        .onChange(of: pc.failed) { failed in
+            errorTask?.cancel()
+            showError = failed && !pc.isPlaying
+            if showError {
+                let task = DispatchWorkItem { showError = false }
+                errorTask = task
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: task)
+            }
+        }
+        .onChange(of: pc.isPlaying) { playing in
+            if playing { errorTask?.cancel(); showError = false }
+        }
         #if os(tvOS)
         .onMoveCommand(perform: move)
         .onPlayPauseCommand {
@@ -185,6 +237,20 @@ struct PlayerScreen: View {
                 }
                 Button { overlay = false; showTracks = true } label: { Label("الصوت والترجمة", systemImage: "captions.bubble") }
                     .focused($focus, equals: .tracks)
+                Menu {
+                    ForEach(VideoAspect.allCases) { aspect in
+                        Button {
+                            pc.setAspect(aspect)
+                            showOverlay(focused: false)
+                        } label: {
+                            if pc.aspect == aspect { Label(aspect.label, systemImage: "checkmark") }
+                            else { Text(aspect.label) }
+                        }
+                    }
+                } label: {
+                    Label("Aspect: \(pc.aspect.label)", systemImage: "aspectratio")
+                }
+                .focused($focus, equals: .aspect)
                 HStack(spacing: 10.k) {
                     Button { pc.changeVolume(by: -10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.1.fill") }
                     Text("\(pc.volume)%").font(.th(24, .medium)).monospacedDigit().frame(minWidth: 80.k)
@@ -230,17 +296,9 @@ struct PlayerScreen: View {
             }
             .padding(24)
             Spacer()
-            if isLive {
-                Button { pc.togglePause(); showOverlay(focused: false) } label: {
-                    Image(systemName: pc.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 54))
-                }
-                .foregroundStyle(.white)
-            } else {
+            if !isLive {
                 HStack(spacing: 60) {
                     Button { pc.seek(by: -10); showOverlay(focused: false) } label: { Image(systemName: "gobackward.10") }
-                    Button { pc.togglePause(); showOverlay(focused: false) } label: {
-                        Image(systemName: pc.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 54))
-                    }
                     Button { pc.seek(by: 10); showOverlay(focused: false) } label: { Image(systemName: "goforward.10") }
                 }
                 .font(.system(size: 38))
@@ -394,6 +452,7 @@ struct PlayerScreen: View {
     }
 
     private func finish() {
+        errorTask?.cancel()
         PlayerPresence.open = max(0, PlayerPresence.open - 1)
         saveProgress()
         saveTimer?.invalidate()

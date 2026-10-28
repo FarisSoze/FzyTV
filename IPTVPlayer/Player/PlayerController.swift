@@ -23,6 +23,7 @@ final class PlayerController: NSObject, ObservableObject {
     @Published private(set) var time: Double = 0
     @Published private(set) var length: Double = 0
     @Published private(set) var stats = StreamStats()
+    @Published private(set) var aspect = VideoAspect(rawValue: UserDefaults.standard.string(forKey: "fzy.videoAspect") ?? "") ?? .fit
 
     private var poll: Timer?
 
@@ -75,6 +76,7 @@ final class PlayerController: NSObject, ObservableObject {
         lastDisplayed = 0
         openedAt = Date()
         player.play()
+        applyAspect()
         startPolling()
     }
 
@@ -91,6 +93,41 @@ final class PlayerController: NSObject, ObservableObject {
             player.pause(); audioPlayer?.pause()
         } else {
             player.play(); audioPlayer?.play()
+        }
+    }
+
+    func setAspect(_ value: VideoAspect) {
+        aspect = value
+        UserDefaults.standard.set(value.rawValue, forKey: "fzy.videoAspect")
+        applyAspect()
+    }
+
+    private func applyAspect() {
+        // VLC accepts C strings and copies them during the setter call.
+        func setRatio(_ ratio: String?) {
+            let value = ratio.flatMap { strdup($0) }
+            player.videoAspectRatio = value
+            free(value)
+        }
+        func setCrop(_ geometry: String?) {
+            let value = geometry.flatMap { strdup($0) }
+            player.videoCropGeometry = value
+            free(value)
+        }
+        setRatio(nil)
+        setCrop(nil)
+        player.scaleFactor = 0
+        switch aspect {
+        case .fit: break
+        case .fill:
+            let bounds = view.bounds
+            if bounds.height > 0 { setCrop("\(Int(bounds.width)):\(Int(bounds.height))") }
+        case .stretch:
+            let bounds = view.bounds
+            if bounds.height > 0 { setRatio("\(Int(bounds.width)):\(Int(bounds.height))") }
+        case .ratio16x9: setRatio("16:9")
+        case .ratio4x3: setRatio("4:3")
+        case .ratio21x9: setRatio("21:9")
         }
     }
 
@@ -221,7 +258,8 @@ final class PlayerController: NSObject, ObservableObject {
         tickCount += 1
         let st = player.state
         let playing = player.isPlaying
-        if playing != isPlaying { isPlaying = playing }
+        if playing != isPlaying { isPlaying = playing; if playing { applyAspect() } }
+        if playing && failed { failed = false }
         let loading: Bool
         switch st {
         case .opening, .buffering: loading = !playing
