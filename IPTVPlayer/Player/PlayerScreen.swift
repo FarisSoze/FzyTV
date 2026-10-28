@@ -5,9 +5,9 @@ enum VideoAspect: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .fit: return "Fit"
-        case .fill: return "Fill"
-        case .stretch: return "Stretch"
+        case .fit: return "ملاءمة"
+        case .fill: return "تعبئة"
+        case .stretch: return "تمديد"
         case .ratio16x9: return "16:9"
         case .ratio4x3: return "4:3"
         case .ratio21x9: return "21:9"
@@ -237,18 +237,14 @@ struct PlayerScreen: View {
                 }
                 Button { overlay = false; showTracks = true } label: { Label("الصوت والترجمة", systemImage: "captions.bubble") }
                     .focused($focus, equals: .tracks)
-                Menu {
-                    ForEach(VideoAspect.allCases) { aspect in
-                        Button {
-                            pc.setAspect(aspect)
-                            showOverlay(focused: false)
-                        } label: {
-                            if pc.aspect == aspect { Label(aspect.label, systemImage: "checkmark") }
-                            else { Text(aspect.label) }
-                        }
-                    }
+                // Cycles the modes (Menu needs tvOS 17; the app supports tvOS 16).
+                Button {
+                    let all = VideoAspect.allCases
+                    let i = all.firstIndex(of: pc.aspect) ?? 0
+                    pc.setAspect(all[(i + 1) % all.count])
+                    showOverlay()
                 } label: {
-                    Label("Aspect: \(pc.aspect.label)", systemImage: "aspectratio")
+                    Label("الشاشة: \(pc.aspect.label)", systemImage: "aspectratio")
                 }
                 .focused($focus, equals: .aspect)
                 HStack(spacing: 10.k) {
