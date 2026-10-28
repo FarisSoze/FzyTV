@@ -23,6 +23,9 @@ class Settings {
   Set<String> followedClubs = {};
   int volume = 100;
 
+  /// Player picture shape: Fit, Fill, Stretch, 16:9, 4:3 or 21:9 (see AspectMode).
+  String aspectMode = 'Fit';
+
   /// The channel the viewer chose for a competition (league slug -> channel id), shown first next time.
   Map<String, String> matchPicks = {};
 
@@ -35,6 +38,7 @@ class Settings {
         'userName': userName,
         'askedName': askedName,
         'volume': volume,
+        'aspectMode': aspectMode,
         'matchPicks': matchPicks,
         'askedFollows': askedFollows,
         'competitionModes': competitionModes,
@@ -76,6 +80,7 @@ class Settings {
             .whereType<String>()
             .toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
+    s.aspectMode = j['aspectMode'] is String ? j['aspectMode'] as String : 'Fit';
     final picks = j['matchPicks'];
     if (picks is Map)
       s.matchPicks = {

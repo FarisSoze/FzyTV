@@ -78,7 +78,48 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _start();
   }
 
+  // The "can't play" box: shown when the player reports failure, gone after 4 s or once playback starts.
+  bool _errorVisible = false, _wasFailed = false;
+  Timer? _errorTimer;
+
+  void _trackError() {
+    if (pc.failed == _wasFailed) return;
+    _wasFailed = pc.failed;
+    _errorTimer?.cancel();
+    _errorVisible = pc.failed;
+    if (pc.failed) {
+      _errorTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted) setState(() => _errorVisible = false);
+      });
+    }
+  }
+
+  // Phone: paused from the centre of the picture (or the pause button); a big play icon resumes.
+  bool _userPaused = false;
+
+  void _togglePause() {
+    final pausing = pc.isPlaying;
+    pc.togglePause();
+    setState(() => _userPaused = pausing);
+  }
+
+  // Picture shape: the button cycles Fit → Fill → Stretch → 16:9 → 4:3 → 21:9; a short badge names it.
+  bool _aspectBadge = false;
+  Timer? _aspectTimer;
+
+  void _cycleAspect() {
+    pc.setAspect(pc.aspect.next);
+    setState(() => _aspectBadge = true);
+    _aspectTimer?.cancel();
+    _aspectTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _aspectBadge = false);
+    });
+    _showOverlay();
+  }
+
   void _onPc() {
+    _trackError();
+    if (_userPaused && pc.isPlaying) _userPaused = false;
     final s = pc.stats, ch = channel;
     if (isLive && ch != null && s.height > 0) {
       QualityStore.shared.record(ch, width: s.width, height: s.height, fps: s.fps, codec: s.codecShort);
@@ -267,8 +308,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
     } else if (k == LogicalKeyboardKey.space || k == LogicalKeyboardKey.keyK || k == LogicalKeyboardKey.mediaPlayPause ||
         (isTv && (k == LogicalKeyboardKey.mediaPlay || k == LogicalKeyboardKey.mediaPause))) {
-      pc.togglePause();
+      _togglePause();
       _showOverlay();
+    } else if (k == LogicalKeyboardKey.keyZ) {
+      _cycleAspect();
     } else if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
       if (!isLive) {
         final big = HardwareKeyboard.instance.isShiftPressed ? 60.0 : 10.0;
@@ -308,6 +351,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _hide?.cancel();
     _zap?.cancel();
     _save?.cancel();
+    _errorTimer?.cancel();
+    _aspectTimer?.cancel();
     _completed?.cancel();
     pc.removeListener(_onPc);
     pc.dispose();
@@ -342,7 +387,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: pc.view(),
             ),
             if (pc.stalled && !pc.failed) const Center(child: SizedBox(width: 54, height: 54, child: CircularProgressIndicator(strokeWidth: 3))),
-            if (pc.failed)
+            if (pc.failed && _errorVisible)
               Center(
                 child: Glass(
                   radius: 24,
@@ -364,6 +409,53 @@ class _PlayerScreenState extends State<PlayerScreen> {
               duration: const Duration(milliseconds: 200),
               child: IgnorePointer(ignoring: !overlay || showTracks, child: _overlay(ch)),
             ),
+            if (_aspectBadge)
+              Positioned(
+                top: 90,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Glass(
+                    radius: 20,
+                    blur: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.aspect_ratio_rounded, size: 22),
+                      const SizedBox(width: 10),
+                      Text(pc.aspect.label, style: th(20, w: 500)),
+                    ]),
+                  ),
+                ),
+              ),
+            // Phone: an invisible pause target in the middle of the picture; while paused, a big play icon.
+            if (isAndroidPhone && !showTracks && !(pc.failed && _errorVisible))
+              Center(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    _togglePause();
+                    _showOverlay();
+                  },
+                  // Swipes that start here still change the channel.
+                  onVerticalDragStart: (_) => _swipe = 0,
+                  onVerticalDragUpdate: (d) => _swipe += d.delta.dy,
+                  onVerticalDragEnd: _onSwipeEnd,
+                  child: SizedBox(
+                    width: 160,
+                    height: 160,
+                    child: _userPaused && !pc.isPlaying
+                        ? Center(
+                            child: Container(
+                              width: 96,
+                              height: 96,
+                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                              child: const Icon(Icons.play_arrow_rounded, size: 72, color: Colors.white),
+                            ),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
             if (showTracks)
               TracksPanel(
                 pc: pc,
@@ -514,7 +606,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         label: pc.isPlaying ? 'إيقاف مؤقت' : 'تشغيل',
         size: 15,
         onTap: () {
-          pc.togglePause();
+          _togglePause();
           _showOverlay();
         },
       ),
@@ -535,6 +627,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
       GlassButton(blur: 0, icon: Icons.subtitles_outlined, label: 'الصوت والترجمة', size: 15, onTap: () => setState(() => showTracks = true)),
+      GlassButton(blur: 0, icon: Icons.aspect_ratio_rounded, label: 'الشاشة: ${pc.aspect.label}', size: 15, onTap: _cycleAspect),
       if (!isTv) Glass(
         radius: 40,
         blur: 0,
