@@ -49,7 +49,7 @@ class CategoryColumn extends StatelessWidget {
                       child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: th(17, w: on ? 500 : 400, color: on ? Colors.black : Colors.white)),
                     ),
-                    if (on) Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                    if (on) Container(width: 8, height: 8, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
                   ]),
                 ),
               ),

@@ -161,9 +161,9 @@ class FitName extends StatelessWidget {
 
 /// Small round check that pops in when [on].
 class CheckBadge extends StatelessWidget {
-  const CheckBadge({super.key, required this.on, this.color = AppColors.accent, this.size = 24});
+  const CheckBadge({super.key, required this.on, this.color, this.size = 24});
   final bool on;
-  final Color color;
+  final Color? color; // null: theme accent
   final double size;
 
   @override
@@ -174,8 +174,8 @@ class CheckBadge extends StatelessWidget {
         child: Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 10)]),
+          decoration: BoxDecoration(color: color ?? AppColors.accent, shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: (color ?? AppColors.accent).withValues(alpha: 0.6), blurRadius: 10)]),
           child: Icon(Icons.check_rounded, size: size * 0.7, color: Colors.black),
         ),
       );

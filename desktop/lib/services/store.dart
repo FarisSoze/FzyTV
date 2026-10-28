@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/models.dart';
+import '../core/theme.dart';
 import 'watch_progress.dart';
 
 class Settings {
@@ -29,6 +30,9 @@ class Settings {
   /// The channel the viewer chose for a competition (league slug -> channel id), shown first next time.
   Map<String, String> matchPicks = {};
 
+  /// Colour theme id: orange, navy, emerald, purple (same ids as the Apple TV).
+  String theme = 'orange';
+
   Map<String, dynamic> toJson() => {
         'showStats': showStats,
         'liveFormat': liveFormat,
@@ -43,6 +47,7 @@ class Settings {
         'askedFollows': askedFollows,
         'competitionModes': competitionModes,
         'followedClubs': followedClubs.toList(),
+        'theme': theme,
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -81,6 +86,7 @@ class Settings {
             .toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
     s.aspectMode = j['aspectMode'] is String ? j['aspectMode'] as String : 'Fit';
+    s.theme = AppTheme.byId(j['theme'] is String ? j['theme'] as String : null).id;
     final picks = j['matchPicks'];
     if (picks is Map)
       s.matchPicks = {
@@ -212,6 +218,7 @@ class AppStore extends ChangeNotifier {
         'resume': resume,
         'recents': recents,
         'settings': settings.toJson(),
+        'theme': settings.theme, // top level too, like the Apple TV backup
         'watchProgress': WatchProgress.shared.toJson(),
       };
 
@@ -260,6 +267,9 @@ class AppStore extends ChangeNotifier {
       mergedSettings!.remove('competitionModes');
     }
     final nextSettings = Settings.fromJson(mergedSettings);
+    // Theme: top-level "theme" first (Apple TV), then settings.theme; missing means orange.
+    final theme = j['theme'] ?? rawSettings?['theme'];
+    nextSettings.theme = AppTheme.byId(theme is String ? theme : null).id;
     accounts = nextAccounts;
     activeId = nextActiveId;
     favorites = nextFavorites;
@@ -267,6 +277,7 @@ class AppStore extends ChangeNotifier {
     resume = nextResume;
     recents = nextRecents;
     settings = nextSettings;
+    AppTheme.apply(settings.theme);
   }
 
   /// Something visible changed: redraw and save.
@@ -316,6 +327,7 @@ class AppStore extends ChangeNotifier {
     resume = {};
     recents = [];
     settings = Settings();
+    AppTheme.apply(settings.theme);
     notifyListeners();
   }
 }
