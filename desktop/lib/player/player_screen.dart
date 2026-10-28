@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -687,8 +688,9 @@ class _TracksPanelState extends State<TracksPanel> {
         child: GestureDetector(
           onTap: () {},
           child: SizedBox(
-            width: 1040,
-            height: 600,
+            // 1040×600, smaller on a phone screen.
+            width: math.min(1040, MediaQuery.sizeOf(context).width - 32),
+            height: math.min(600, MediaQuery.sizeOf(context).height - 24),
             child: Glass(
               radius: 28,
               blur: 0,
