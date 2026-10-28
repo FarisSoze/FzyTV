@@ -25,7 +25,8 @@ bool get isTv => isTizen || isAndroidTv;
 /// Call once in main() before the first frame.
 Future<void> initPlatform() async {
   if (!Platform.isAndroid) return;
-  if (!_androidTv) {
+  // Test builds: --dart-define=FZY_ANDROID_PHONE=true forces phone mode (e.g. on a TV emulator image).
+  if (!_androidTv && !const bool.fromEnvironment('FZY_ANDROID_PHONE')) {
     try {
       _androidTv = await const MethodChannel('fzytv/platform').invokeMethod<bool>('isTv') ?? false;
     } catch (_) {}
