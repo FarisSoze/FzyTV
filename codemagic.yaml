@@ -1,0 +1,142 @@
+# Codemagic builds for the Apple apps (UNSIGNED .ipa files).
+# Same steps as .github/workflows/build.yml (XcodeGen -> CocoaPods -> xcodebuild without signing -> zip Payload/*.app).
+# No "triggering" section: builds start only by hand (Start new build), to save free minutes.
+# Set the version in the app with the APP_VERSION variable when starting a build (default 1.4-dev).
+# Setup steps (Arabic): docs/codemagic.md
+
+definitions:
+  environment: &env
+    xcode: latest
+    cocoapods: default
+    vars:
+      APP_VERSION: "1.4-dev"
+
+  scripts:
+    - &install_xcodegen
+      name: Install XcodeGen
+      script: |
+        command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+        xcodegen --version
+    - &make_icons
+      name: Generate app icons
+      script: |
+        python3 -m pip install --quiet pillow --break-system-packages 2>/dev/null || python3 -m pip install --quiet pillow
+        python3 tools/make_icons.py
+    - &set_version
+      name: Set version
+      script: |
+        VER="${APP_VERSION:-1.4-dev}"
+        NUM="${BUILD_NUMBER:-1}"
+        sed -i '' "s/MARKETING_VERSION: .*/MARKETING_VERSION: \"$VER\"/; s/CURRENT_PROJECT_VERSION: .*/CURRENT_PROJECT_VERSION: \"$NUM\"/" project.yml
+        grep -n "MARKETING_VERSION\|CURRENT_PROJECT_VERSION" project.yml
+    - &generate_project
+      name: Generate Xcode project
+      script: xcodegen generate
+    - &pod_install
+      name: Install VLC (CocoaPods)
+      script: pod install --repo-update
+
+workflows:
+  ios-unsigned:
+    name: iOS unsigned (iPhone + iPad)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment: *env
+    scripts:
+      - *install_xcodegen
+      - *make_icons
+      - *set_version
+      - *generate_project
+      - *pod_install
+      - name: Build iOS app (no signing)
+        script: |
+          set -o pipefail
+          xcodebuild -workspace IPTVPlayer.xcworkspace -scheme FzyTV -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build-ios.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -E "error:" build-ios.log | sort -u | head -20 || true
+          # the app must contain its program, not just resources
+          test -f build/Build/Products/Release-iphoneos/FzyTV.app/FzyTV || { echo "iOS build failed"; exit 1; }
+      - name: Package FzyTV-iOS.ipa
+        script: |
+          rm -rf ios && mkdir -p ios/Payload
+          cp -R build/Build/Products/Release-iphoneos/FzyTV.app ios/Payload/
+          (cd ios && zip -qry ../FzyTV-iOS.ipa Payload)
+          ls -la FzyTV-iOS.ipa
+          # refuse an IPA without the app inside (a real one is many MB)
+          [ $(stat -f%z FzyTV-iOS.ipa) -gt 3000000 ] || { echo "FzyTV-iOS.ipa is too small"; exit 1; }
+    artifacts:
+      - FzyTV-iOS.ipa
+      - build-ios.log
+
+  tvos-unsigned:
+    name: tvOS unsigned (Apple TV)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment: *env
+    scripts:
+      - *install_xcodegen
+      - *make_icons
+      - *set_version
+      - *generate_project
+      - *pod_install
+      - name: Build Apple TV app (no signing)
+        script: |
+          set -o pipefail
+          xcodebuild -workspace IPTVPlayer.xcworkspace -scheme IPTVPlayer -configuration Release \
+            -sdk appletvos -destination 'generic/platform=tvOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build-tv.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -E "error:" build-tv.log | sort -u | head -20 || true
+          test -f build/Build/Products/Release-appletvos/IPTVPlayer.app/IPTVPlayer || { echo "Apple TV build failed"; exit 1; }
+      - name: Package FzyTvOS.ipa
+        script: |
+          rm -rf tv && mkdir -p tv/Payload
+          cp -R build/Build/Products/Release-appletvos/IPTVPlayer.app tv/Payload/
+          (cd tv && zip -qry ../FzyTvOS.ipa Payload)
+          ls -la FzyTvOS.ipa
+          [ $(stat -f%z FzyTvOS.ipa) -gt 3000000 ] || { echo "FzyTvOS.ipa is too small"; exit 1; }
+    artifacts:
+      - FzyTvOS.ipa
+      - build-tv.log
+
+# ---------------------------------------------------------------------------
+# LATER: signed App Store / TestFlight build (needs a paid Apple Developer account).
+# 1) Codemagic > Team settings > Integrations > Developer Portal: add an App Store Connect
+#    API key and name it, e.g. "FzyTV ASC key". No key or certificate goes in this file.
+# 2) Create the app record in App Store Connect (bundle id com.faris.fzytv; Apple TV: com.faris.iptvplayer).
+# 3) Uncomment and adjust:
+#
+#  ios-appstore:
+#    name: iOS App Store / TestFlight
+#    instance_type: mac_mini_m2
+#    max_build_duration: 60
+#    integrations:
+#      app_store_connect: FzyTV ASC key
+#    environment:
+#      ios_signing:
+#        distribution_type: app_store
+#        bundle_identifier: com.faris.fzytv
+#      vars:
+#        APP_VERSION: "1.4"
+#        APP_STORE_APPLE_ID: 0000000000   # the app's Apple ID from App Store Connect
+#      xcode: latest
+#      cocoapods: default
+#    scripts:
+#      - *install_xcodegen
+#      - *make_icons
+#      - *set_version
+#      - *generate_project
+#      - *pod_install
+#      - name: Use the signing profiles
+#        script: xcode-project use-profiles
+#      - name: Build signed ipa
+#        script: |
+#          xcode-project build-ipa --workspace "$CM_BUILD_DIR/IPTVPlayer.xcworkspace" --scheme FzyTV
+#    artifacts:
+#      - build/ios/ipa/*.ipa
+#    publishing:
+#      app_store_connect:
+#        auth: integration
+#        submit_to_testflight: true
