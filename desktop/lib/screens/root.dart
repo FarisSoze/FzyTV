@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../core/platform.dart';
+import '../core/theme.dart';
 import '../core/tv_field.dart';
 import '../core/ui.dart';
 import '../services/library.dart';
@@ -20,18 +23,66 @@ import 'other.dart';
 import 'phone_link.dart';
 import 'vod.dart';
 
-/// Black-and-orange wallpaper used behind every page.
+/// Black wallpaper with a glow in the theme colour, used behind every page.
 class AppBackground extends StatelessWidget {
   const AppBackground({super.key, this.child});
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        const ColoredBox(color: Colors.black),
-        // PNG cleaned by tool/clean_bg.py; medium = linear filtering, which keeps the colour-key guard intact.
-        Image.asset('assets/art/bg-home.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-        if (child != null) child!,
-      ]);
+  Widget build(BuildContext context) {
+    final t = AppTheme.current.value;
+    return Stack(fit: StackFit.expand, children: [
+      const ColoredBox(color: Colors.black),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 450),
+        child: t.glow == null
+            // PNG cleaned by tool/clean_bg.py; medium = linear filtering, which keeps the colour-key guard intact.
+            ? Image.asset('assets/art/bg-home.png', key: const ValueKey('orange'), fit: BoxFit.cover, filterQuality: FilterQuality.medium)
+            : _TintedWallpaper(key: ValueKey(t.id), glow: t.glow!),
+      ),
+      if (child != null) child!,
+    ]);
+  }
+}
+
+/// The orange wallpaper recoloured once per theme and kept in memory, so nothing is filtered per frame.
+class _TintedWallpaper extends StatelessWidget {
+  const _TintedWallpaper({super.key, required this.glow});
+  final Color glow;
+
+  static String? _key;
+  static Future<ui.Image>? _image;
+
+  static Future<ui.Image> _render(Color glow) async {
+    final data = await rootBundle.load('assets/art/bg-home.png');
+    final codec = await instantiateImageCodec(data.buffer.asUint8List());
+    final src = (await codec.getNextFrame()).image;
+    // The glow is orange, so red carries its brightness: every channel becomes red x the theme glow colour.
+    final r = glow.r, g = glow.g, b = glow.b;
+    final paint = Paint()
+      ..filterQuality = FilterQuality.none
+      ..colorFilter = ColorFilter.matrix([r, 0, 0, 0, 0, g, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+    final rec = PictureRecorder();
+    Canvas(rec).drawImage(src, Offset.zero, paint);
+    final out = await rec.endRecording().toImage(src.width, src.height);
+    src.dispose();
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = glow.toARGB32().toRadixString(16);
+    if (_key != key) {
+      _key = key;
+      _image = _render(glow);
+    }
+    return FutureBuilder<ui.Image>(
+      future: _image,
+      builder: (context, snap) => snap.hasData
+          ? RawImage(image: snap.data, fit: BoxFit.cover, filterQuality: FilterQuality.medium)
+          : const SizedBox.expand(),
+    );
+  }
 }
 
 class RootView extends StatefulWidget {
