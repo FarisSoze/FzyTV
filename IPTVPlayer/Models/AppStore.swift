@@ -18,6 +18,13 @@ final class AppStore: ObservableObject {
         var competitionModes: [String: String] = [:] // ESPN league slug -> "all" or "clubs"; missing = not followed
         var followedClubs: Set<String> = []    // ESPN team ids (same keys as Windows, so backups move across)
         var volume = 100                       // used on Windows only; kept so a Windows backup survives a round trip
+        var theme = "orange"                   // color theme id: orange, navy, emerald, purple (same as Flutter)
+
+        /// Known theme id, or "orange" for a missing or unknown one.
+        static func themeId(_ raw: String?) -> String {
+            guard let r = raw, ["orange", "navy", "emerald", "purple"].contains(r) else { return "orange" }
+            return r
+        }
 
         private enum LegacyKeys: String, CodingKey { case followedLeagues, onlyMyClubs }
 
@@ -38,6 +45,7 @@ final class AppStore: ObservableObject {
                 .filter { $0.value == "all" || $0.value == "clubs" }
             followedClubs = (try? c.decode(Set<String>.self, forKey: .followedClubs)) ?? []
             volume = (try? c.decode(Int.self, forKey: .volume)) ?? 100
+            theme = Self.themeId(try? c.decode(String.self, forKey: .theme))
             // An earlier Windows build kept one mode for every followed competition.
             if !c.contains(.competitionModes), let old = try? decoder.container(keyedBy: LegacyKeys.self),
                let slugs = try? old.decode([String].self, forKey: .followedLeagues) {
@@ -148,6 +156,7 @@ final class AppStore: ObservableObject {
         guard let data = try? JSONEncoder().encode(s),
               var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Data("{}".utf8) }
         json["backupVersion"] = Self.backupVersion
+        json["theme"] = settings.theme          // top level too, like the Flutter backup (settings.theme also written)
         json["watchProgress"] = WatchProgress.shared.exportPortable()
         return (try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]))
             ?? Data("{}".utf8)
@@ -168,6 +177,7 @@ final class AppStore: ObservableObject {
             guard let p = WatchProgress.decodePortable(raw) else { return false }
             progress = p
         }
+        let fileTheme = (json["theme"] as? String) ?? ((json["settings"] as? [String: Any])?["theme"] as? String)
         if let raw = json["settings"], !(raw is NSNull) {
             guard var incoming = raw as? [String: Any] else { return false }
             if !incoming.keys.contains("competitionModes") && incoming.keys.contains("followedLeagues") {
@@ -182,6 +192,12 @@ final class AppStore: ObservableObject {
         } else {
             json["settings"] = currentSettingsJSON()
         }
+        // Theme: top-level "theme" (Flutter backup) wins, then settings.theme; a file without either restores orange.
+        if var st = json["settings"] as? [String: Any] {
+            st["theme"] = Settings.themeId(fileTheme)
+            json["settings"] = st
+        }
+        json.removeValue(forKey: "theme")
         json.removeValue(forKey: "watchProgress")
         guard JSONSerialization.isValidJSONObject(json),
               let clean = try? JSONSerialization.data(withJSONObject: json),
