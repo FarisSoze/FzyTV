@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/models.dart';
+import '../core/theme.dart';
 import 'watch_progress.dart';
 
 class Settings {
@@ -26,6 +27,9 @@ class Settings {
   /// The channel the viewer chose for a competition (league slug -> channel id), shown first next time.
   Map<String, String> matchPicks = {};
 
+  /// Colour theme id: orange, navy, emerald, purple (same ids as the Apple TV).
+  String theme = 'orange';
+
   Map<String, dynamic> toJson() => {
         'showStats': showStats,
         'liveFormat': liveFormat,
@@ -39,6 +43,7 @@ class Settings {
         'askedFollows': askedFollows,
         'competitionModes': competitionModes,
         'followedClubs': followedClubs.toList(),
+        'theme': theme,
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -76,6 +81,7 @@ class Settings {
             .whereType<String>()
             .toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
+    s.theme = AppTheme.byId(j['theme'] is String ? j['theme'] as String : null).id;
     final picks = j['matchPicks'];
     if (picks is Map)
       s.matchPicks = {
@@ -262,6 +268,7 @@ class AppStore extends ChangeNotifier {
     resume = nextResume;
     recents = nextRecents;
     settings = nextSettings;
+    AppTheme.apply(settings.theme);
   }
 
   /// Something visible changed: redraw and save.
@@ -311,6 +318,7 @@ class AppStore extends ChangeNotifier {
     resume = {};
     recents = [];
     settings = Settings();
+    AppTheme.apply(settings.theme);
     notifyListeners();
   }
 }

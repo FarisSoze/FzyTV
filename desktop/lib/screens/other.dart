@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../core/platform.dart';
 import '../core/models.dart';
+import '../core/theme.dart';
 import '../core/ui.dart';
 import '../main.dart';
 import '../player/player_screen.dart';
@@ -283,6 +284,17 @@ class _SettingsViewState extends State<SettingsView> {
                   store.changed();
                 }),
               ]),
+              _section('المظهر', [
+                const SizedBox(height: 4),
+                Wrap(spacing: 14, runSpacing: 14, children: [
+                  for (final t in AppTheme.all) _ThemeSwatch(theme: t, selected: st.theme == t.id, onTap: () {
+                    st.theme = t.id;
+                    AppTheme.apply(t.id);
+                    store.changed();
+                  }),
+                ]),
+                const SizedBox(height: 4),
+              ]),
               _section('المباريات', [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -444,4 +456,35 @@ class _SettingsViewState extends State<SettingsView> {
       }
     }
   }
+}
+
+/// One colour in the theme picker: a glowing dot and the Arabic name.
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({required this.theme, required this.selected, required this.onTap});
+  final AppTheme theme;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        onTap: onTap,
+        radius: 16,
+        glass: true,
+        tint: selected ? theme.accent : null,
+        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [theme.accent, theme.glow ?? const Color(0xFFE0641A)]),
+              boxShadow: [BoxShadow(color: theme.accent.withValues(alpha: 0.6), blurRadius: 10)],
+            ),
+            child: selected ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
+          ),
+          const SizedBox(width: 10),
+          Text(theme.name, style: th(16, w: selected ? 500 : 400)),
+        ]),
+      );
 }
