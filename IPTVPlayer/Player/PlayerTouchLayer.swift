@@ -43,8 +43,11 @@ struct PlayerTouchLayer: View {
                     RippleView().position(r.point).allowsHitTesting(false)
                 }
                 if let lv = level {
-                    LevelBar(value: lv, isVolume: levelIsVolume, percent: levelIsVolume ? pc.volume : Int((lv * 100).rounded()))
-                        .padding(.horizontal, 48)
+                    // Bar height follows the screen (a landscape iPhone is ~375 pt tall); clear of the notch.
+                    LevelBar(value: lv, isVolume: levelIsVolume, percent: levelIsVolume ? pc.volume : Int((lv * 100).rounded()),
+                             barHeight: min(180, g.size.height * 0.35))
+                        .padding(.leading, 48 + g.safeAreaInsets.leading)
+                        .padding(.trailing, 48 + g.safeAreaInsets.trailing)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: levelIsVolume ? .trailing : .leading)
                         .allowsHitTesting(false)
                         .transition(.opacity)
@@ -182,6 +185,7 @@ private struct LevelBar: View {
     let value: Double        // 0 … 1
     let isVolume: Bool
     let percent: Int
+    var barHeight: CGFloat = 180
 
     private var icon: String {
         if !isVolume { return "sun.max.fill" }
@@ -197,7 +201,7 @@ private struct LevelBar: View {
                     Capsule().fill(Theme.accent).frame(height: g.size.height * max(0, min(1, value)))
                 }
             }
-            .frame(width: 8, height: 180)
+            .frame(width: 8, height: barHeight)
             Text(verbatim: "\(percent)%").font(.system(size: 16, weight: .semibold)).monospacedDigit()
         }
         .foregroundStyle(.white)

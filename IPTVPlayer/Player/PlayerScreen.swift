@@ -132,7 +132,7 @@ struct PlayerScreen: View {
                     .focused($focus, equals: .skipIntro)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(.horizontal, 70.k)
-                    .padding(.bottom, overlay ? 300.k : 90.k)
+                    .padding(.bottom, overlay ? (UI.phone ? 420.k : 300.k) : 90.k)     // phone: the bar wraps taller
                     .transition(.opacity)
             }
 
@@ -279,6 +279,7 @@ struct PlayerScreen: View {
                 }
             }
             .buttonStyle(.bordered)
+            .phoneScroll()     // iPhone: the row is wider than the screen
         }
         .padding(.horizontal, 70.k)
         .padding(.top, 40.k)
@@ -313,7 +314,8 @@ struct PlayerScreen: View {
             .padding(24)
             Spacer()
             if !isLive {
-                HStack(spacing: 60) {
+                // iPhone: wider apart, so they sit either side of the centre play / pause target, not on it.
+                HStack(spacing: UI.phone ? 190 : 60) {
                     Button { pc.seek(by: Double(-seekStep)); showOverlay(focused: false) } label: { Image(systemName: "gobackward.\(seekStep)") }
                     Button { pc.seek(by: Double(seekStep)); showOverlay(focused: false) } label: { Image(systemName: "goforward.\(seekStep)") }
                 }
@@ -552,10 +554,11 @@ struct TracksPanel: View {
                     column("الترجمة".tw, pc.subtitleTracks, current: pc.currentSubtitle) { pc.setSubtitle($0) }
                     if isLive { externalColumn }
                 }
+                .phoneScroll([.horizontal, .vertical])     // iPhone: long track lists don't fit the height
                 Button(action: close) { Label("رجوع", systemImage: "chevron.backward") }
             }
         }
-        .padding(50.k)
+        .padding(UI.phone ? 30.k : 50.k)
         .frame(maxWidth: 1600.k, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34.k))
         .tvFocusSection()
@@ -744,7 +747,7 @@ struct SourceChooser: View {
                 }
                 .padding(.vertical, 10.k)
             }
-            .frame(maxHeight: 520.k)
+            .frame(maxHeight: UI.phone ? 300.k : 520.k)
             .tvFocusSection()
             Button(action: back) { Label("رجوع", systemImage: "chevron.backward") }
         }

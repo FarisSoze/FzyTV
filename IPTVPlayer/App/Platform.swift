@@ -56,11 +56,11 @@ extension View {
         #endif
     }
 
-    /// iPhone: puts a row that is too wide for the phone in a sideways scroll. Unchanged on iPad and Apple TV.
-    @ViewBuilder func phoneHScroll() -> some View {
+    /// iPhone: puts content that is too big for the phone in a scroll view. Unchanged on iPad and Apple TV.
+    @ViewBuilder func phoneScroll(_ axes: Axis.Set = .horizontal) -> some View {
         #if os(iOS)
         if UI.phone {
-            ScrollView(.horizontal, showsIndicators: false) { self }
+            ScrollView(axes, showsIndicators: false) { self }
         } else {
             self
         }
