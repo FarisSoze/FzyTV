@@ -25,6 +25,9 @@ class Settings {
   Set<String> followedClubs = {};
   int volume = 100;
 
+  /// Seconds for one arrow press or phone double-tap: 5, 10, 15 or 30.
+  int seekStep = 10;
+
   /// Player picture shape: Fit, Fill, Stretch, 16:9, 4:3 or 21:9 (see AspectMode).
   String aspectMode = 'Fit';
 
@@ -46,6 +49,7 @@ class Settings {
         'userName': userName,
         'askedName': askedName,
         'volume': volume,
+        'seekStep': seekStep,
         'aspectMode': aspectMode,
         'matchPicks': matchPicks,
         'askedFollows': askedFollows,
@@ -90,6 +94,7 @@ class Settings {
             .whereType<String>()
             .toSet();
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
+    s.seekStep = const [5, 10, 15, 30].contains(j['seekStep']) ? j['seekStep'] as int : 10;
     s.aspectMode = j['aspectMode'] is String ? j['aspectMode'] as String : 'Fit';
     s.theme = AppTheme.byId(j['theme'] is String ? j['theme'] as String : null).id;
     s.introMarks = IntroMark.mapFromJson(j['introMarks']);

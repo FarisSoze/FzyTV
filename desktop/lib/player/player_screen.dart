@@ -51,6 +51,80 @@ class _PlayerScreenState extends State<PlayerScreen> {
   double? _dragValue;
   int _mutedFrom = 0;
 
+  // Phone gestures: double-tap left/right half seeks (more taps add up), vertical drags on the
+  // left third set brightness, on the right third volume, in the middle they change the channel.
+  static const _brightness = MethodChannel('fzytv/brightness');
+  double _brightnessLevel = 0.5, _volumeLevel = 1;
+  double? _level; // the brightness/volume bar while dragging
+  bool _levelIsVolume = false;
+  Timer? _levelTimer, _seekTimer;
+  int _seekCount = 0, _seekDirection = 0;
+  double _tapX = 0;
+  int _dragZone = 0;
+
+  void _phoneTap() {
+    // Inside a double-tap seek, each further single tap seeks again.
+    if (_seekCount > 0) {
+      _seekTap(_tapX < MediaQuery.sizeOf(context).width / 2 ? -1 : 1);
+    } else {
+      focus.requestFocus();
+      overlay ? _hideOverlay() : _showOverlay();
+    }
+  }
+
+  void _seekTap(int direction) {
+    if (isLive) return;
+    if (_seekDirection != direction) _seekCount = 0;
+    _seekDirection = direction;
+    _seekCount++;
+    pc.seekBy(direction * store.settings.seekStep.toDouble());
+    _seekTimer?.cancel();
+    _seekTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _seekCount = 0);
+    });
+    setState(() {});
+  }
+
+  void _dragStart(DragStartDetails d, double width) {
+    final x = d.localPosition.dx;
+    _dragZone = x < width / 3 ? -1 : (x > width * 2 / 3 ? 1 : 0);
+    _swipe = 0;
+    if (_dragZone == 1) _volumeLevel = pc.volume / 100;
+    if (_dragZone == -1) {
+      _brightness.invokeMethod<double>('get').then((v) {
+        if (mounted && v != null) _brightnessLevel = v;
+      }).catchError((Object _) {});
+    }
+  }
+
+  void _dragUpdate(DragUpdateDetails d, double height) {
+    if (_dragZone == 0) {
+      _swipe += d.delta.dy;
+      return;
+    }
+    final delta = -d.delta.dy / height;
+    if (_dragZone == 1) {
+      _volumeLevel = (_volumeLevel + delta).clamp(0, 1);
+      pc.setVolume((_volumeLevel * 100).round());
+      _level = pc.volume / 100;
+    } else {
+      _brightnessLevel = (_brightnessLevel + delta).clamp(0.01, 1);
+      _brightness.invokeMethod<void>('set', _brightnessLevel).catchError((Object _) {});
+      _level = _brightnessLevel;
+    }
+    _levelIsVolume = _dragZone == 1;
+    _levelTimer?.cancel();
+    setState(() {});
+  }
+
+  void _dragEnd(DragEndDetails d) {
+    if (_dragZone == 0) _onSwipeEnd(d);
+    _levelTimer?.cancel();
+    _levelTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _level = null);
+    });
+  }
+
   bool get isLive => widget.item is PlayLive;
   Channel? get channel => liveIndex >= 0 && liveIndex < liveList.length ? liveList[liveIndex] : null;
 
@@ -367,7 +441,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _cycleAspect();
     } else if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
       if (!isLive) {
-        final big = HardwareKeyboard.instance.isShiftPressed ? 60.0 : 10.0;
+        final big = HardwareKeyboard.instance.isShiftPressed ? 60.0 : store.settings.seekStep.toDouble();
         pc.seekBy(k == LogicalKeyboardKey.arrowRight ? big : -big);
       }
       _showOverlay();
@@ -409,6 +483,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _errorTimer?.cancel();
     _aspectTimer?.cancel();
     _introTimer?.cancel();
+    _levelTimer?.cancel();
+    _seekTimer?.cancel();
     _skipFocus.dispose();
     _completed?.cancel();
     pc.removeListener(_onPc);
@@ -431,18 +507,65 @@ class _PlayerScreenState extends State<PlayerScreen> {
           cursor: overlay || showTracks ? SystemMouseCursors.basic : SystemMouseCursors.none,
           onHover: (_) => _showOverlay(),
           child: Stack(fit: StackFit.expand, children: [
-            GestureDetector(
-              onTap: () {
-                focus.requestFocus();
-                overlay ? _hideOverlay() : _showOverlay();
-              },
-              onDoubleTap: isDesktop ? _toggleFullScreen : null,
-              // Phone: swipe up for the next channel, down for the previous one (like the iPad).
-              onVerticalDragStart: isAndroidPhone ? (_) => _swipe = 0 : null,
-              onVerticalDragUpdate: isAndroidPhone ? (d) => _swipe += d.delta.dy : null,
-              onVerticalDragEnd: isAndroidPhone ? _onSwipeEnd : null,
-              child: pc.view(),
+            LayoutBuilder(
+              builder: (context, box) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: isAndroidPhone ? (d) => _tapX = d.localPosition.dx : null,
+                onTap: isAndroidPhone
+                    ? _phoneTap
+                    : () {
+                        focus.requestFocus();
+                        overlay ? _hideOverlay() : _showOverlay();
+                      },
+                onDoubleTapDown: isAndroidPhone && !isLive ? (d) => _tapX = d.localPosition.dx : null,
+                onDoubleTap: isDesktop
+                    ? _toggleFullScreen
+                    : (isAndroidPhone && !isLive ? () => _seekTap(_tapX < box.maxWidth / 2 ? -1 : 1) : null),
+                // Phone: swipe up for the next channel, down for the previous one (like the iPad), in the
+                // middle third; the side thirds set brightness (left) and volume (right).
+                onVerticalDragStart: isAndroidPhone ? (d) => _dragStart(d, box.maxWidth) : null,
+                onVerticalDragUpdate: isAndroidPhone ? (d) => _dragUpdate(d, box.maxHeight) : null,
+                onVerticalDragEnd: isAndroidPhone ? _dragEnd : null,
+                child: pc.view(),
+              ),
             ),
+            if (isAndroidPhone && _seekCount > 0)
+              IgnorePointer(
+                child: Align(
+                  alignment: _seekDirection < 0 ? Alignment.centerLeft : Alignment.centerRight,
+                  child: Container(
+                    width: 150,
+                    height: 250,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.horizontal(
+                        left: Radius.circular(_seekDirection > 0 ? 150 : 0),
+                        right: Radius.circular(_seekDirection < 0 ? 150 : 0),
+                      ),
+                    ),
+                    child: Center(
+                      child: Text('${_seekDirection > 0 ? '+' : '-'}${_seekCount * store.settings.seekStep} ث', style: th(24, w: 700)),
+                    ),
+                  ),
+                ),
+              ),
+            if (isAndroidPhone && _level != null)
+              IgnorePointer(
+                child: Align(
+                  alignment: _levelIsVolume ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: SizedBox(
+                      height: 170,
+                      child: Column(children: [
+                        Icon(_levelIsVolume ? Icons.volume_up_rounded : Icons.brightness_6_rounded, color: Colors.white),
+                        Expanded(child: RotatedBox(quarterTurns: 3, child: LinearProgressIndicator(value: _level, minHeight: 8))),
+                        Text('${((_level ?? 0) * 100).round()}%', style: th(14)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
             if (pc.stalled && !pc.failed) const Center(child: SizedBox(width: 54, height: 54, child: CircularProgressIndicator(strokeWidth: 3))),
             if (pc.failed && _errorVisible)
               Center(
@@ -490,6 +613,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
+                    // A tap here during a double-tap seek keeps seeking the same way.
+                    if (_seekCount > 0) return _seekTap(_seekDirection);
                     _togglePause();
                     _showOverlay();
                   },

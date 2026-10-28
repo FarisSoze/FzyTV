@@ -27,6 +27,7 @@ void main() {
         ..askedFollows = true
         ..competitionModes = {'eng.1': 'clubs'}
         ..followedClubs = {'359'}
+        ..seekStep = 15
         ..matchPicks = {'eng.1': 'channel-1'};
       progress.recordMovie(
           'test',
@@ -44,6 +45,7 @@ void main() {
       expect((exported['settings'] as Map)['competitionModes'],
           {'eng.1': 'clubs'});
       expect((exported['settings'] as Map)['followedClubs'], ['359']);
+      expect((exported['settings'] as Map)['seekStep'], 15);
       expect(
           (exported['settings'] as Map)['matchPicks'], {'eng.1': 'channel-1'});
       expect(exported['watchProgress'], isA<Map>());
@@ -64,6 +66,7 @@ void main() {
       expect(store.settings.askedFollows, isTrue);
       expect(store.settings.competitionModes, {'eng.1': 'clubs'});
       expect(store.settings.followedClubs, {'359'});
+      expect(store.settings.seekStep, 15);
       expect(store.settings.matchPicks, {'eng.1': 'channel-1'});
       expect(progress.point('test', 'movie-movie-1')?.position, 600);
       expect(progress.row('test', 'movie').single.id, 'movie-1');

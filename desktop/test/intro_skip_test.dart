@@ -76,6 +76,19 @@ void main() {
     expect(next.visible, isTrue);
   });
 
+  test('phone double-tap seeks (5 s steps, taps 0.5 s apart) count as one skip', () {
+    final marks = <String, IntroMark>{};
+    final sim = _Sim(IntroSkip(seriesId: 'a', fromStart: true, marks: marks));
+    sim.play(20);
+    for (var i = 0; i < 8; i++) {
+      sim.seek(5);
+      sim.play(0.5);
+    }
+    sim.play(5);
+    expect(marks['a']!.start, closeTo(20, 0.5));
+    expect(marks['a']!.end - marks['a']!.start, closeTo(44, 3));
+  });
+
   test('ignores short, long, late and resumed skips', () {
     for (final (fromStart, playFirst, by) in [(true, 10.0, 15.0), (true, 10.0, 400.0), (true, 320.0, 60.0), (false, 10.0, 60.0)]) {
       final marks = <String, IntroMark>{};
