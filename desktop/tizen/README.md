@@ -1,5 +1,7 @@
 # FzyTV for Samsung TV (Tizen)
 
+Regenerate the Tizen icon, Android launcher icons, and TV banner with `python tools/make_flutter_icons.py` from the repository root (requires Pillow).
+
 The same Dart app as Windows, built with [flutter-tizen](https://github.com/flutter-tizen/flutter-tizen).
 Target: Samsung TVs on Tizen 8.0+ (2024 models, e.g. QA65S95D). Output is a `.tpk` (native Tizen package;
 `.wgt` is only for web apps).
