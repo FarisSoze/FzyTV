@@ -16,6 +16,7 @@ import '../services/store.dart';
 import 'follow_setup.dart';
 import 'egg.dart';
 import 'home.dart';
+import 'phone_link.dart';
 import 'root.dart';
 import 'vod.dart';
 
@@ -305,7 +306,8 @@ class _SettingsViewState extends State<SettingsView> {
               _section('القوائم والنسخ الاحتياطي', [
                 Wrap(spacing: 12, runSpacing: 12, children: [
                   GlassButton(icon: Icons.refresh_rounded, label: 'تحديث القوائم الحين', size: 15, onTap: () => Library.shared.load(store.active, force: true)),
-                  // No file picker on the TV.
+                  // No file picker on the TV: the phone saves and restores the backup (QR).
+                  if (isTv) GlassButton(icon: Icons.qr_code_2_rounded, label: 'نسخة احتياطية عبر الجوال', size: 15, onTap: () => showPhoneBackup(context)),
                   if (!isTv) GlassButton(icon: Icons.download_rounded, label: 'حفظ نسخة احتياطية', size: 15, onTap: () => exportBackup(context)),
                   if (!isTv) GlassButton(icon: Icons.upload_rounded, label: 'استرجاع نسخة احتياطية', size: 15, onTap: () => restoreBackup(context)),
                 ]),
@@ -339,7 +341,7 @@ class _SettingsViewState extends State<SettingsView> {
                   onTap: resetting ? null : _confirmEraseAll,
                 ),
               ]),
-              Center(child: EggTrigger(child: Text('FzyTV $appVersion · Windows', style: th(14, color: AppColors.text3)))),
+              Center(child: EggTrigger(child: Text('FzyTV $appVersion · ${isTv ? 'Samsung TV' : 'Windows'}', style: th(14, color: AppColors.text3)))),
             ]),
           ),
         );
@@ -352,7 +354,13 @@ class _SettingsViewState extends State<SettingsView> {
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
-        child: SizedBox(width: 560, child: AddAccountForm(onDone: () => Navigator.of(ctx).pop())),
+        child: isTv
+            ? Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                PhoneLinkPanel(onAccount: () => Navigator.of(ctx).maybePop()),
+                const SizedBox(width: 24),
+                SizedBox(width: 560, child: AddAccountForm(onDone: () => Navigator.of(ctx).pop())),
+              ])
+            : SizedBox(width: 560, child: AddAccountForm(onDone: () => Navigator.of(ctx).pop())),
       ),
     );
   }

@@ -17,6 +17,7 @@ import 'egg.dart';
 import 'home.dart';
 import 'live.dart';
 import 'other.dart';
+import 'phone_link.dart';
 import 'vod.dart';
 
 /// Black-and-orange wallpaper used behind every page.
@@ -377,7 +378,15 @@ class WelcomeView extends StatelessWidget {
             const SizedBox(height: 8),
             Text('أضف اشتراكك عشان تبدأ'.tw, style: th(22, color: AppColors.text2)),
             const SizedBox(height: 28),
-            const SizedBox(width: 560, child: AddAccountForm()),
+            // The TV adds the subscription from the phone (QR) or by typing with the remote.
+            if (isTv)
+              const Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                PhoneLinkPanel(),
+                SizedBox(width: 24),
+                SizedBox(width: 560, child: AddAccountForm()),
+              ])
+            else
+              const SizedBox(width: 560, child: AddAccountForm()),
           ]),
         ),
       );

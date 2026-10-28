@@ -20,6 +20,7 @@ dependencies:
   # Samsung TV (Tizen) only; ignored by the Windows build.
   video_player_avplay: ^0.8.22
   path_provider_tizen: ^2.1.0
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
