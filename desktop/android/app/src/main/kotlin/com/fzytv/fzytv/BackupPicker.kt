@@ -1,6 +1,7 @@
 package com.fzytv.fzytv
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -26,7 +27,7 @@ class BackupPicker(private val activity: Activity, messenger: BinaryMessenger) {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
                     }
-                    activity.startActivityForResult(intent, openRequest)
+                    launch(intent, openRequest)
                 }
                 "save" -> {
                     exportJson = call.argument<String>("json")
@@ -36,10 +37,21 @@ class BackupPicker(private val activity: Activity, messenger: BinaryMessenger) {
                         type = "application/json"
                         putExtra(Intent.EXTRA_TITLE, "fzytv-backup.json")
                     }
-                    activity.startActivityForResult(intent, saveRequest)
+                    launch(intent, saveRequest)
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /** A device without a file picker app (some TVs) answers with an error instead of hanging. */
+    private fun launch(intent: Intent, request: Int) {
+        try {
+            activity.startActivityForResult(intent, request)
+        } catch (e: ActivityNotFoundException) {
+            pending?.error("no_picker", "No file picker on this device", null)
+            pending = null
+            exportJson = null
         }
     }
 
