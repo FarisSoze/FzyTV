@@ -92,8 +92,16 @@ final class PlayerController: NSObject, ObservableObject {
         (view as? PlayerLayerView)?.playerLayer.videoGravity = aspect == .fill ? .resizeAspectFill :
             aspect == .stretch ? .resize : .resizeAspect
     }
-    func seek(by seconds: Double) { player.seek(to: CMTime(seconds: max(0, time + seconds), preferredTimescale: 600)) }
-    func seek(to fraction: Double) { if length > 0 { player.seek(to: CMTime(seconds: length * fraction, preferredTimescale: 600)) } }
+    var onUserSeek: ((Double, Double) -> Void)?
+    func introChapter() -> IntroMark? { nil }
+    func seek(by seconds: Double) {
+        let to = max(0, time + seconds)
+        player.seek(to: CMTime(seconds: to, preferredTimescale: 600)); onUserSeek?(time, to)
+    }
+    func seek(to fraction: Double) {
+        guard length > 0 else { return }
+        player.seek(to: CMTime(seconds: length * fraction, preferredTimescale: 600)); onUserSeek?(time, length * fraction)
+    }
 
     struct Track: Identifiable, Hashable { let id: Int32; let name: String }
     var audioTracks: [Track] { [] }
