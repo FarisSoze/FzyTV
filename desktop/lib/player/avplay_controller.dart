@@ -66,8 +66,12 @@ class AvplayController extends PlayerController {
         final ratio = v.isInitialized && v.aspectRatio > 0 ? v.aspectRatio : 16 / 9;
         final caption = _currentSub == 'no' ? '' : (v.captions.textCaptions ?? const []).map((t) => t.text).join('\n');
         return Stack(fit: StackFit.expand, children: [
-          // AVPlay draws on a video plane under the app; this widget cuts the hole it shows through.
-          Center(child: AspectRatio(aspectRatio: ratio, child: av.VideoPlayer(c))),
+          // AVPlay draws on a video plane under the app, stretched to this widget's rectangle (dstRoi).
+          // Fit and the fixed shapes size the rectangle; Stretch and Fill (cropped by AVPlay) cover the screen.
+          if (aspect == AspectMode.stretch || aspect == AspectMode.fill)
+            SizedBox.expand(child: av.VideoPlayer(c))
+          else
+            Center(child: AspectRatio(aspectRatio: aspect.ratio ?? ratio, child: av.VideoPlayer(c))),
           if (caption.isNotEmpty)
             Positioned(
               left: 80,
@@ -84,6 +88,7 @@ class AvplayController extends PlayerController {
   Future<void> play(String url, {double startAt = 0, required bool live}) async {
     this.live = live;
     failed = false;
+    _started = false;
     final gen = ++_generation;
     stats = StreamStats();
     notifyListeners();
@@ -104,31 +109,74 @@ class AvplayController extends PlayerController {
     _currentSub = 'no';
     c.addListener(_onValue);
     notifyListeners();
+    // Only opening and starting the stream decide failure. The extras below (buffer size, resume point,
+    // track lists) can throw on some streams while the picture plays fine; they used to mark the whole
+    // stream as failed and the "can't play" box stayed over a playing channel.
     try {
       await c.initialize();
-      if (gen != _generation) return;
-      final buf = (AppStore.shared.settings.bufferMs / 1000).round();
-      if (live && buf > 0) await c.setBufferConfig(avp.BufferConfigType.bufferSizeInSecForPlay, buf);
-      if (startAt > 5 && !live) await c.seekTo(Duration(milliseconds: (startAt * 1000).round()));
-      await c.setVolume(volume / 100);
-      await c.play();
-      _audio = (await c.audioTracks) ?? [];
-      _subs = (await c.textTracks) ?? [];
-      _startStats();
     } catch (_) {
-      if (gen == _generation) failed = true;
+      if (gen == _generation) _fail();
+      notifyListeners();
+      return;
     }
+    if (gen != _generation) return;
+    Future<void> extra(Future<void> Function() f) async {
+      try {
+        await f();
+      } catch (_) {}
+    }
+
+    final buf = (AppStore.shared.settings.bufferMs / 1000).round();
+    if (live && buf > 0) await extra(() => c.setBufferConfig(avp.BufferConfigType.bufferSizeInSecForPlay, buf));
+    if (startAt > 5 && !live) await extra(() => c.seekTo(Duration(milliseconds: (startAt * 1000).round())));
+    await extra(() => c.setVolume(volume / 100));
+    await extra(applyAspectNow);
+    try {
+      await c.play();
+    } catch (_) {
+      if (gen == _generation) _fail();
+      notifyListeners();
+      return;
+    }
+    if (gen != _generation) return;
+    await extra(() async => _audio = (await c.audioTracks) ?? []);
+    await extra(() async => _subs = (await c.textTracks) ?? []);
+    _startStats();
     notifyListeners();
+  }
+
+  // An error AVPlay reports after the picture started (a short network drop it recovers from) is not a
+  // failure; the spinner covers a real stall. Before that, it counts.
+  bool _started = false;
+
+  void _fail() {
+    if (!_started) failed = true;
+  }
+
+  /// Fill crops on the TV's own video plane; every other mode sizes the plane's rectangle (see [view]).
+  Future<void> applyAspectNow() async {
+    final c = _c;
+    if (c == null || !c.value.isInitialized) return;
+    await c.setDisplayMode(aspect == AspectMode.fill ? avp.DisplayMode.croppedFull : avp.DisplayMode.dstRoi);
+  }
+
+  @override
+  void applyAspect() {
+    applyAspectNow().catchError((_) {});
   }
 
   void _onValue() {
     final v = _v;
     if (v == null) return;
-    if (v.hasError && !failed) failed = true;
+    if (v.hasError && !failed) _fail();
     if (v.position != _lastPos) {
       _lastPos = v.position;
       _lastMove = DateTime.now();
       _position.add(v.position);
+      if (v.position > Duration.zero && v.isPlaying) {
+        _started = true;
+        failed = false; // frames are moving: never keep the error box up
+      }
     }
     if (v.isCompleted && !_wasCompleted) {
       _wasCompleted = true;

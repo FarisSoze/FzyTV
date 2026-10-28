@@ -56,15 +56,14 @@ class MpvController extends PlayerController {
         if (p != _lastPos) {
           _lastPos = p;
           _lastMove = DateTime.now();
+          if (p > Duration.zero) _markStarted();
         }
+      }),
+      player.stream.width.listen((w) {
+        if ((w ?? 0) > 0) _markStarted();
       }),
       player.stream.track.listen((_) => notifyListeners()),
-      player.stream.error.listen((e) {
-        if (e.isNotEmpty) {
-          failed = true;
-          notifyListeners();
-        }
-      }),
+      player.stream.error.listen(_onError),
     ]);
     volume = AppStore.shared.settings.volume;
     player.setVolume(volume.toDouble());
@@ -76,6 +75,34 @@ class MpvController extends PlayerController {
   static const _videoConfig = _vo == ''
       ? VideoControllerConfiguration()
       : VideoControllerConfiguration(vo: _vo, hwdec: 'mediacodec');
+
+  // media_kit sends every mpv error log line here, including ones mpv recovers from on its own: a hardware
+  // decoder that falls back to software (Android), a dropped TCP connection that reconnects, a bad audio
+  // packet. Treating each as fatal showed "can't play" over a stream that was playing. So: once the
+  // stream plays, errors are ignored; before that, an error only counts if nothing starts within 3 s.
+  bool _started = false;
+  Timer? _failTimer;
+
+  void _onError(String e) {
+    if (e.isEmpty || _started || failed) return;
+    _failTimer ??= Timer(const Duration(seconds: 3), () {
+      _failTimer = null;
+      if (_started || _closed) return;
+      failed = true;
+      notifyListeners();
+    });
+  }
+
+  void _markStarted() {
+    if (_started) return;
+    _started = true;
+    _failTimer?.cancel();
+    _failTimer = null;
+    if (failed) {
+      failed = false;
+      notifyListeners();
+    }
+  }
 
   late final Player player;
   late final VideoController video;
@@ -91,7 +118,7 @@ class MpvController extends PlayerController {
   @override
   Stream<Duration> get positionStream => player.stream.position;
   @override
-  Widget view() => Video(controller: video, controls: NoVideoControls, fill: Colors.black);
+  Widget view() => Video(controller: video, controls: NoVideoControls, fill: Colors.black, fit: aspect.boxFit, aspectRatio: aspect.ratio);
   @override
   bool get supportsExternalAudio => true;
 
@@ -121,6 +148,9 @@ class MpvController extends PlayerController {
   Future<void> play(String url, {double startAt = 0, required bool live}) async {
     this.live = live;
     failed = false;
+    _started = false;
+    _failTimer?.cancel();
+    _failTimer = null;
     _openedAt = DateTime.now();
     _pendingStart = startAt > 5 ? Duration(milliseconds: (startAt * 1000).round()) : null;
     final n = _native;
@@ -299,6 +329,7 @@ class MpvController extends PlayerController {
   @override
   void dispose() {
     _statsTimer?.cancel();
+    _failTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }

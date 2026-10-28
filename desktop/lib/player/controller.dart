@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../core/models.dart';
 import '../core/platform.dart';
 import '../services/library.dart';
+import '../services/store.dart';
 import 'avplay_controller.dart';
 import 'mpv_controller.dart';
 
@@ -64,6 +65,32 @@ class MediaTrack {
   final String? title, language;
 }
 
+/// How the picture fills the screen. Fit is the default; the last choice is remembered.
+enum AspectMode {
+  fit('ملاءمة', 'Fit', null),
+  fill('تعبئة', 'Fill', null),
+  stretch('تمديد', 'Stretch', null),
+  r16x9('16:9', '16:9', 16 / 9),
+  r4x3('4:3', '4:3', 4 / 3),
+  r21x9('21:9', '21:9', 21 / 9);
+
+  const AspectMode(this.label, this.key, this.ratio);
+  final String label;
+
+  /// Saved in the settings file.
+  final String key;
+
+  /// A forced picture shape, or null to use the stream's own.
+  final double? ratio;
+
+  static AspectMode fromKey(String? k) => values.where((m) => m.key == k).firstOrNull ?? fit;
+
+  AspectMode get next => values[(index + 1) % values.length];
+
+  /// Flutter fit for players that draw into a texture (mpv).
+  BoxFit get boxFit => switch (this) { fill => BoxFit.cover, stretch => BoxFit.fill, _ => BoxFit.contain };
+}
+
 /// The player behind the player screen. Windows and Android use mpv ([MpvController]); the Samsung TV uses
 /// the TV's own AVPlay player ([AvplayController]).
 abstract class PlayerController extends ChangeNotifier {
@@ -96,6 +123,21 @@ abstract class PlayerController extends ChangeNotifier {
   Channel? externalAudio;
   bool externalFailed = false;
   double audioDelay = 0; // seconds, + = later
+
+  /// Picture shape, see [AspectMode].
+  AspectMode aspect = AspectMode.fromKey(AppStore.shared.settings.aspectMode);
+
+  void setAspect(AspectMode m) {
+    aspect = m;
+    AppStore.shared.settings.aspectMode = m.key;
+    AppStore.shared.changed();
+    applyAspect();
+    notifyListeners();
+  }
+
+  /// Player specific work after [aspect] changes (the layout follows on the next build).
+  @protected
+  void applyAspect() {}
 
   bool get isPlaying;
   bool get isLoading;
