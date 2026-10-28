@@ -52,6 +52,16 @@ void main() {
       expect(store.importJson(jsonEncode(backup)), isTrue);
       expect(store.settings.theme, 'emerald');
       expect(AppColors.accent, AppTheme.emerald.accent);
+      expect(backup['theme'], 'emerald');
+      // Apple TV backup: top-level wins over settings.theme.
+      expect(store.importJson(jsonEncode({...backup, 'theme': 'navy'})), isTrue);
+      expect(store.settings.theme, 'navy');
+      // Older backup with no theme anywhere: orange.
+      final old = {...backup}..remove('theme');
+      old['settings'] = {...(backup['settings'] as Map)}..remove('theme');
+      expect(store.importJson(jsonEncode(old)), isTrue);
+      expect(store.settings.theme, 'orange');
+      expect(AppColors.accent, AppTheme.orange.accent);
     } finally {
       await dir.delete(recursive: true);
     }

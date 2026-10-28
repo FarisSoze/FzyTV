@@ -213,6 +213,7 @@ class AppStore extends ChangeNotifier {
         'resume': resume,
         'recents': recents,
         'settings': settings.toJson(),
+        'theme': settings.theme, // top level too, like the Apple TV backup
         'watchProgress': WatchProgress.shared.toJson(),
       };
 
@@ -261,6 +262,9 @@ class AppStore extends ChangeNotifier {
       mergedSettings!.remove('competitionModes');
     }
     final nextSettings = Settings.fromJson(mergedSettings);
+    // Theme: top-level "theme" first (Apple TV), then settings.theme; missing means orange.
+    final theme = j['theme'] ?? rawSettings?['theme'];
+    nextSettings.theme = AppTheme.byId(theme is String ? theme : null).id;
     accounts = nextAccounts;
     activeId = nextActiveId;
     favorites = nextFavorites;
