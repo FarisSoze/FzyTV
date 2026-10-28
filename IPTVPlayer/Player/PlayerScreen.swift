@@ -44,7 +44,7 @@ struct PlayerScreen: View {
     @State private var episodeIndex = 0
     @FocusState private var focus: Focus?
 
-    enum Focus: Hashable { case surface, stats, fav, tracks, next, scrub }
+    enum Focus: Hashable { case surface, stats, fav, tracks, aspect, next, scrub }
 
     private var isLive: Bool { if case .live = item { return true } else { return false } }
     private var channel: Channel? { liveList.indices.contains(liveIndex) ? liveList[liveIndex] : nil }
@@ -250,6 +250,7 @@ struct PlayerScreen: View {
                 } label: {
                     Label("Aspect: \(pc.aspect.label)", systemImage: "aspectratio")
                 }
+                .focused($focus, equals: .aspect)
                 HStack(spacing: 10.k) {
                     Button { pc.changeVolume(by: -10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.1.fill") }
                     Text("\(pc.volume)%").font(.th(24, .medium)).monospacedDigit().frame(minWidth: 80.k)
