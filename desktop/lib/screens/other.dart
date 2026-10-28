@@ -306,6 +306,10 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
               ]),
               _section('التشغيل', [
+                _choice<int>('مدة التقديم والترجيع', st.seekStep, const [(5, '5 ث'), (10, '10 ث'), (15, '15 ث'), (30, '30 ث')], (v) {
+                  st.seekStep = v;
+                  store.changed();
+                }),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text('إظهار بيانات البث دائماً', style: th(16)),
