@@ -182,8 +182,10 @@ struct NameSetupView: View {
     @State private var name = ""
 
     var body: some View {
-        VStack(spacing: 34.k) {
-            Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 90.k)).foregroundStyle(Theme.purple)
+        VStack(spacing: UI.phone ? 22.k : 34.k) {
+            if !UI.phone {     // phone: room for the keyboard
+                Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 90.k)).foregroundStyle(Theme.purple)
+            }
             Text("وش نناديك؟".tw).font(.th(60, .medium))
             Text("يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات").font(.th(28)).foregroundStyle(.secondary)
             TextField("اسمك", text: $name)
@@ -198,7 +200,7 @@ struct NameSetupView: View {
                 Button { store.settings.askedName = true } label: { Text("تخطي").padding(.horizontal, 30.k) }
             }
         }
-        .padding(80.k)
+        .padding(UI.phone ? 40.k : 80.k)
         .glass(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CalmBackground())

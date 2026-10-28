@@ -90,8 +90,8 @@ struct MovieDetailView: View {
             HStack(alignment: .top, spacing: 70.k) {
                 PosterCard(title: movie.name, poster: movie.poster)
                     .clipShape(RoundedRectangle(cornerRadius: 16.k))
-                    .scaleEffect(1.25)
-                    .padding(.top, 50.k)
+                    .scaleEffect(UI.phone ? 1 : 1.25)
+                    .padding(.top, UI.phone ? 0 : 50.k)
                 VStack(alignment: .leading, spacing: 22.k) {
                     Text(movie.name).font(.th(70, .medium)).lineLimit(2)
                     HStack(spacing: 24.k) {
@@ -101,7 +101,7 @@ struct MovieDetailView: View {
                         if let g = info.genre { Text(g).lineLimit(1) }
                     }
                     .foregroundStyle(.secondary)
-                    if let p = info.plot { Text(p).font(.th(29)).lineLimit(6).foregroundStyle(.secondary) }
+                    if let p = info.plot { Text(p).font(.th(29)).lineLimit(UI.phone ? 3 : 6).foregroundStyle(.secondary) }
                     if let c = info.cast { Text("بطولة: \(c)").font(.th(27)).lineLimit(2).foregroundStyle(.tertiary) }
 
                     HStack(spacing: 24.k) {
@@ -118,11 +118,11 @@ struct MovieDetailView: View {
                                   systemImage: store.isFav("movie", movie.id) ? "star.fill" : "star")
                         }
                     }
-                    .padding(.top, 20.k)
+                    .padding(.top, UI.phone ? 8.k : 20.k)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(80.k)
+            .padding(UI.phone ? 40.k : 80.k)
         }
         .task {
             if let sid = movie.streamId, let acc = store.active, acc.kind == .xtream {
@@ -277,13 +277,15 @@ struct SeriesDetailView: View {
             VStack(alignment: .leading, spacing: 20.k) {
                 PosterCard(title: series.name, poster: series.poster).clipShape(RoundedRectangle(cornerRadius: 16.k))
                 Text(series.name).font(.th(46, .medium)).lineLimit(2).frame(width: 300.k, alignment: .leading)
-                if let p = series.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(8).frame(width: 300.k, alignment: .leading) }
+                if let p = series.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(UI.phone ? 3 : 8).frame(width: 300.k, alignment: .leading) }
                 Button { store.toggleFav("series", series.id) } label: {
                     Label(store.isFav("series", series.id) ? "في المفضلة" : "المفضلة",
                           systemImage: store.isFav("series", series.id) ? "star.fill" : "star")
                 }
             }
             .frame(width: 320.k)
+            .phoneScroll(.vertical)     // iPhone: poster + text can be taller than the screen
+            .frame(width: 320.k)        // keeps the scroll view to the column's width
 
             VStack(alignment: .leading, spacing: 24.k) {
                 if loading {
@@ -329,7 +331,7 @@ struct SeriesDetailView: View {
                 }
             }
         }
-        .padding(60.k)
+        .padding(UI.phone ? 30.k : 60.k)
         .task { await load() }
         .fullScreenCover(item: $play) { PlayerScreen(item: $0) }
     }
