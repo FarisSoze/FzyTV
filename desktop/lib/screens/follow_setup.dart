@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/platform.dart';
+import '../core/tv_field.dart';
 import '../core/ui.dart';
 import '../services/clubs.dart';
 import '../services/follow_catalog.dart';
@@ -121,7 +122,9 @@ class _FollowSetupViewState extends State<FollowSetupView> {
         ])),
       ]);
 
-  Widget _searchField() => TextField(
+  Widget _searchField() => isAndroidTv
+      ? TvField(controller: search, label: 'ابحث عن نادي بالعربي أو الإنجليزي… الهلال، Real Madrid', onChanged: (_) => setState(() {}))
+      : TextField(
         controller: search,
         focusNode: searchFocus,
         onChanged: (_) => setState(() {}),

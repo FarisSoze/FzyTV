@@ -4,6 +4,9 @@ import 'package:window_manager/window_manager.dart';
 
 import 'core/app_exit.dart';
 import 'core/platform.dart';
+import 'core/tv_keys.dart';
+import 'core/tv_scale.dart';
+import 'core/tv_theme.dart';
 import 'core/ui.dart';
 import 'screens/root.dart';
 import 'services/quality.dart';
@@ -15,16 +18,17 @@ const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.1');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!isTv) {
-    MediaKit.ensureInitialized();
+  await initPlatform();
+  if (!isTizen) MediaKit.ensureInitialized(); // mpv on Windows and Android
+  if (isDesktop) {
     await windowManager.ensureInitialized();
     await AppExit.shared.install();
   }
   await AppStore.shared.init();
   WatchProgress.shared.load(AppStore.shared.dataDir);
   QualityStore.shared.init();
-  if (isTv) {
-    // The TV app is full screen from the start; closing it is the TV's job.
+  if (!isDesktop) {
+    // TV and Android apps are full screen from the start; closing them is the system's job.
     runApp(const FzyApp());
     return;
   }
@@ -62,8 +66,18 @@ class FzyApp extends StatelessWidget {
       title: 'FzyTV',
       debugShowCheckedModeBanner: false,
       navigatorKey: navKey,
-      theme: base,
-      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+      theme: isAndroidTv ? tvTheme(base) : base,
+      builder: (context, child) {
+        final app = Directionality(textDirection: TextDirection.rtl, child: child!);
+        if (!isAndroidTv) return app;
+        // Back on another tab of the main screen goes to Home first; Back on Home leaves the app.
+        return TvScale(child: TvBackKeys(child: app, onUnused: () {
+          if (navKey.currentState?.canPop() ?? true) return false;
+          if (Shell.tab.value == 0) return false;
+          Shell.tab.value = 0;
+          return true;
+        }));
+      },
       home: const RootView(),
     );
   }

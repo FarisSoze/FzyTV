@@ -341,7 +341,7 @@ class _SettingsViewState extends State<SettingsView> {
                   onTap: resetting ? null : _confirmEraseAll,
                 ),
               ]),
-              Center(child: EggTrigger(child: Text('FzyTV $appVersion · ${isTv ? 'Samsung TV' : 'Windows'}', style: th(14, color: AppColors.text3)))),
+              Center(child: EggTrigger(child: Text('FzyTV $appVersion · ${isAndroidTv ? 'Android TV' : isTv ? 'Samsung TV' : 'Windows'}', style: th(14, color: AppColors.text3)))),
             ]),
           ),
         );
@@ -372,7 +372,7 @@ class _SettingsViewState extends State<SettingsView> {
         title: Text('حذف الحساب؟', style: th(22, w: 500)),
         content: Text(a.name, style: th(17)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('إلغاء', style: th(16))),
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text('إلغاء', style: th(16))),
           FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.redAccent), onPressed: () => Navigator.pop(ctx, true), child: Text('حذف', style: th(16))),
         ],
       ),

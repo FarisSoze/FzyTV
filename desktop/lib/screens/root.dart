@@ -8,6 +8,7 @@ import 'package:flutter/physics.dart';
 
 import '../core/models.dart';
 import '../core/platform.dart';
+import '../core/tv_field.dart';
 import '../core/ui.dart';
 import '../services/library.dart';
 import '../services/store.dart';
@@ -463,7 +464,9 @@ class Field extends StatelessWidget {
   final ValueChanged<String>? onChanged;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => isAndroidTv
+      ? TvField(controller: controller, label: label, ltr: ltr, obscure: obscure, autofocus: autofocus, onChanged: onChanged, onSubmit: onSubmit)
+      : Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: TextField(
           controller: controller,

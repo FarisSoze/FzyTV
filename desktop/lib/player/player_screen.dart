@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../core/models.dart';
 import '../core/platform.dart';
+import '../core/tv_field.dart';
 import '../core/ui.dart';
 import '../services/epg.dart';
 import '../services/library.dart';
@@ -227,7 +228,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     if (isTv && !focus.hasPrimaryFocus) {
       // a button in the overlay has focus
-      if (k == LogicalKeyboardKey.browserBack || k == LogicalKeyboardKey.escape) {
+      if (isBackKey(k)) {
         _hideOverlay();
         focus.requestFocus();
         return KeyEventResult.handled;
@@ -242,11 +243,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
       });
       return KeyEventResult.handled;
     }
-    if (isTv && overlay && k == LogicalKeyboardKey.browserBack) {
+    if (isTv && overlay && isBackKey(k) && k != LogicalKeyboardKey.escape) {
       _hideOverlay();
       return KeyEventResult.handled;
     }
-    if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.backspace || k == LogicalKeyboardKey.browserBack) {
+    if (isBackKey(k) || k == LogicalKeyboardKey.backspace || k == LogicalKeyboardKey.browserBack) {
       if (fullScreen && k == LogicalKeyboardKey.escape) {
         _toggleFullScreen();
       } else {
@@ -800,6 +801,9 @@ class _SourceChooserState extends State<SourceChooser> {
         Text('اختر القناة اللي تبي صوتها'.tw, style: th(24, w: 500)),
       ]),
       const SizedBox(height: 10),
+      if (isAndroidTv)
+        TvField(controller: q, label: 'ابحث في كل القنوات', onChanged: (v) => setState(() => query = v))
+      else
       TextField(
         controller: q,
         autofocus: true,

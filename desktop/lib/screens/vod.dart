@@ -298,6 +298,7 @@ class DetailFrame extends StatelessWidget {
               const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
               const SingleActivator(LogicalKeyboardKey.backspace): () => Navigator.of(context).maybePop(),
               if (isTv) const SingleActivator(LogicalKeyboardKey.browserBack): () => Navigator.of(context).maybePop(),
+              if (isTv) const SingleActivator(LogicalKeyboardKey.goBack): () => Navigator.of(context).maybePop(),
             },
             child: Focus(
               autofocus: true,
