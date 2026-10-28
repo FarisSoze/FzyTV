@@ -28,6 +28,7 @@ struct PlayerScreen: View {
     let item: PlayItem
     @Environment(\.dismiss) private var dismiss
     @StateObject private var pc = PlayerController()
+    @StateObject private var intro = IntroSkip()
     @ObservedObject private var store = AppStore.shared
     @ObservedObject private var epg = EPGService.shared
 
@@ -44,7 +45,7 @@ struct PlayerScreen: View {
     @State private var episodeIndex = 0
     @FocusState private var focus: Focus?
 
-    enum Focus: Hashable { case surface, stats, fav, tracks, aspect, next, scrub }
+    enum Focus: Hashable { case surface, stats, fav, tracks, aspect, next, scrub, skipIntro }
 
     private var isLive: Bool { if case .live = item { return true } else { return false } }
     private var channel: Channel? { liveList.indices.contains(liveIndex) ? liveList[liveIndex] : nil }
@@ -123,6 +124,16 @@ struct PlayerScreen: View {
             .accessibilityLabel(pc.isPlaying ? "Pause" : "Play")
             #endif
 
+            if intro.visible && !showTracks {
+                // Bottom right (leading in this right-to-left layout), above the controls when they show.
+                SkipIntroButton { intro.skip(pc); if focus == .skipIntro { focus = overlay ? .stats : .surface } }
+                    .focused($focus, equals: .skipIntro)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .padding(.horizontal, 70.k)
+                    .padding(.bottom, overlay ? 300.k : 90.k)
+                    .transition(.opacity)
+            }
+
             if overlay && !showTracks {
                 bottomBar
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -145,6 +156,13 @@ struct PlayerScreen: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: task)
             }
         }
+        .onChange(of: pc.time) { _ in intro.update(pc) }
+        .onChange(of: intro.visible) { shown in
+            // Remote: over the bare picture the button takes focus, so a click skips.
+            if shown, UI.isTV, !overlay, !showTracks { focus = .skipIntro }
+            if !shown, focus == .skipIntro { focus = overlay ? .stats : .surface }
+        }
+        .animation(.easeOut(duration: 0.2), value: intro.visible)
         .onChange(of: pc.isPlaying) { playing in
             if playing { errorTask?.cancel(); showError = false }
         }
@@ -329,6 +347,9 @@ struct PlayerScreen: View {
     // MARK: Actions
     private func start() {
         PlayerPresence.open += 1
+        if case .episode(_, let s, _) = item { intro.reset(series: s.id) } else { intro.reset(series: nil) }
+        let skipper = intro
+        pc.onUserSeek = { [weak skipper] from, to in skipper?.userSeek(from: from, to: to) }
         switch item {
         case .live(let ch, let list):
             liveList = list.isEmpty ? [ch] : list
@@ -360,6 +381,7 @@ struct PlayerScreen: View {
         saveProgress()
         episodeIndex = i
         let e = list[i]
+        if case .episode(_, let s, _) = item { intro.reset(series: s.id) }
         pc.play(e.url, startAt: store.resumeTime("ep-" + e.id), live: false)
         showOverlay()
     }
@@ -414,7 +436,7 @@ struct PlayerScreen: View {
     private func hideOverlay() {
         hideTask?.cancel()
         overlay = false
-        DispatchQueue.main.async { focus = .surface }
+        DispatchQueue.main.async { focus = UI.isTV && intro.visible ? .skipIntro : .surface }
     }
 
     // MARK: Resume points for movies / episodes

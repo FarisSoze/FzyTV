@@ -235,6 +235,7 @@ struct SettingsView: View {
                         }
                         .pickerStyle(.segmented)
                     }
+                    IntroMarksRow()
                 }
 
                 Section("القوائم".tw) {

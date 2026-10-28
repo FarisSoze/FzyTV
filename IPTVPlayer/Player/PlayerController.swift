@@ -26,6 +26,8 @@ final class PlayerController: NSObject, ObservableObject {
     @Published private(set) var aspect = VideoAspect(rawValue: UserDefaults.standard.string(forKey: "fzy.videoAspect") ?? "") ?? .fit
 
     private var poll: Timer?
+    /// Every seek the user asks for: (from, to) in seconds. Resume jumps are not reported.
+    var onUserSeek: ((Double, Double) -> Void)?
 
     // MARK: Sound from another channel (e.g. Arabic commentary over a foreign feed)
     @Published private(set) var externalAudio: Channel?
@@ -214,13 +216,37 @@ final class PlayerController: NSObject, ObservableObject {
     func seek(by seconds: Double) {
         guard player.isSeekable else { return }
         let target = max(0, min(length > 0 ? length - 2 : .greatestFiniteMagnitude, time + seconds))
+        let from = time
         player.time = VLCTime(int: Int32(target * 1000))
         time = target
+        onUserSeek?(from, target)
     }
 
     func seek(to fraction: Double) {
         guard player.isSeekable, length > 0 else { return }
-        player.position = Float(max(0, min(0.99, fraction)))
+        let f = max(0, min(0.99, fraction))
+        player.position = Float(f)
+        onUserSeek?(time, f * length)
+    }
+
+    /// The intro chapter of the file, if one is named like an intro (seconds).
+    func introChapter() -> IntroMark? {
+        let title = max(0, player.currentTitleIndex)
+        let raw: [Any]? = player.chapterDescriptions(ofTitle: title)
+        let chapters: [(name: String, start: Double, duration: Double)] = (raw ?? []).compactMap { any in
+            guard let d = any as? NSDictionary else { return nil }
+            let name = d[VLCChapterDescriptionName] as? String ?? ""
+            let start = (d[VLCChapterDescriptionTimeOffset] as? NSNumber)?.doubleValue ?? -1
+            let dur = (d[VLCChapterDescriptionDuration] as? NSNumber)?.doubleValue ?? 0
+            return start < 0 ? nil : (name, start / 1000, dur / 1000)
+        }
+        for (i, c) in chapters.enumerated() where IntroSkip.isIntroTitle(c.name) {
+            var end = c.duration > 0 ? c.start + c.duration : 0
+            if end <= c.start, i + 1 < chapters.count { end = chapters[i + 1].start }
+            let mark = IntroMark(start: c.start, end: end)
+            if mark.isValid { return mark }
+        }
+        return nil
     }
 
     // MARK: Audio / subtitle tracks

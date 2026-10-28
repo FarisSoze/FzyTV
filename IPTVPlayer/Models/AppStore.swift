@@ -19,6 +19,7 @@ final class AppStore: ObservableObject {
         var followedClubs: Set<String> = []    // ESPN team ids (same keys as Windows, so backups move across)
         var volume = 100                       // used on Windows only; kept so a Windows backup survives a round trip
         var theme = "orange"                   // color theme id: orange, navy, emerald, purple (same as Flutter)
+        var introMarks: [String: IntroMark] = [:] // series id -> intro start/end in seconds (same key on every platform)
 
         /// Known theme id, or "orange" for a missing or unknown one.
         static func themeId(_ raw: String?) -> String {
@@ -46,6 +47,7 @@ final class AppStore: ObservableObject {
             followedClubs = (try? c.decode(Set<String>.self, forKey: .followedClubs)) ?? []
             volume = (try? c.decode(Int.self, forKey: .volume)) ?? 100
             theme = Self.themeId(try? c.decode(String.self, forKey: .theme))
+            introMarks = ((try? c.decode([String: IntroMark].self, forKey: .introMarks)) ?? [:]).filter { $0.value.isValid }
             // An earlier Windows build kept one mode for every followed competition.
             if !c.contains(.competitionModes), let old = try? decoder.container(keyedBy: LegacyKeys.self),
                let slugs = try? old.decode([String].self, forKey: .followedLeagues) {
