@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Android TV: listed in the TV launcher (leanback), no touch screen needed. -->
+    <!-- Android TV: listed in the TV launcher (leanback), no touch screen needed.
+         enableOnBackInvokedCallback=false: the remote's Back key reaches the app as a key (works like Esc). -->
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <application
@@ -8,6 +9,7 @@
         android:name="${applicationName}"
         android:banner="@drawable/tv_banner"
         android:usesCleartextTraffic="true"
+        android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -40,6 +42,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- media_kit (mpv) video is black under Impeller on many Android devices: use the Skia renderer. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

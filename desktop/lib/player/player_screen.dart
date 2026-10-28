@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../core/models.dart';
 import '../core/platform.dart';
+import '../core/tv_field.dart';
 import '../core/ui.dart';
 import '../services/epg.dart';
 import '../services/library.dart';
@@ -800,6 +801,9 @@ class _SourceChooserState extends State<SourceChooser> {
         Text('اختر القناة اللي تبي صوتها'.tw, style: th(24, w: 500)),
       ]),
       const SizedBox(height: 10),
+      if (isAndroidTv)
+        TvField(controller: q, label: 'ابحث في كل القنوات', onChanged: (v) => setState(() => query = v))
+      else
       TextField(
         controller: q,
         autofocus: true,

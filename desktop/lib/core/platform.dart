@@ -21,10 +21,14 @@ bool get isTv => isTizen || isAndroidTv;
 
 /// Call once in main() before the first frame.
 Future<void> initPlatform() async {
-  if (!Platform.isAndroid || _androidTv) return;
-  try {
-    _androidTv = await const MethodChannel('fzytv/platform').invokeMethod<bool>('isTv') ?? false;
-  } catch (_) {}
+  if (!Platform.isAndroid) return;
+  if (!_androidTv) {
+    try {
+      _androidTv = await const MethodChannel('fzytv/platform').invokeMethod<bool>('isTv') ?? false;
+    } catch (_) {}
+  }
+  // Android starts in touch mode, which hides the focus ring the remote needs.
+  if (_androidTv) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
 }
 
 /// Esc closes a screen on Windows; the TV remote's Back key arrives as browserBack (Samsung) or goBack (Android).

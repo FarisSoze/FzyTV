@@ -17,7 +17,7 @@ class TvHoldKeys extends StatefulWidget {
 }
 
 class _TvHoldKeysState extends State<TvHoldKeys> {
-  static const _holdTime = Duration(milliseconds: 650);
+  static const _holdTime = Duration(milliseconds: 500);
   Timer? _timer;
   bool _down = false, _held = false;
 
@@ -40,6 +40,13 @@ class _TvHoldKeysState extends State<TvHoldKeys> {
         _held = true;
         widget.onHold();
       });
+    } else if (e is KeyRepeatEvent) {
+      // Android repeats a held key (about half a second in): that is a long press too.
+      if (_down && !_held) {
+        _timer?.cancel();
+        _held = true;
+        widget.onHold();
+      }
     } else if (e is KeyUpEvent) {
       _timer?.cancel();
       if (_down && !_held) widget.onTap?.call();
@@ -52,6 +59,42 @@ class _TvHoldKeysState extends State<TvHoldKeys> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(canRequestFocus: false, skipTraversal: true, onKeyEvent: _onKey, child: widget.child);
+}
+
+/// Android TV: when a screen uses the remote's Back press (hides the player buttons, closes a panel),
+/// Android must not also get the release of that key, or it does its own Back and closes the screen.
+/// An unused Back press still goes to Android (closes the page, or leaves the app on the first one).
+class TvBackKeys extends StatefulWidget {
+  const TvBackKeys({super.key, required this.child, this.onUnused});
+  final Widget child;
+
+  /// Gets an unused Back press first; true = it used it (e.g. went back to the first tab).
+  final bool Function()? onUnused;
+
+  @override
+  State<TvBackKeys> createState() => _TvBackKeysState();
+}
+
+class _TvBackKeysState extends State<TvBackKeys> {
+  bool _unusedDown = false;
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e.logicalKey != LogicalKeyboardKey.goBack) return KeyEventResult.ignored;
+    if (e is KeyDownEvent) {
+      // Reaching the root means no screen used it.
+      _unusedDown = !(widget.onUnused?.call() ?? false);
+      return _unusedDown ? KeyEventResult.ignored : KeyEventResult.handled;
+    }
+    if (e is KeyUpEvent) {
+      final pass = _unusedDown;
+      _unusedDown = false;
+      return pass ? KeyEventResult.ignored : KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   @override

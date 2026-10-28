@@ -38,7 +38,7 @@ class MpvController extends PlayerController {
 
   MpvController() : super.base() {
     player = Player(configuration: const PlayerConfiguration(title: 'FzyTV', bufferSize: 64 * 1024 * 1024));
-    video = VideoController(player);
+    video = VideoController(player, configuration: _videoConfig);
     _subs.addAll([
       player.stream.playing.listen((_) => notifyListeners()),
       player.stream.buffering.listen((_) => notifyListeners()),
@@ -68,6 +68,13 @@ class MpvController extends PlayerController {
     volume = AppStore.shared.settings.volume;
     player.setVolume(volume.toDouble());
   }
+
+  // Android emulators cannot give mpv a GL context (black picture). An emulator test build can make the
+  // hardware decoder draw straight onto the surface: --dart-define=FZY_MPV_VO=mediacodec_embed
+  static const _vo = String.fromEnvironment('FZY_MPV_VO');
+  static const _videoConfig = _vo == ''
+      ? VideoControllerConfiguration()
+      : VideoControllerConfiguration(vo: _vo, hwdec: 'mediacodec');
 
   late final Player player;
   late final VideoController video;
