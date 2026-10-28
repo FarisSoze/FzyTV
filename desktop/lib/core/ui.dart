@@ -81,6 +81,8 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
+    // Android TV: list rows inside the panel draw their focus highlight here, not hidden behind the blur.
+    final child = isAndroidTv ? Material(type: MaterialType.transparency, child: this.child) : this.child;
     if (blur <= 0) {
       return Container(
         padding: padding,

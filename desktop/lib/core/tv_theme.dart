@@ -8,6 +8,9 @@ ThemeData tvTheme(ThemeData base) {
   );
   final style = ButtonStyle(side: side);
   return base.copyWith(
+    // List rows (Settings) show focus as a tint: make it clearly visible.
+    focusColor: Colors.white.withValues(alpha: 0.22),
+    listTileTheme: base.listTileTheme.copyWith(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
     segmentedButtonTheme: SegmentedButtonThemeData(style: style),
     filledButtonTheme: FilledButtonThemeData(style: style),
     textButtonTheme: TextButtonThemeData(style: style),
