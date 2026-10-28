@@ -76,8 +76,14 @@ class _FollowSetupViewState extends State<FollowSetupView> {
     }
   }
 
+  // Phone keyboard open: keep only the search box and the results, so nothing overflows.
+  // Scaffold hides the keyboard inset from MediaQuery; the LayoutBuilder rebuilds when the keyboard
+  // resizes the page, and the window says whether the keyboard is up.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (context, _) => _page(context, isAndroidPhone && View.of(context).viewInsets.bottom > 0));
+
+  Widget _page(BuildContext context, bool typing) {
     final query = search.text.trim();
     return CallbackShortcuts(
       bindings: backBindings(_escape),
@@ -88,9 +94,10 @@ class _FollowSetupViewState extends State<FollowSetupView> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(28, 26, 28, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _header(),
-              const SizedBox(height: 16),
-              _searchField(),
+              // Same number of children either way, so the search box keeps its focus (and the keyboard).
+              typing ? const SizedBox.shrink() : _header(),
+              SizedBox(height: typing ? 0 : 16),
+              KeyedSubtree(key: _searchKey, child: _searchField()),
               const SizedBox(height: 14),
               if (ClubCatalog.shared.loading && catalog.isEmpty)
                 const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator(minHeight: 2)),
@@ -98,8 +105,8 @@ class _FollowSetupViewState extends State<FollowSetupView> {
                 duration: const Duration(milliseconds: 220),
                 child: query.isEmpty ? _competitions() : _results(query),
               )),
-              const SizedBox(height: 14),
-              _bottomBar(),
+              SizedBox(height: typing ? 0 : 14),
+              typing ? const SizedBox.shrink() : _bottomBar(),
             ]),
           ),
         ))),
@@ -122,6 +129,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
         ])),
       ]);
 
+  final _searchKey = GlobalKey();
   Widget _searchField() => isAndroidTv
       ? TvField(controller: search, label: 'ابحث عن نادي بالعربي أو الإنجليزي… الهلال، Real Madrid', onChanged: (_) => setState(() {}))
       : TextField(

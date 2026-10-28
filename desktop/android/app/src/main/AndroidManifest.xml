@@ -4,6 +4,8 @@
          enableOnBackInvokedCallback=false: the remote's Back key reaches the app as a key (works like Esc). -->
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <!-- Phones: landscape only (the activity locks it); portrait is not needed. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false"/>
     <application
         android:label="FzyTV"
         android:name="${applicationName}"
@@ -14,6 +16,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:screenOrientation="sensorLandscape"
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"

@@ -154,6 +154,14 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     });
   }
 
+  /// The status badge floats at the left of the tab bar; a phone is too narrow for that, so it sits beside it.
+  Widget _topBar(Widget bar) => isAndroidPhone
+      ? Row(children: [Expanded(child: bar), const StatusBadge(), const SizedBox(width: 16)])
+      : Stack(alignment: Alignment.center, children: [
+          bar,
+          const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 24), child: StatusBadge())),
+        ]);
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
@@ -163,8 +171,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         _measureLens(tab);
         return Column(children: [
           const SizedBox(height: 18),
-          Stack(alignment: Alignment.center, children: [
-            Center(
+          _topBar(Center(
               child: Glass(
                 radius: 40,
                 padding: const EdgeInsets.all(6),
@@ -195,9 +202,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                   ]);
                 }),
               ),
-            ),
-            const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 24), child: StatusBadge())),
-          ]),
+            )),
           Expanded(
             child: IndexedStack(index: tab, children: [
               for (var i = 0; i < tabs.length; i++) _built.contains(i) ? _page(i) : const SizedBox.shrink(),
@@ -505,8 +510,11 @@ class _NameSetupViewState extends State<NameSetupView> {
   }
 
   @override
+  // Scrolls so the phone keyboard never covers the text box.
   Widget build(BuildContext context) => Center(
-        child: SizedBox(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: SizedBox(
           width: 560,
           child: Glass(
             radius: 30,
@@ -527,6 +535,7 @@ class _NameSetupViewState extends State<NameSetupView> {
               ]),
             ]),
           ),
+        ),
         ),
       );
 }

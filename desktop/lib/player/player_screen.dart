@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -73,7 +74,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         store.setResume(_resumeKey, 0);
       }
     });
-    if (!isTv) windowManager.isFullScreen().then((v) => fullScreen = v);
+    if (isDesktop) windowManager.isFullScreen().then((v) => fullScreen = v);
     _start();
   }
 
@@ -182,13 +183,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
   }
 
+  double _swipe = 0;
+  void _onSwipeEnd(DragEndDetails d) {
+    if (!isLive) return;
+    final v = d.primaryVelocity ?? 0;
+    if (_swipe.abs() >= 40) {
+      _zapBy(_swipe < 0 ? 1 : -1);
+    } else if (v.abs() > 400) {
+      _zapBy(v < 0 ? 1 : -1);
+    }
+  }
+
   void _hideOverlay() {
     _hide?.cancel();
     setState(() => overlay = false);
   }
 
   Future<void> _toggleFullScreen() async {
-    if (isTv) return; // the TV app is always full screen
+    if (!isDesktop) return; // TV and phone apps are always full screen
     fullScreen = !(await windowManager.isFullScreen());
     await windowManager.setFullScreen(fullScreen);
     if (fullScreen) {
@@ -202,7 +214,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _close() async {
-    if (!isTv && await windowManager.isFullScreen()) await windowManager.setFullScreen(false);
+    if (isDesktop && await windowManager.isFullScreen()) await windowManager.setFullScreen(false);
     if (mounted) Navigator.of(context).maybePop();
   }
 
@@ -322,7 +334,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 focus.requestFocus();
                 overlay ? _hideOverlay() : _showOverlay();
               },
-              onDoubleTap: _toggleFullScreen,
+              onDoubleTap: isDesktop ? _toggleFullScreen : null,
+              // Phone: swipe up for the next channel, down for the previous one (like the iPad).
+              onVerticalDragStart: isAndroidPhone ? (_) => _swipe = 0 : null,
+              onVerticalDragUpdate: isAndroidPhone ? (d) => _swipe += d.delta.dy : null,
+              onVerticalDragEnd: isAndroidPhone ? _onSwipeEnd : null,
               child: pc.view(),
             ),
             if (pc.stalled && !pc.failed) const Center(child: SizedBox(width: 54, height: 54, child: CircularProgressIndicator(strokeWidth: 3))),
@@ -376,7 +392,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _iconBtn(Icons.arrow_forward_rounded, 'رجوع (Esc)', _close),
             const SizedBox(width: 14),
             Expanded(child: Text(title, style: th(20, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            if (!isTv) _iconBtn(fullScreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, 'ملء الشاشة (F)', _toggleFullScreen),
+            if (isDesktop) _iconBtn(fullScreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, 'ملء الشاشة (F)', _toggleFullScreen),
           ]),
         ),
       ),
@@ -672,8 +688,9 @@ class _TracksPanelState extends State<TracksPanel> {
         child: GestureDetector(
           onTap: () {},
           child: SizedBox(
-            width: 1040,
-            height: 600,
+            // 1040×600, smaller on a phone screen.
+            width: math.min(1040, MediaQuery.sizeOf(context).width - 32),
+            height: math.min(600, MediaQuery.sizeOf(context).height - 24),
             child: Glass(
               radius: 28,
               blur: 0,

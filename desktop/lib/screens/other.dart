@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/platform.dart';
 import '../core/models.dart';
@@ -165,10 +166,27 @@ class _SearchViewState extends State<SearchView> {
 
 // MARK: Settings
 
+const _backupChannel = MethodChannel('fzytv/backup');
+
+void _snack(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text, style: th(16))));
+
 Future<void> restoreBackup(BuildContext context) async {
-  final f = await openFile(acceptedTypeGroups: const [XTypeGroup(label: 'FzyTV backup', extensions: ['json'])]);
-  if (f == null) return;
-  final ok = AppStore.shared.importJson(await f.readAsString());
+  final String? text;
+  if (isAndroidPhone) {
+    // Android's own file picker (Storage Access Framework): no storage permission needed.
+    try {
+      text = await _backupChannel.invokeMethod<String>('open');
+    } catch (_) {
+      if (context.mounted) _snack(context, 'تعذّر فتح الملف');
+      return;
+    }
+  } else {
+    final f = await openFile(acceptedTypeGroups: const [XTypeGroup(label: 'FzyTV backup', extensions: ['json'])]);
+    text = f == null ? null : await f.readAsString();
+  }
+  if (text == null) return;
+  final ok = AppStore.shared.importJson(text);
   if (ok) Library.shared.load(AppStore.shared.active, force: true);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'رجعت إعداداتك ✓' : 'الملف غير صالح', style: th(16))));
@@ -176,9 +194,19 @@ Future<void> restoreBackup(BuildContext context) async {
 }
 
 Future<void> exportBackup(BuildContext context) async {
-  final loc = await getSaveLocation(suggestedName: 'fzytv-backup.json', acceptedTypeGroups: const [XTypeGroup(label: 'JSON', extensions: ['json'])]);
-  if (loc == null) return;
-  await File(loc.path).writeAsString(AppStore.shared.exportJson());
+  if (isAndroidPhone) {
+    try {
+      final saved = await _backupChannel.invokeMethod<bool>('save', {'json': AppStore.shared.exportJson()});
+      if (saved != true) return;
+    } catch (_) {
+      if (context.mounted) _snack(context, 'تعذّر حفظ الملف');
+      return;
+    }
+  } else {
+    final loc = await getSaveLocation(suggestedName: 'fzytv-backup.json', acceptedTypeGroups: const [XTypeGroup(label: 'JSON', extensions: ['json'])]);
+    if (loc == null) return;
+    await File(loc.path).writeAsString(AppStore.shared.exportJson());
+  }
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('انحفظت النسخة الاحتياطية ✓', style: th(16))));
 }
 
@@ -314,8 +342,14 @@ class _SettingsViewState extends State<SettingsView> {
                 const SizedBox(height: 8),
                 Text('النسخة الاحتياطية نفسها تشتغل على Apple TV وعلى ويندوز.', style: th(14, color: AppColors.text3)),
               ]),
-              _section('اختصارات المشغّل', [
-                for (final (k, v) in const [
+              _section(isAndroidPhone ? 'التحكم في المشغّل' : 'اختصارات المشغّل', [
+                for (final (k, v) in isAndroidPhone ? const [
+                  ('ضغطة', 'تطلع الأزرار أو تخفيها'),
+                  ('اسحب لفوق', 'القناة التالية (المباشر)'),
+                  ('اسحب لتحت', 'القناة السابقة (المباشر)'),
+                  ('شريط الوقت', 'اسحبه للتقديم والترجيع (الأفلام والمسلسلات)'),
+                  ('رجوع', 'يقفل المشغّل'),
+                ] : const [
                   ('مسافة', 'تشغيل / إيقاف مؤقت'),
                   ('← →', 'تقديم وترجيع 10 ثواني (الأفلام والمسلسلات)'),
                   ('↑ ↓', 'القناة السابقة / التالية (المباشر) · الصوت (الأفلام)'),
@@ -341,7 +375,7 @@ class _SettingsViewState extends State<SettingsView> {
                   onTap: resetting ? null : _confirmEraseAll,
                 ),
               ]),
-              Center(child: EggTrigger(child: Text('FzyTV $appVersion · ${isAndroidTv ? 'Android TV' : isTv ? 'Samsung TV' : 'Windows'}', style: th(14, color: AppColors.text3)))),
+              Center(child: EggTrigger(child: Text('FzyTV $appVersion · ${isAndroidTv ? 'Android TV' : isAndroidPhone ? 'Android' : isTv ? 'Samsung TV' : 'Windows'}', style: th(14, color: AppColors.text3)))),
             ]),
           ),
         );
