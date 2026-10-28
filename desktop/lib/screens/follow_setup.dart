@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/platform.dart';
 import '../core/ui.dart';
 import '../services/clubs.dart';
 import '../services/follow_catalog.dart';
@@ -79,7 +79,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
   Widget build(BuildContext context) {
     final query = search.text.trim();
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
+      bindings: backBindings(_escape),
       child: FocusScope(
         // All the glass cards share one backdrop read.
         child: BackdropGroup(child: Center(child: ConstrainedBox(

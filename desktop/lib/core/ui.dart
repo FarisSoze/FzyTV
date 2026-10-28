@@ -171,6 +171,7 @@ class _TapState extends State<Tap> {
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
         SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.select): ActivateIntent(), // TV remote OK on some models
         SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
       },
       child: GestureDetector(
@@ -198,8 +199,9 @@ class _TapState extends State<Tap> {
 
 /// Small glass button with an icon and text.
 class GlassButton extends StatelessWidget {
-  const GlassButton({super.key, this.icon, required this.label, required this.onTap, this.tint, this.size = 17, this.autofocus = false, this.blur = 24});
+  const GlassButton({super.key, this.icon, required this.label, required this.onTap, this.tint, this.size = 17, this.autofocus = false, this.blur = 24, this.focusNode});
   final double blur;
+  final FocusNode? focusNode;
   final IconData? icon;
   final String label;
   final VoidCallback? onTap;
@@ -216,6 +218,7 @@ class GlassButton extends StatelessWidget {
       blur: blur,
       radius: 40,
       autofocus: autofocus,
+      focusNode: focusNode,
       padding: EdgeInsets.symmetric(horizontal: size * 1.1, vertical: size * 0.55),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: size + 3, color: Colors.white), SizedBox(width: size * 0.5)],

@@ -2,11 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../core/models.dart';
+import '../core/platform.dart';
 import '../core/ui.dart';
 import '../services/epg.dart';
 import '../services/library.dart';
@@ -34,6 +33,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   final store = AppStore.shared;
   final epg = EpgService.shared;
   final focus = FocusNode();
+  final playFocus = FocusNode(debugLabel: 'play');
 
   List<Channel> liveList = [];
   int liveIndex = 0;
@@ -61,7 +61,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void initState() {
     super.initState();
     pc.addListener(_onPc);
-    _completed = pc.player.stream.completed.listen((done) {
+    _completed = pc.completed.listen((done) {
       if (!done) return;
       final item = widget.item;
       if (item is PlayEpisode && store.settings.autoplayNext && episodeIndex + 1 < item.list.length) {
@@ -72,7 +72,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         store.setResume(_resumeKey, 0);
       }
     });
-    windowManager.isFullScreen().then((v) => fullScreen = v);
+    if (!isTv) windowManager.isFullScreen().then((v) => fullScreen = v);
     _start();
   }
 
@@ -173,8 +173,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _showOverlay() {
     if (!overlay) setState(() => overlay = true);
     _hide?.cancel();
-    _hide = Timer(const Duration(seconds: 4), () {
-      if (mounted && !showTracks && _dragValue == null) setState(() => overlay = false);
+    _hide = Timer(Duration(seconds: isTv ? 6 : 4), () {
+      if (mounted && !showTracks && _dragValue == null) {
+        setState(() => overlay = false);
+        if (isTv && !focus.hasPrimaryFocus) focus.requestFocus();
+      }
     });
   }
 
@@ -184,6 +187,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _toggleFullScreen() async {
+    if (isTv) return; // the TV app is always full screen
     fullScreen = !(await windowManager.isFullScreen());
     await windowManager.setFullScreen(fullScreen);
     if (fullScreen) {
@@ -197,7 +201,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _close() async {
-    if (await windowManager.isFullScreen()) await windowManager.setFullScreen(false);
+    if (!isTv && await windowManager.isFullScreen()) await windowManager.setFullScreen(false);
     if (mounted) Navigator.of(context).maybePop();
   }
 
@@ -215,11 +219,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
     if (showTracks) {
-      if (k == LogicalKeyboardKey.escape) {
+      if (isBackKey(k)) {
         setState(() => showTracks = false);
         return KeyEventResult.handled;
       }
       return KeyEventResult.ignored; // the panel (and its search box) gets the keys
+    }
+    if (isTv && !focus.hasPrimaryFocus) {
+      // a button in the overlay has focus
+      if (k == LogicalKeyboardKey.browserBack || k == LogicalKeyboardKey.escape) {
+        _hideOverlay();
+        focus.requestFocus();
+        return KeyEventResult.handled;
+      }
+      _showOverlay();
+      return KeyEventResult.ignored; // arrows move focus, OK presses the button
+    }
+    if (isTv && (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.numpadEnter)) {
+      _showOverlay();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) playFocus.requestFocus();
+      });
+      return KeyEventResult.handled;
+    }
+    if (isTv && overlay && k == LogicalKeyboardKey.browserBack) {
+      _hideOverlay();
+      return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.backspace || k == LogicalKeyboardKey.browserBack) {
       if (fullScreen && k == LogicalKeyboardKey.escape) {
@@ -227,7 +252,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       } else {
         _close();
       }
-    } else if (k == LogicalKeyboardKey.space || k == LogicalKeyboardKey.keyK || k == LogicalKeyboardKey.mediaPlayPause) {
+    } else if (k == LogicalKeyboardKey.space || k == LogicalKeyboardKey.keyK || k == LogicalKeyboardKey.mediaPlayPause ||
+        (isTv && (k == LogicalKeyboardKey.mediaPlay || k == LogicalKeyboardKey.mediaPause))) {
       pc.togglePause();
       _showOverlay();
     } else if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
@@ -252,6 +278,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       setState(() => showTracks = true);
     } else if (k == LogicalKeyboardKey.keyM) {
       _toggleMute();
+    } else if (isTv && (k == LogicalKeyboardKey.mediaFastForward || k == LogicalKeyboardKey.mediaRewind)) {
+      if (!isLive) pc.seekBy(k == LogicalKeyboardKey.mediaFastForward ? 60 : -60);
+      _showOverlay();
     } else if (k == LogicalKeyboardKey.keyN) {
       _playEpisode(episodeIndex + 1);
     } else {
@@ -270,6 +299,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     pc.removeListener(_onPc);
     pc.dispose();
     focus.dispose();
+    playFocus.dispose();
     super.dispose();
   }
 
@@ -292,7 +322,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 overlay ? _hideOverlay() : _showOverlay();
               },
               onDoubleTap: _toggleFullScreen,
-              child: Video(controller: pc.video, controls: NoVideoControls, fill: Colors.black),
+              child: pc.view(),
             ),
             if (pc.stalled && !pc.failed) const Center(child: SizedBox(width: 54, height: 54, child: CircularProgressIndicator(strokeWidth: 3))),
             if (pc.failed)
@@ -345,7 +375,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _iconBtn(Icons.arrow_forward_rounded, 'رجوع (Esc)', _close),
             const SizedBox(width: 14),
             Expanded(child: Text(title, style: th(20, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            _iconBtn(fullScreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, 'ملء الشاشة (F)', _toggleFullScreen),
+            if (!isTv) _iconBtn(fullScreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, 'ملء الشاشة (F)', _toggleFullScreen),
           ]),
         ),
       ),
@@ -414,7 +444,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Widget _seekBar() {
     return StreamBuilder<Duration>(
-      stream: pc.player.stream.position,
+      stream: pc.positionStream,
       builder: (context, _) {
         final len = pc.length;
         final t = _dragValue != null ? _dragValue! * len : pc.time;
@@ -432,7 +462,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   inactiveTrackColor: Colors.white24,
                   thumbColor: Colors.white,
                 ),
-                child: Slider(
+                child: ExcludeFocus(
+                  excluding: isTv,
+                  child: Slider(
                   value: len > 0 ? (t / len).clamp(0.0, 1.0) : 0,
                   onChanged: len > 0
                       ? (v) {
@@ -444,6 +476,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     pc.seekTo(v);
                     setState(() => _dragValue = null);
                   },
+                ),
                 ),
               ),
             ),
@@ -459,6 +492,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final hasNext = item is PlayEpisode && episodeIndex + 1 < item.list.length;
     return Wrap(spacing: 12, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
       GlassButton(blur: 0, 
+        focusNode: playFocus,
         icon: pc.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
         label: pc.isPlaying ? 'إيقاف مؤقت' : 'تشغيل',
         size: 15,
@@ -484,7 +518,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
       GlassButton(blur: 0, icon: Icons.subtitles_outlined, label: 'الصوت والترجمة', size: 15, onTap: () => setState(() => showTracks = true)),
-      Glass(
+      if (!isTv) Glass(
         radius: 40,
         blur: 0,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -687,13 +721,13 @@ class _TracksPanelState extends State<TracksPanel> {
             child: ListView(children: [
               Text('الترجمة', style: th(17, w: 500, color: AppColors.accent)),
               const SizedBox(height: 6),
-              _option('بدون ترجمة', pc.currentSubtitle == 'no' || subs.every((s) => s.id != pc.currentSubtitle), () => pc.setSubtitle(SubtitleTrack.no())),
+              _option('بدون ترجمة', pc.currentSubtitle == 'no' || subs.every((s) => s.id != pc.currentSubtitle), () => pc.setSubtitle(null)),
               for (var i = 0; i < subs.length; i++)
                 _option(_trackName(subs[i].title, subs[i].language, i), pc.currentSubtitle == subs[i].id, () => pc.setSubtitle(subs[i])),
             ]),
           ),
-          const SizedBox(width: 22),
-          Expanded(
+          if (pc.supportsExternalAudio) const SizedBox(width: 22),
+          if (pc.supportsExternalAudio) Expanded(
             child: ListView(children: [
               Text('صوت من قناة ثانية', style: th(17, w: 500, color: AppColors.accent)),
               const SizedBox(height: 6),

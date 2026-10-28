@@ -3,6 +3,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'core/app_exit.dart';
+import 'core/platform.dart';
 import 'core/ui.dart';
 import 'screens/root.dart';
 import 'services/quality.dart';
@@ -14,12 +15,19 @@ const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.1');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
-  await windowManager.ensureInitialized();
-  await AppExit.shared.install();
+  if (!isTv) {
+    MediaKit.ensureInitialized();
+    await windowManager.ensureInitialized();
+    await AppExit.shared.install();
+  }
   await AppStore.shared.init();
   WatchProgress.shared.load(AppStore.shared.dataDir);
   QualityStore.shared.init();
+  if (isTv) {
+    // The TV app is full screen from the start; closing it is the TV's job.
+    runApp(const FzyApp());
+    return;
+  }
   const options = WindowOptions(
     size: Size(1440, 860),
     minimumSize: Size(1100, 680),

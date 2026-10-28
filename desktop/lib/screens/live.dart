@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/platform.dart';
 import '../core/models.dart';
 import '../core/ui.dart';
 import '../player/player_screen.dart';
@@ -264,7 +264,7 @@ class _AllChannelsViewState extends State<AllChannelsView> {
     return Scaffold(
       body: AppBackground(
         child: CallbackShortcuts(
-          bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
+          bindings: backBindings(() => Navigator.of(context).maybePop()),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(40, 28, 40, 0),
             child: Column(children: [

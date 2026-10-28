@@ -16,6 +16,9 @@ dependencies:
   window_manager: ^0.4.2
   file_selector: ^1.0.3
   xml: ^6.5.0
+  # Samsung TV (Tizen) only; ignored by the Windows build.
+  video_player_avplay: ^0.8.22
+  path_provider_tizen: ^2.1.0
 
 dev_dependencies:
   flutter_test:
