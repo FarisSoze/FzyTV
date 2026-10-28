@@ -15,6 +15,7 @@ import '../services/quality.dart';
 import '../services/store.dart';
 import '../services/watch_progress.dart';
 import 'controller.dart';
+import 'intro_skip.dart';
 
 Future<void> openPlayer(BuildContext context, PlayItem item) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
       pageBuilder: (_, __, ___) => PlayerScreen(item: item),
@@ -117,6 +118,51 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _showOverlay();
   }
 
+  // Skip intro (series episodes only), see IntroSkip.
+  IntroSkip? _intro;
+  Timer? _introTimer;
+  bool _chaptersAsked = false;
+  final _skipFocus = FocusNode(debugLabel: 'skip intro');
+  final _clock = Stopwatch()..start();
+
+  void _startIntro(Series series, double startAt) {
+    _chaptersAsked = false;
+    _intro = IntroSkip(seriesId: series.id, fromStart: startAt <= 5)..onLearned = store.changed;
+    _introTimer ??= Timer.periodic(const Duration(milliseconds: 250), (_) => _tickIntro());
+  }
+
+  void _tickIntro() {
+    final intro = _intro;
+    if (intro == null || !mounted) return;
+    if (!_chaptersAsked && pc.length > 0) {
+      _chaptersAsked = true;
+      readChapters(pc).then((c) {
+        if (identical(intro, _intro)) intro.setChapters(c);
+      });
+    }
+    if (pc.length <= 0) return;
+    if (!intro.tick(pc.time, _clock.elapsedMilliseconds / 1000, playing: pc.isPlaying)) return;
+    setState(() {});
+    if (!isTv) return;
+    if (intro.visible) {
+      // The remote's OK presses the button straight away (unless the viewer is in the overlay buttons).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && focus.hasPrimaryFocus) _skipFocus.requestFocus();
+      });
+    } else if (_skipFocus.hasFocus) {
+      focus.requestFocus();
+    }
+  }
+
+  void _skipIntro() {
+    final intro = _intro;
+    if (intro == null || !intro.visible) return;
+    final to = intro.skip(pc.time);
+    if (_skipFocus.hasFocus) focus.requestFocus();
+    if (to != null) pc.seekBy(to - pc.time);
+    setState(() {});
+  }
+
   void _onPc() {
     _trackError();
     if (_userPaused && pc.isPlaying) _userPaused = false;
@@ -136,9 +182,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
       case PlayMovie(:final movie):
         pc.play(movie.url, startAt: store.resumeTime('movie-${movie.id}'), live: false);
         _startSaving();
-      case PlayEpisode(:final episode, :final list):
+      case PlayEpisode(:final episode, :final series, :final list):
         episodeIndex = list.indexWhere((e) => e.id == episode.id).clamp(0, list.length - 1);
-        pc.play(episode.url, startAt: store.resumeTime('ep-${episode.id}'), live: false);
+        final e = list[episodeIndex];
+        final startAt = store.resumeTime('ep-${e.id}');
+        _startIntro(series, startAt);
+        pc.play(e.url, startAt: startAt, live: false);
         _startSaving();
     }
     _showOverlay();
@@ -158,7 +207,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _saveProgress();
     setState(() => episodeIndex = i);
     final e = item.list[i];
-    pc.play(e.url, startAt: store.resumeTime('ep-${e.id}'), live: false);
+    final startAt = store.resumeTime('ep-${e.id}');
+    _startIntro(item.series, startAt);
+    pc.play(e.url, startAt: startAt, live: false);
     _showOverlay();
   }
 
@@ -279,7 +330,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
       return KeyEventResult.ignored; // the panel (and its search box) gets the keys
     }
-    if (isTv && !focus.hasPrimaryFocus) {
+    if (isTv && !overlay && _skipFocus.hasPrimaryFocus && (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight)) {
+      focus.requestFocus(); // the skip button keeps OK; left/right still seek
+    } else if (isTv && !focus.hasPrimaryFocus) {
       // a button in the overlay has focus
       if (isBackKey(k)) {
         _hideOverlay();
@@ -337,6 +390,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     } else if (isTv && (k == LogicalKeyboardKey.mediaFastForward || k == LogicalKeyboardKey.mediaRewind)) {
       if (!isLive) pc.seekBy(k == LogicalKeyboardKey.mediaFastForward ? 60 : -60);
       _showOverlay();
+    } else if (k == LogicalKeyboardKey.keyS && (_intro?.visible ?? false)) {
+      _skipIntro();
     } else if (k == LogicalKeyboardKey.keyN) {
       _playEpisode(episodeIndex + 1);
     } else {
@@ -353,6 +408,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _save?.cancel();
     _errorTimer?.cancel();
     _aspectTimer?.cancel();
+    _introTimer?.cancel();
+    _skipFocus.dispose();
     _completed?.cancel();
     pc.removeListener(_onPc);
     pc.dispose();
@@ -454,6 +511,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           )
                         : null,
                   ),
+                ),
+              ),
+            if (_intro?.visible == true && !showTracks)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 200),
+                right: 44,
+                bottom: overlay ? 190 : 60,
+                child: GlassButton(
+                  blur: 0,
+                  focusNode: _skipFocus,
+                  icon: Icons.fast_forward_rounded,
+                  label: isDesktop ? 'تخطي المقدمة (S)' : 'تخطي المقدمة',
+                  size: 17,
+                  onTap: _skipIntro,
                 ),
               ),
             if (showTracks)

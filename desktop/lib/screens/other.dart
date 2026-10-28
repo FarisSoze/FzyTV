@@ -342,6 +342,29 @@ class _SettingsViewState extends State<SettingsView> {
                   st.bufferMs = v;
                   store.changed();
                 }),
+                // Skip intro: where each series' intro is, learned when the viewer skips it once.
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                        st.introMarks.isEmpty ? 'لا توجد مقدمات محفوظة للمسلسلات' : 'مقدمات محفوظة: ${st.introMarks.length} مسلسل',
+                        style: th(16),
+                      ),
+                    ),
+                    GlassButton(
+                      icon: Icons.fast_forward_rounded,
+                      label: 'مسح مقدمات المسلسلات',
+                      size: 15,
+                      onTap: st.introMarks.isEmpty
+                          ? null
+                          : () {
+                              st.introMarks.clear();
+                              store.changed();
+                            },
+                    ),
+                  ]),
+                ),
               ]),
               _section('القوائم والنسخ الاحتياطي', [
                 Wrap(spacing: 12, runSpacing: 12, children: [
@@ -369,6 +392,7 @@ class _SettingsViewState extends State<SettingsView> {
                   ('I', 'بيانات البث'),
                   ('A', 'الصوت والترجمة'),
                   ('M', 'كتم الصوت'),
+                  ('S', 'تخطي المقدمة (المسلسلات)'),
                   ('Esc', 'رجوع'),
                 ])
                   Padding(
