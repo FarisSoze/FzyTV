@@ -348,7 +348,8 @@ struct PlayerScreen: View {
     private func start() {
         PlayerPresence.open += 1
         if case .episode(_, let s, _) = item { intro.reset(series: s.id) } else { intro.reset(series: nil) }
-        pc.onUserSeek = { [weak intro] from, to in intro?.userSeek(from: from, to: to) }
+        let skipper = intro
+        pc.onUserSeek = { [weak skipper] from, to in skipper?.userSeek(from: from, to: to) }
         switch item {
         case .live(let ch, let list):
             liveList = list.isEmpty ? [ch] : list
