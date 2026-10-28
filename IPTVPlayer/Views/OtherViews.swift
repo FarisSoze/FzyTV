@@ -426,7 +426,7 @@ struct EraseAllConfirmView: View {
             Text("سيتم حذف جميع الحسابات وبيانات الاشتراكات، المفضلة، الأندية والبطولات المتابعة، القنوات المحفوظة لكل بطولة، سجل المشاهدة والتقدم، اسمك المحفوظ، أدلة البرامج المحمّلة وكل ملفات التخزين المؤقت من هذا الجهاز. سيبدأ التطبيق كأنه ثُبّت للتو.\n\nاشتراك IPTV نفسه لن يتأثر، لكن ستحتاج إلى إضافته مرة أخرى. لا يمكن التراجع عن هذا الإجراء.")
                 .font(.th(28))
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 1000.k)
+                .frame(maxWidth: UI.phone ? 1300.k : 1000.k)     // phone: wider, so fewer lines
             HStack(spacing: 40.k) {
                 Button(action: cancel) { Text("إلغاء").padding(.horizontal, 40.k) }
                     .focused($focus, equals: .cancel)
@@ -438,8 +438,9 @@ struct EraseAllConfirmView: View {
                 .focused($focus, equals: .erase)
             }
         }
-        .padding(80.k)
+        .padding(UI.phone ? 40.k : 80.k)
         .glass(40)
+        .phoneScroll(.vertical)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CalmBackground())
         .onAppear { DispatchQueue.main.async { focus = .cancel } }

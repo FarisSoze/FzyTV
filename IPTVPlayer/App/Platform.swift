@@ -1,14 +1,29 @@
 import SwiftUI
+import UIKit
 import AVFoundation
 
-/// One codebase for Apple TV and iPad.
-/// The layout is designed at TV size (1920 pt wide); on iPad everything is scaled by `UI.k`.
+/// One codebase for Apple TV, iPad and iPhone.
+/// The layout is designed at TV size (1920 pt wide); on iPad and iPhone everything is scaled by `UI.k`.
 enum UI {
     #if os(tvOS)
     static let k: CGFloat = 1
+    static let f: CGFloat = 1
     static let isTV = true
+    static let phone = false
     #else
-    static let k: CGFloat = 0.64
+    /// Short side of the screen in points (the same in any orientation).
+    private static let shortSide: CGFloat = {
+        let s = UIScreen.main.bounds.size
+        return min(s.width, s.height)
+    }()
+    /// Phone-sized screen (short side under 500 pt: every iPhone, no iPad). The app runs landscape there.
+    /// Decided from the screen size, not the device model.
+    static let phone = shortSide < 500
+    /// iPad: 0.64. iPhone: short side / 1000 (0.375 on a 375 pt SE, 0.44 on a 440 pt Pro Max),
+    /// which leaves a canvas of about 1780–1900 TV points across the safe area: the width range iPads already show.
+    static let k: CGFloat = phone ? shortSide / 1000 : 0.64
+    /// Text scale. Phone text is a little larger than the layout scale so it stays readable.
+    static let f: CGFloat = phone ? k * 1.2 : k
     static let isTV = false
     #endif
 }
@@ -38,6 +53,19 @@ extension View {
         self
         #else
         self.buttonStyle(.plain)
+        #endif
+    }
+
+    /// iPhone: puts content that is too big for the phone in a scroll view. Unchanged on iPad and Apple TV.
+    @ViewBuilder func phoneScroll(_ axes: Axis.Set = .horizontal) -> some View {
+        #if os(iOS)
+        if UI.phone {
+            ScrollView(axes, showsIndicators: false) { self }
+        } else {
+            self
+        }
+        #else
+        self
         #endif
     }
 

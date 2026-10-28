@@ -69,6 +69,9 @@ struct RootView: View {
                 NameSetupView()
             } else if !store.settings.askedFollows && !Demo.on {
                 FollowSetupView()
+            } else if UI.phone {
+                PhoneTabs(tab: $tab)
+                    .overlay(alignment: .topTrailing) { StatusBadge() }
             } else {
                 TabView(selection: $tab) {
                     HomeView(tab: $tab).tabItem { Label("الرئيسية".tw, systemImage: "house") }.tag(0)
@@ -91,6 +94,65 @@ struct RootView: View {
         .onChange(of: store.activeId) { _ in lib.load(store.active) }
         .onChange(of: phase) { p in if p == .active { lib.refreshConnections() } }   // back from the background
         .onChange(of: store.accounts.isEmpty) { empty in if empty { tab = 0 } }   // after "erase all data", start on home
+    }
+}
+
+/// iPhone: the seven tabs in a slim rail at the side (a phone tab bar holds five, then hides the rest under
+/// "More", and a bottom bar costs height a landscape phone can't spare).
+/// Right side in the Arabic layout, next to the content; the rail's glass runs into the notch area.
+struct PhoneTabs: View {
+    @Binding var tab: Int
+
+    private static let items: [(title: String, icon: String)] = [
+        ("الرئيسية", "house"), ("مباشر", "tv"), ("أفلام", "film"), ("مسلسلات", "rectangle.stack"),
+        ("المفضلة", "star"), ("بحث", "magnifyingglass"), ("الإعدادات", "gearshape"),
+    ]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            rail
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch tab {
+        case 0: HomeView(tab: $tab)
+        case 1: LiveView()
+        case 2: MoviesView()
+        case 3: SeriesView()
+        case 4: FavoritesView()
+        case 5: SearchView()
+        default: SettingsView()
+        }
+    }
+
+    private var rail: some View {
+        VStack(spacing: 0) {
+            ForEach(Self.items.indices, id: \.self) { i in
+                let on = tab == i
+                Button { tab = i } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: Self.items[i].icon)
+                            .symbolVariant(on ? .fill : .none)
+                            .font(.system(size: 18, weight: on ? .semibold : .regular))
+                            .frame(height: 22)
+                        Text(Self.items[i].title)
+                            .font(.custom(ThWeight.regular.name, size: 10))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(on ? Theme.accent : Color.white.opacity(0.6))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(width: 62)
+        .background(.ultraThinMaterial)
     }
 }
 
@@ -120,8 +182,10 @@ struct NameSetupView: View {
     @State private var name = ""
 
     var body: some View {
-        VStack(spacing: 34.k) {
-            Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 90.k)).foregroundStyle(Theme.purple)
+        VStack(spacing: UI.phone ? 22.k : 34.k) {
+            if !UI.phone {     // phone: room for the keyboard
+                Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 90.k)).foregroundStyle(Theme.purple)
+            }
             Text("وش نناديك؟".tw).font(.th(60, .medium))
             Text("يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات").font(.th(28)).foregroundStyle(.secondary)
             TextField("اسمك", text: $name)
@@ -136,7 +200,7 @@ struct NameSetupView: View {
                 Button { store.settings.askedName = true } label: { Text("تخطي").padding(.horizontal, 30.k) }
             }
         }
-        .padding(80.k)
+        .padding(UI.phone ? 40.k : 80.k)
         .glass(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CalmBackground())
