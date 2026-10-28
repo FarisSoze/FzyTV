@@ -15,7 +15,7 @@ enum ThWeight {
 
 extension Font {
     static func th(_ size: CGFloat, _ weight: ThWeight = .regular) -> Font {
-        .custom(weight.name, size: size * UI.k)
+        .custom(weight.name, size: size * UI.f)
     }
 }
 
