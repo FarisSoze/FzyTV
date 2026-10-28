@@ -3,6 +3,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'platform.dart';
+import 'tv_keys.dart';
+
 /// Colors used across the app (same as the Apple TV version).
 class AppColors {
   static const accent = Color(0xFFFF8C38);
@@ -152,7 +155,9 @@ class _TapState extends State<Tap> {
     if (widget.glass) {
       body = Glass(radius: widget.radius, tint: widget.tint, blur: widget.blur, opacity: on ? 0.14 : 0.07, child: body);
     }
-    return FocusableActionDetector(
+    // On a TV, a surface with a second action reads OK itself: short press = tap, held = second action.
+    final tvHold = isTv && widget.onSecondary != null;
+    final detector = FocusableActionDetector(
       autofocus: widget.autofocus,
       focusNode: widget.focusNode,
       enabled: widget.onTap != null,
@@ -168,12 +173,14 @@ class _TapState extends State<Tap> {
           return null;
         }),
       },
-      shortcuts: const {
-        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-        SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
-        SingleActivator(LogicalKeyboardKey.select): ActivateIntent(), // TV remote OK on some models
-        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-      },
+      shortcuts: tvHold
+          ? const {}
+          : const {
+              SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+              SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+              SingleActivator(LogicalKeyboardKey.select): ActivateIntent(), // TV remote OK on some models
+              SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+            },
       child: GestureDetector(
         onTap: widget.onTap,
         onSecondaryTap: widget.onSecondary,
@@ -194,6 +201,7 @@ class _TapState extends State<Tap> {
         ),
       ),
     );
+    return tvHold ? TvHoldKeys(onHold: widget.onSecondary!, onTap: widget.onTap, child: detector) : detector;
   }
 }
 

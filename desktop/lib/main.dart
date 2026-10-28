@@ -15,16 +15,17 @@ const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.1');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!isTv) {
-    MediaKit.ensureInitialized();
+  await initPlatform();
+  if (!isTizen) MediaKit.ensureInitialized(); // mpv on Windows and Android
+  if (isDesktop) {
     await windowManager.ensureInitialized();
     await AppExit.shared.install();
   }
   await AppStore.shared.init();
   WatchProgress.shared.load(AppStore.shared.dataDir);
   QualityStore.shared.init();
-  if (isTv) {
-    // The TV app is full screen from the start; closing it is the TV's job.
+  if (!isDesktop) {
+    // TV and Android apps are full screen from the start; closing them is the system's job.
     runApp(const FzyApp());
     return;
   }

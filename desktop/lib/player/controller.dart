@@ -64,10 +64,10 @@ class MediaTrack {
   final String? title, language;
 }
 
-/// The player behind the player screen. Windows uses mpv ([MpvController]); the Samsung TV uses
+/// The player behind the player screen. Windows and Android use mpv ([MpvController]); the Samsung TV uses
 /// the TV's own AVPlay player ([AvplayController]).
 abstract class PlayerController extends ChangeNotifier {
-  factory PlayerController() => isTv ? AvplayController() : MpvController();
+  factory PlayerController() => isTizen ? AvplayController() : MpvController();
 
   PlayerController.base() {
     _active.add(this);
