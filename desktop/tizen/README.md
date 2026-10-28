@@ -12,6 +12,10 @@ Target: Samsung TVs on Tizen 8.0+ (2024 models, e.g. QA65S95D). Output is a `.tp
   (backup save/restore hidden), the full-screen button and the volume slider (the remote has volume keys).
 - Remote: arrows move focus, OK = Enter/Select, Back = browserBack. In the player: OK shows the
   buttons with Play focused, Back hides them, then closes the player.
+- Phone link (`lib/services/link_server.dart`, `lib/screens/phone_link.dart`): the sign-in screen, Settings >
+  Add account and Settings > "نسخة احتياطية عبر الجوال" show a QR code. It opens a page served by the TV
+  (dart:io, ports 8686-8689, random token in the path, home-network clients only, running only while the QR is
+  on screen) to add a subscription or download / restore the backup. Same page and backup format as the Apple TV.
 
 ## Build (this PC)
 
