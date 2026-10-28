@@ -344,6 +344,14 @@ struct CalmBackground: View {
                 Color.black
             }
         }
+        .overlay {
+            // Soft wash in the theme color (the default orange keeps the picture as it is).
+            if Theme.current.id != "orange" {
+                LinearGradient(colors: [Theme.accent.opacity(0.22), Theme.current.bgBottom.opacity(0.35)],
+                               startPoint: .top, endPoint: .bottom)
+                    .blendMode(.softLight)
+            }
+        }
         .ignoresSafeArea()
     }
 }

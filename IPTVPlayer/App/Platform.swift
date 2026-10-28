@@ -122,8 +122,9 @@ private struct GlassButtonBody: View {
         configuration.label
             .glass((radius * UI.k), tint: tint)
             .overlay(RoundedRectangle(cornerRadius: (radius * UI.k), style: .continuous)
-                .stroke(Color.white.opacity(focused ? 0.8 : 0), lineWidth: 3))
+                .stroke(Theme.accent.opacity(focused ? 0.9 : 0), lineWidth: 3))
             .scaleEffect(configuration.isPressed ? 0.97 : (focused ? 1.06 : 1))
+            .shadow(color: Theme.accent.opacity(focused ? 0.35 : 0), radius: 22)     // theme glow
             .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 30, y: 16)
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: focused)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)

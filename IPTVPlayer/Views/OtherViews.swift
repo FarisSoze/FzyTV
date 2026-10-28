@@ -196,6 +196,23 @@ struct SettingsView: View {
                     TextField("اسمك (يطلع في الرئيسية)", text: $store.settings.userName)
                 }
 
+                Section("المظهر".tw) {
+                    ForEach(AppTheme.all) { t in
+                        Button { store.settings.theme = t.id } label: {
+                            HStack(spacing: 20.k) {
+                                Circle().fill(LinearGradient(colors: [t.accent, t.second], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .frame(width: 34.k, height: 34.k)
+                                    .shadow(color: t.accent.opacity(0.6), radius: 6)
+                                Text(t.name)
+                                Spacer()
+                                if store.settings.theme == t.id {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(t.accent)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Section("المباريات".tw) { FollowSettingsRow() }
 
                 Section("التشغيل".tw) {

@@ -13,16 +13,46 @@ struct IPTVApp: App {
                 .font(.th(29))
                 .environment(\.layoutDirection, .rightToLeft)
                 .preferredColorScheme(.dark)
-                .tint(Theme.accent)
         }
     }
 }
 
+/// Color themes (same ids as the Flutter app: "orange", "navy", "emerald", "purple"; missing or unknown = orange).
+struct AppTheme: Identifiable, Equatable {
+    let id: String
+    let name: String          // Arabic name shown in Settings
+    let accent: Color         // buttons, progress, focus edge and glow
+    let second: Color         // second highlight (picked clubs, categories)
+    let bgTop: Color
+    let bgBottom: Color
+
+    static let all: [AppTheme] = [
+        AppTheme(id: "orange", name: "برتقالي", accent: Color(red: 1.0, green: 0.55, blue: 0.22),
+                 second: Color(red: 0.49, green: 0.42, blue: 1.0),
+                 bgTop: Color(red: 0.07, green: 0.07, blue: 0.11), bgBottom: Color(red: 0.02, green: 0.02, blue: 0.04)),
+        AppTheme(id: "navy", name: "أزرق غامق", accent: Color(red: 0.29, green: 0.56, blue: 1.0),
+                 second: Color(red: 0.25, green: 0.85, blue: 0.95),
+                 bgTop: Color(red: 0.04, green: 0.07, blue: 0.16), bgBottom: Color(red: 0.01, green: 0.02, blue: 0.06)),
+        AppTheme(id: "emerald", name: "أخضر زمردي", accent: Color(red: 0.16, green: 0.80, blue: 0.53),
+                 second: Color(red: 0.98, green: 0.80, blue: 0.30),
+                 bgTop: Color(red: 0.03, green: 0.10, blue: 0.08), bgBottom: Color(red: 0.01, green: 0.03, blue: 0.02)),
+        AppTheme(id: "purple", name: "بنفسجي", accent: Color(red: 0.64, green: 0.42, blue: 1.0),
+                 second: Color(red: 1.0, green: 0.42, blue: 0.74),
+                 bgTop: Color(red: 0.09, green: 0.05, blue: 0.16), bgBottom: Color(red: 0.03, green: 0.01, blue: 0.06)),
+    ]
+
+    static func find(_ id: String) -> AppTheme { all.first { $0.id == id } ?? all[0] }
+}
+
+/// App colors. They read the saved theme each time, so a theme change shows as soon as views redraw
+/// (RootView rebuilds everything when the theme changes).
 enum Theme {
-    static let accent = Color(red: 1.0, green: 0.55, blue: 0.22)
-    static let purple = Color(red: 0.49, green: 0.42, blue: 1.0)
-    static let bg = LinearGradient(colors: [Color(red: 0.07, green: 0.07, blue: 0.11), Color(red: 0.02, green: 0.02, blue: 0.04)],
-                                   startPoint: .top, endPoint: .bottom)
+    static var current: AppTheme { AppTheme.find(AppStore.shared.settings.theme) }
+    static var accent: Color { current.accent }
+    static var purple: Color { current.second }
+    static var bg: LinearGradient {
+        LinearGradient(colors: [current.bgTop, current.bgBottom], startPoint: .top, endPoint: .bottom)
+    }
 }
 
 struct RootView: View {
@@ -54,6 +84,8 @@ struct RootView: View {
                 }
             }
         }
+        .id(store.settings.theme)            // live theme switch: redraw every screen with the new colors
+        .tint(Theme.accent)
         .background(Theme.bg.ignoresSafeArea())
         .onAppear { lib.load(store.active); Demo.forceLandscape() }
         .onChange(of: store.activeId) { _ in lib.load(store.active) }
