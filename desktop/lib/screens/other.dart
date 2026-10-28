@@ -341,7 +341,7 @@ class _SettingsViewState extends State<SettingsView> {
                   onTap: resetting ? null : _confirmEraseAll,
                 ),
               ]),
-              Center(child: EggTrigger(child: Text('FzyTV $appVersion · ${isTv ? 'Samsung TV' : 'Windows'}', style: th(14, color: AppColors.text3)))),
+              Center(child: EggTrigger(child: Text('FzyTV $appVersion · ${isAndroidTv ? 'Android TV' : isTv ? 'Samsung TV' : 'Windows'}', style: th(14, color: AppColors.text3)))),
             ]),
           ),
         );
