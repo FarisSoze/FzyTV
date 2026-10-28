@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'intro_marks.dart';
 import 'watch_progress.dart';
 
 class Settings {
@@ -33,6 +34,9 @@ class Settings {
   /// Colour theme id: orange, navy, emerald, purple (same ids as the Apple TV).
   String theme = 'orange';
 
+  /// Series id -> where its intro is (chapters or learned from the viewer's skip), see IntroMark.
+  Map<String, IntroMark> introMarks = {};
+
   Map<String, dynamic> toJson() => {
         'showStats': showStats,
         'liveFormat': liveFormat,
@@ -48,6 +52,7 @@ class Settings {
         'competitionModes': competitionModes,
         'followedClubs': followedClubs.toList(),
         'theme': theme,
+        'introMarks': IntroMark.mapToJson(introMarks),
       };
 
   // Missing keys (older backups, Apple TV backups) fall back to defaults.
@@ -87,6 +92,7 @@ class Settings {
     s.volume = j['volume'] is int ? j['volume'] as int : 100;
     s.aspectMode = j['aspectMode'] is String ? j['aspectMode'] as String : 'Fit';
     s.theme = AppTheme.byId(j['theme'] is String ? j['theme'] as String : null).id;
+    s.introMarks = IntroMark.mapFromJson(j['introMarks']);
     final picks = j['matchPicks'];
     if (picks is Map)
       s.matchPicks = {
