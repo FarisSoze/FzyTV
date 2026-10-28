@@ -76,11 +76,15 @@ class _FollowSetupViewState extends State<FollowSetupView> {
     }
   }
 
+  // Phone keyboard open: keep only the search box and the results, so nothing overflows.
+  // Scaffold hides the keyboard inset from MediaQuery; the LayoutBuilder rebuilds when the keyboard
+  // resizes the page, and the window says whether the keyboard is up.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (context, _) => _page(context, isAndroidPhone && View.of(context).viewInsets.bottom > 0));
+
+  Widget _page(BuildContext context, bool typing) {
     final query = search.text.trim();
-    // Phone keyboard open: keep only the search box and the results, so nothing overflows.
-    final typing = isAndroidPhone && View.of(context).viewInsets.bottom > 0; // Scaffold hides the inset from MediaQuery
     return CallbackShortcuts(
       bindings: backBindings(_escape),
       child: FocusScope(
