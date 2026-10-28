@@ -227,6 +227,13 @@ struct SettingsView: View {
                         .pickerStyle(.segmented)
                     }
                     VStack(alignment: .leading, spacing: 12.k) {
+                        Text("مدة التقديم والترجيع").foregroundStyle(.secondary)
+                        Picker("مدة التقديم والترجيع", selection: $store.settings.seekStep) {
+                            ForEach(AppStore.Settings.seekSteps, id: \.self) { s in Text("\(s) ث").tag(s) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    VStack(alignment: .leading, spacing: 12.k) {
                         Text("التخزين المؤقت").foregroundStyle(.secondary)
                         Picker("التخزين المؤقت", selection: $store.settings.bufferMs) {
                             Text("منخفض · تبديل أسرع").tag(500)

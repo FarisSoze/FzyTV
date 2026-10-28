@@ -10,6 +10,7 @@ final class AppStore: ObservableObject {
         var liveFormat = "ts"            // "ts" (fastest) or "m3u8"
         var bufferMs = 1000              // network caching
         var autoplayNext = true
+        var seekStep = 10                      // seconds per skip (double tap, ±buttons, remote left / right): 5, 10, 15 or 30
         var probeQuality = true          // read a second of a focused channel to show "4K · 50"
         var userName = ""                // shown after the greeting on home
         var askedName = false            // first-launch name question done
@@ -26,6 +27,13 @@ final class AppStore: ObservableObject {
             return r
         }
 
+        static let seekSteps = [5, 10, 15, 30]
+        /// Known seek step, or 10 for a missing or unknown one.
+        static func seekStepValue(_ raw: Int?) -> Int {
+            guard let r = raw, seekSteps.contains(r) else { return 10 }
+            return r
+        }
+
         private enum LegacyKeys: String, CodingKey { case followedLeagues, onlyMyClubs }
 
         init() {}
@@ -36,6 +44,7 @@ final class AppStore: ObservableObject {
             liveFormat = (try? c.decode(String.self, forKey: .liveFormat)) ?? "ts"
             bufferMs = (try? c.decode(Int.self, forKey: .bufferMs)) ?? 1000
             autoplayNext = (try? c.decode(Bool.self, forKey: .autoplayNext)) ?? true
+            seekStep = Self.seekStepValue(try? c.decode(Int.self, forKey: .seekStep))
             probeQuality = (try? c.decode(Bool.self, forKey: .probeQuality)) ?? true
             userName = (try? c.decode(String.self, forKey: .userName)) ?? ""
             askedName = (try? c.decode(Bool.self, forKey: .askedName)) ?? false
