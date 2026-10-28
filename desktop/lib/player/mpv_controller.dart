@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
@@ -120,6 +121,7 @@ class MpvController extends PlayerController {
   Future<void> play(String url, {double startAt = 0, required bool live}) async {
     this.live = live;
     failed = false;
+    _openedAt = DateTime.now();
     _pendingStart = startAt > 5 ? Duration(milliseconds: (startAt * 1000).round()) : null;
     final n = _native;
     final buf = AppStore.shared.settings.bufferMs / 1000;
@@ -250,9 +252,15 @@ class MpvController extends PlayerController {
     _statsTimer = Timer.periodic(const Duration(seconds: 1), (_) => _readStats());
   }
 
+  // Android: Dart runs on the app's main thread, and each property read waits for mpv. While a stream is
+  // still opening or buffering, mpv can be busy for seconds, which freezes touch and makes Android close
+  // the app. Read the stats only once playback has moved on since the stream was opened.
+  DateTime _openedAt = DateTime.now();
+
   Future<void> _readStats() async {
     final n = _native;
     if (n == null) return;
+    if (Platform.isAndroid && (!_lastMove.isAfter(_openedAt) || player.state.buffering)) return;
     Future<String> g(String p) async {
       try {
         return await n.getProperty(p);
