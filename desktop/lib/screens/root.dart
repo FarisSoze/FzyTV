@@ -510,8 +510,11 @@ class _NameSetupViewState extends State<NameSetupView> {
   }
 
   @override
+  // Scrolls so the phone keyboard never covers the text box.
   Widget build(BuildContext context) => Center(
-        child: SizedBox(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: SizedBox(
           width: 560,
           child: Glass(
             radius: 30,
@@ -532,6 +535,7 @@ class _NameSetupViewState extends State<NameSetupView> {
               ]),
             ]),
           ),
+        ),
         ),
       );
 }

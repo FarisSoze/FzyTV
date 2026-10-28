@@ -79,6 +79,8 @@ class _FollowSetupViewState extends State<FollowSetupView> {
   @override
   Widget build(BuildContext context) {
     final query = search.text.trim();
+    // Phone keyboard open: keep only the search box and the results, so nothing overflows.
+    final typing = isAndroidPhone && MediaQuery.viewInsetsOf(context).bottom > 0;
     return CallbackShortcuts(
       bindings: backBindings(_escape),
       child: FocusScope(
@@ -88,8 +90,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(28, 26, 28, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _header(),
-              const SizedBox(height: 16),
+              if (!typing) ...[_header(), const SizedBox(height: 16)],
               _searchField(),
               const SizedBox(height: 14),
               if (ClubCatalog.shared.loading && catalog.isEmpty)
@@ -98,8 +99,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
                 duration: const Duration(milliseconds: 220),
                 child: query.isEmpty ? _competitions() : _results(query),
               )),
-              const SizedBox(height: 14),
-              _bottomBar(),
+              if (!typing) ...[const SizedBox(height: 14), _bottomBar()],
             ]),
           ),
         ))),
