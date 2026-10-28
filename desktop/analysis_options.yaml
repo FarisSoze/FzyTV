@@ -2,5 +2,6 @@ analyzer:
   exclude:
     - build/**
     - windows/**
+    - android/**
   errors:
     unused_import: warning
