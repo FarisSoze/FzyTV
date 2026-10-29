@@ -3,8 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fzytv/core/models.dart';
-import 'package:fzytv/core/net.dart';
-import 'package:fzytv/core/platform.dart';
 import 'package:fzytv/services/link_server.dart';
 import 'package:fzytv/services/store.dart';
 import 'package:fzytv/services/watch_progress.dart';
@@ -30,9 +28,6 @@ void main() {
   });
 
   tearDown(() async {
-    debugTizen = null;
-    Net.diagnosticFile = null;
-    Net.diagnostics.clear();
     await server.stop();
     await Future<void>.delayed(const Duration(milliseconds: 300)); // let the delayed save finish
     try {
@@ -112,39 +107,5 @@ void main() {
     await server.stop();
     expect(server.address, isNull);
     await expectLater(req('GET', base), throwsA(isA<SocketException>()));
-  });
-
-  test('diagnostic export is token protected and Samsung only', () async {
-    debugTizen = true;
-    Net.appVersion = '1.3.3';
-    Net.recordDiagnostic('GET ${Net.redactUrl('http://user:secret@example.com/live/user/secret/1.ts?token=secret')} status=511');
-    final exported = await req('GET', '${base}api/diagnostics');
-    expect(exported.$1, 200);
-    expect(exported.$2, contains('version=1.3.3'));
-    expect(exported.$2, contains('status=511'));
-    expect(exported.$2, isNot(contains('secret')));
-    debugTizen = false;
-    expect((await req('GET', '${base}api/diagnostics')).$1, 404);
-  });
-
-  test('diagnostic text masks URL credentials and named secrets', () {
-    final url = Net.redactUrl('http://name:secret@example.com/live/name/secret/1.ts?token=secret');
-    expect(url, contains('example.com'));
-    expect(url, isNot(contains('secret')));
-    expect(url, isNot(contains('name')));
-    final error = Net.redactText('SocketException: http://example.com/player_api.php?username=name&password=secret token=secret');
-    expect(error, isNot(contains('secret')));
-    expect(error, isNot(contains('name')));
-  });
-
-  test('diagnostic ring keeps only the latest 100 events', () {
-    debugTizen = true;
-    Net.diagnostics.clear();
-    for (var i = 0; i < 105; i++) {
-      Net.recordDiagnostic('event $i');
-    }
-    expect(Net.diagnostics, hasLength(100));
-    expect(Net.diagnostics.first, contains('event 5'));
-    expect(Net.diagnostics.last, contains('event 104'));
   });
 }

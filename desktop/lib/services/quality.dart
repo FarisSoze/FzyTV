@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 
 import '../core/models.dart';
 import '../core/net.dart';
-import '../core/platform.dart';
 import 'm3u.dart';
 import 'store.dart';
 
@@ -103,15 +102,7 @@ class QualityStore extends ChangeNotifier {
     _busy = true;
     final generation = _generation;
     final url = ch.url;
-    final fallbackUa = Net.useFallback;
-    final diagnosticFile = Net.diagnosticFile;
-    Isolate.run(() {
-      if (isTizen) {
-        Net.useFallback = fallbackUa;
-        Net.diagnosticFile = diagnosticFile;
-      }
-      return StreamProbe.probe(url);
-    }).then((q) {
+    Isolate.run(() => StreamProbe.probe(url)).then((q) {
       if (generation != _generation) return;
       if (q != null) {
         _map[ch.url] = q;

@@ -577,13 +577,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     const Icon(Icons.warning_amber_rounded, size: 46, color: Colors.amber),
                     const SizedBox(height: 10),
                     Text('ما قدرت أشغّل هذا البث', style: th(26, w: 500)),
-                    if (isTizen && pc.failMessage != null)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 620),
-                        child: Text(pc.failMessage!, textAlign: TextAlign.center, style: th(16, color: AppColors.text2)),
-                      )
-                    else
-                      Text(isLive ? 'جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات' : 'الملف غير متاح حالياً', style: th(16, color: AppColors.text2)),
+                    Text(isLive ? 'جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات' : 'الملف غير متاح حالياً', style: th(16, color: AppColors.text2)),
                   ]),
                 ),
               ),

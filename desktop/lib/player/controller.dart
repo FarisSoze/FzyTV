@@ -115,9 +115,6 @@ abstract class PlayerController extends ChangeNotifier {
   }
 
   bool failed = false;
-
-  /// Why the stream was refused, when the server said so (403/511 with every name): shown in the error box.
-  String? failMessage;
   bool live = false;
   int volume = 100;
   StreamStats stats = StreamStats();

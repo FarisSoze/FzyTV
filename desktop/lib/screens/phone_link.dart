@@ -10,9 +10,8 @@ import '../services/link_server.dart';
 /// There you add a subscription, or download / restore a backup. Same flow as the Apple TV.
 /// The server runs only while this widget is on screen.
 class PhoneLinkPanel extends StatefulWidget {
-  const PhoneLinkPanel({super.key, this.backup = false, this.diagnostics = false, this.onAccount});
+  const PhoneLinkPanel({super.key, this.backup = false, this.onAccount});
   final bool backup;
-  final bool diagnostics;
   final VoidCallback? onAccount;
   @override
   State<PhoneLinkPanel> createState() => _PhoneLinkPanelState();
@@ -72,7 +71,7 @@ class _PhoneLinkPanelState extends State<PhoneLinkPanel> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
               child: QrImageView(
-                data: widget.diagnostics ? '${a}api/diagnostics' : (widget.backup ? '$a#backup' : a),
+                data: widget.backup ? '$a#backup' : a,
                 size: 300,
                 padding: EdgeInsets.zero,
                 backgroundColor: Colors.white,
@@ -81,14 +80,14 @@ class _PhoneLinkPanelState extends State<PhoneLinkPanel> {
             ),
             const SizedBox(height: 18),
             Text(
-              widget.diagnostics ? 'صوّر الباركود بكاميرا جوالك لتنزيل تقرير التشخيص، ثم أرسل الملف للدعم' : (widget.backup ? 'صوّر الباركود بكاميرا جوالك عشان تنزّل نسخة احتياطية أو ترجّعها' : 'صوّر الباركود بكاميرا جوالك وأدخل بيانات الاشتراك من الجوال'),
+              widget.backup ? 'صوّر الباركود بكاميرا جوالك عشان تنزّل نسخة احتياطية أو ترجّعها' : 'صوّر الباركود بكاميرا جوالك وأدخل بيانات الاشتراك من الجوال',
               textAlign: TextAlign.center,
               style: th(19, w: 500),
             ),
             const SizedBox(height: 10),
             Text('أو افتح هذا الرابط في متصفح الجوال:', style: th(15, color: AppColors.text2)),
             const SizedBox(height: 4),
-            Directionality(textDirection: TextDirection.ltr, child: Text(widget.diagnostics ? '${a}api/diagnostics' : a, textAlign: TextAlign.center, style: th(17, color: AppColors.text2))),
+            Directionality(textDirection: TextDirection.ltr, child: Text(a, textAlign: TextAlign.center, style: th(17, color: AppColors.text2))),
             const SizedBox(height: 8),
             Text('لازم الجوال والتلفزيون على نفس الواي فاي', style: th(15, color: AppColors.text3)),
           ] else if (starting) ...[
@@ -115,19 +114,6 @@ Future<void> showPhoneBackup(BuildContext context) => showDialog<void>(
         backgroundColor: Colors.transparent,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const PhoneLinkPanel(backup: true),
-          const SizedBox(height: 14),
-          GlassButton(icon: Icons.close_rounded, label: 'إغلاق', size: 16, autofocus: true, onTap: () => Navigator.of(ctx).pop()),
-        ]),
-      ),
-    );
-
-/// Samsung Settings: scan to download the diagnostic report directly as a text file.
-Future<void> showPhoneDiagnostics(BuildContext context) => showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const PhoneLinkPanel(diagnostics: true),
           const SizedBox(height: 14),
           GlassButton(icon: Icons.close_rounded, label: 'إغلاق', size: 16, autofocus: true, onTap: () => Navigator.of(ctx).pop()),
         ]),

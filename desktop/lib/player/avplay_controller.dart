@@ -86,11 +86,8 @@ class AvplayController extends PlayerController {
 
   @override
   Future<void> play(String url, {double startAt = 0, required bool live}) async {
-    final startedAt = Stopwatch()..start();
-    Net.recordDiagnostic('AVPlay open ${Net.redactUrl(url)} agent=${Net.userAgent == Net.fallbackUserAgent ? 'fallback' : 'app'}');
     this.live = live;
     failed = false;
-    failMessage = null;
     _started = false;
     final gen = ++_generation;
     stats = StreamStats();
@@ -117,23 +114,12 @@ class AvplayController extends PlayerController {
     // stream as failed and the "can't play" box stayed over a playing channel.
     try {
       await c.initialize();
-    } catch (e) {
-      Net.recordDiagnostic('AVPlay open ${Net.redactUrl(url)} error=${Net.redactText(e.toString())} ms=${startedAt.elapsedMilliseconds}');
-      // The server may refuse our name with 403/511 but take a common player's: check once per stream and,
-      // when the other name gets through, open the stream again with it.
-      if (gen == _generation && !_closed && _uaTried != url) {
-        _uaTried = url;
-        final ok = await Net.tryOtherUserAgent(url, onRefused: (e) {
-          if (gen == _generation) failMessage = e.message;
-        });
-        if (ok && gen == _generation && !_closed) return play(url, startAt: startAt, live: live);
-      }
+    } catch (_) {
       if (gen == _generation) _fail();
       notifyListeners();
       return;
     }
     if (gen != _generation) return;
-    Net.recordDiagnostic('AVPlay ready ${Net.redactUrl(url)} ms=${startedAt.elapsedMilliseconds}');
     Future<void> extra(Future<void> Function() f) async {
       try {
         await f();
@@ -147,8 +133,7 @@ class AvplayController extends PlayerController {
     await extra(applyAspectNow);
     try {
       await c.play();
-    } catch (e) {
-      Net.recordDiagnostic('AVPlay play ${Net.redactUrl(url)} error=${Net.redactText(e.toString())} ms=${startedAt.elapsedMilliseconds}');
+    } catch (_) {
       if (gen == _generation) _fail();
       notifyListeners();
       return;
@@ -163,7 +148,6 @@ class AvplayController extends PlayerController {
   // An error AVPlay reports after the picture started (a short network drop it recovers from) is not a
   // failure; the spinner covers a real stall. Before that, it counts.
   bool _started = false;
-  String? _uaTried;
 
   void _fail() {
     if (!_started) failed = true;
@@ -184,10 +168,7 @@ class AvplayController extends PlayerController {
   void _onValue() {
     final v = _v;
     if (v == null) return;
-    if (v.hasError && !failed) {
-      Net.recordDiagnostic('AVPlay event error=${Net.redactText(v.errorDescription ?? 'unknown')}');
-      _fail();
-    }
+    if (v.hasError && !failed) _fail();
     if (v.position != _lastPos) {
       _lastPos = v.position;
       _lastMove = DateTime.now();

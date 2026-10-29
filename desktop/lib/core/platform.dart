@@ -4,11 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// True on the Samsung TV build (Tizen reports itself as Linux).
-bool get isTizen => debugTizen ?? (!Platform.isWindows && Platform.isLinux);
-
-/// Tests only: exercise the Samsung network path on a desktop test runner.
-@visibleForTesting
-bool? debugTizen;
+final bool isTizen = !Platform.isWindows && Platform.isLinux;
 
 /// The Windows app (a window, mouse and keyboard).
 final bool isDesktop = Platform.isWindows;

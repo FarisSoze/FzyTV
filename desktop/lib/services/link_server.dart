@@ -4,8 +4,6 @@ import 'dart:io';
 import 'dart:math';
 
 import '../core/models.dart';
-import '../core/net.dart';
-import '../core/platform.dart';
 import 'library.dart';
 import 'store.dart';
 
@@ -129,10 +127,6 @@ class LinkServer {
         case ('GET', 'api/backup'):
           res.headers.set('Content-Disposition', 'attachment; filename="fzytv-backup.json"');
           return await _send(res, 200, 'application/json; charset=utf-8', _store.exportJson());
-        case ('GET', 'api/diagnostics'):
-          if (!isTizen) return await _send(res, 404, 'text/plain', 'not found');
-          res.headers.set('Content-Disposition', 'attachment; filename="fzytv-diagnostics.txt"');
-          return await _send(res, 200, 'text/plain; charset=utf-8', Net.diagnosticReport());
         case ('POST', 'api/restore'):
           final body = await _read(req);
           if (body == null || !_store.importJson(body)) return await _json(res, 400, false);

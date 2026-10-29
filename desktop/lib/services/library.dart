@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 
 import '../core/models.dart';
 import '../core/net.dart';
-import '../core/platform.dart';
 import 'epg.dart';
 import 'm3u.dart';
 import 'store.dart';
@@ -54,8 +53,7 @@ class Library extends ChangeNotifier {
   String? error;
   AccountInfo? accountInfo;
 
-  /// HTTP status of the last failed player_api call (401/403 = subscription refused, 511 = network or
-  /// client refused), else null.
+  /// HTTP status of the last failed player_api call (401/403 = subscription refused), else null.
   int? accountError;
   bool _infoBusy = false;
   String? _loadedAccount;
@@ -126,22 +124,13 @@ class Library extends ChangeNotifier {
     notifyListeners();
     final fmt = AppStore.shared.settings.liveFormat;
     final resetMarker = '${AppStore.shared.dataDir.path}${Platform.pathSeparator}.resetting';
-    final fallbackUa = Net.useFallback;
-    final userAgentStateFile = Net.stateFile;
-    final diagnosticFile = Net.diagnosticFile;
     try {
       final fresh = await Isolate.run(() async {
         Net.cancelMarkerPath = resetMarker;
-        if (isTizen) {
-          Net.useFallback = fallbackUa;
-          Net.stateFile = userAgentStateFile;
-          Net.diagnosticFile = diagnosticFile;
-        }
         final c = account.kind == AccountKind.xtream ? await XtreamClient(account, liveFormat: fmt).loadCatalog() : await M3UParser.load(account);
         File(file).writeAsStringSync(jsonEncode(c.toJson()));
         return c;
       });
-      if (isTizen && userAgentStateFile != null) Net.loadState(userAgentStateFile);
       if (gen != _gen) return;
       await _publish(fresh, gen);
       if (gen != _gen) return;
