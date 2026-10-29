@@ -20,10 +20,16 @@ bool get isAndroidTv => Platform.isAndroid && _androidTv;
 bool get isAndroidPhone => Platform.isAndroid && !_androidTv;
 
 /// A TV with a remote: no mouse, no window, full screen, a Back key.
-bool get isTv => isTizen || isAndroidTv;
+bool get isTv => debugTv ?? (isTizen || isAndroidTv);
+
+/// Tests only: pretend to be (or not be) a TV.
+@visibleForTesting
+bool? debugTv;
 
 /// Call once in main() before the first frame.
 Future<void> initPlatform() async {
+  // The remote needs the focus ring from the start.
+  if (isTizen) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
   if (!Platform.isAndroid) return;
   // Test builds: --dart-define=FZY_ANDROID_PHONE=true forces phone mode (e.g. on a TV emulator image).
   if (!_androidTv && !const bool.fromEnvironment('FZY_ANDROID_PHONE')) {

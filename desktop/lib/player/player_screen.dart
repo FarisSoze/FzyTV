@@ -1107,7 +1107,7 @@ class _SourceChooserState extends State<SourceChooser> {
         Text('اختر القناة اللي تبي صوتها'.tw, style: th(24, w: 500)),
       ]),
       const SizedBox(height: 10),
-      if (isAndroidTv)
+      if (isTv)
         TvField(controller: q, label: 'ابحث في كل القنوات', onChanged: (v) => setState(() => query = v))
       else
       TextField(

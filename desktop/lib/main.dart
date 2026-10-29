@@ -66,7 +66,7 @@ class FzyApp extends StatelessWidget {
       title: 'FzyTV',
       debugShowCheckedModeBanner: false,
       navigatorKey: navKey,
-      theme: isAndroidTv ? tvTheme(base) : base,
+      theme: isTv ? tvTheme(base) : base,
       builder: (context, child) {
         final app = Directionality(textDirection: TextDirection.rtl, child: child!);
         if (isAndroidPhone) {
