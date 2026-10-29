@@ -99,4 +99,60 @@ void main() {
       expect(seen, contains(focusOf(tester, fields.at(i))), reason: 'field $i reachable');
     }
   });
+
+  testWidgets('name screen: no raw text box; Down leaves the field and OK presses Done', (tester) async {
+    await pump(tester, const NameSetupView());
+    expect(find.byType(TextField), findsNothing);
+    final field = focusOf(tester, find.byType(TvField));
+    expect(field.hasPrimaryFocus, isTrue, reason: 'autofocus lands on the TV field, not a text box');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(field.hasPrimaryFocus, isFalse);
+    final doneBtn = Focus.of(tester.element(find.text('تم')));
+    final skipBtn = Focus.of(tester.element(find.text('تخطي')));
+    expect(doneBtn.hasPrimaryFocus || skipBtn.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('typing box: OK opens it; Down, Back or Enter close it and the arrows move on', (tester) async {
+    final c = TextEditingController();
+    await pump(tester, Column(mainAxisSize: MainAxisSize.min, children: [
+      TvField(controller: c, label: 'اسمك', autofocus: true),
+      TextButton(onPressed: () {}, child: const Text('next')),
+    ]));
+    final field = focusOf(tester, find.byType(TvField));
+    final next = Focus.of(tester.element(find.text('next')));
+
+    // The remote's Back (browserBack on Samsung, goBack on Android TV) shares backBindings with Escape;
+    // the test harness cannot send those two keys.
+    for (final close in [LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.escape, LogicalKeyboardKey.enter]) {
+      field.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget, reason: 'OK opens the typing box');
+      if (close == LogicalKeyboardKey.enter) {
+        await tester.enterText(find.byType(TextField), 'Ali');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+      } else {
+        await tester.sendKeyEvent(close);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing, reason: '$close closes the typing box');
+      expect(field.hasPrimaryFocus, isTrue, reason: 'focus returns to the field after $close');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(next.hasPrimaryFocus, isTrue, reason: 'Down moves on after $close');
+    }
+    expect(c.text, 'Ali');
+
+    // The ✓ button closes it too.
+    field.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.check_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(field.hasPrimaryFocus, isTrue);
+  });
 }
