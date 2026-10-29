@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'core/app_exit.dart';
+import 'core/net.dart';
 import 'core/platform.dart';
 import 'core/tv_keys.dart';
 import 'core/tv_scale.dart';
@@ -26,6 +30,14 @@ Future<void> main() async {
   }
   await AppStore.shared.init();
   WatchProgress.shared.load(AppStore.shared.dataDir);
+  if (isTizen) {
+    Net.appVersion = appVersion;
+    try {
+      Net.tvModel = await const MethodChannel('fzytv/diagnostics').invokeMethod<String>('model') ?? 'unknown';
+    } catch (_) {}
+    Net.loadState('${AppStore.shared.dataDir.path}${Platform.pathSeparator}user-agent.txt');
+    Net.diagnosticFile = '${AppStore.shared.dataDir.path}${Platform.pathSeparator}network-diagnostics.txt';
+  }
   QualityStore.shared.init();
   if (!isDesktop) {
     // TV and Android apps are full screen from the start; closing them is the system's job.

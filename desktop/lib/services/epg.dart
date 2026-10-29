@@ -8,6 +8,7 @@ import 'package:xml/xml_events.dart';
 
 import '../core/models.dart';
 import '../core/net.dart';
+import '../core/platform.dart';
 import 'fold.dart';
 import 'store.dart';
 import 'xtream.dart';
@@ -86,8 +87,14 @@ class EpgService extends ChangeNotifier {
       final path = '${_dir()}${Platform.pathSeparator}${account.id}.xml';
       final resetMarker = '${AppStore.shared.dataDir.path}${Platform.pathSeparator}.resetting';
       final maxAge = force ? Duration.zero : guideLife;
+      final fallbackUa = Net.useFallback;
+      final diagnosticFile = Net.diagnosticFile;
       final result = await Isolate.run(() {
         Net.cancelMarkerPath = resetMarker;
+        if (isTizen) {
+          Net.useFallback = fallbackUa;
+          Net.diagnosticFile = diagnosticFile;
+        }
         return loadGuideFile(url, path, wanted, maxAge: maxAge);
       });
       if (_account?.id != account.id || generation != _resetGeneration) return;

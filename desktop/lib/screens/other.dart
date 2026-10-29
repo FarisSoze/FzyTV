@@ -375,6 +375,7 @@ class _SettingsViewState extends State<SettingsView> {
                   GlassButton(icon: Icons.refresh_rounded, label: 'تحديث القوائم الحين', size: 15, onTap: () => Library.shared.load(store.active, force: true)),
                   // No file picker on the TV: the phone saves and restores the backup (QR).
                   if (isTv) GlassButton(icon: Icons.qr_code_2_rounded, label: 'نسخة احتياطية عبر الجوال', size: 15, onTap: () => showPhoneBackup(context)),
+                  if (isTizen) GlassButton(icon: Icons.bug_report_outlined, label: 'تقرير التشخيص', size: 15, onTap: () => showPhoneDiagnostics(context)),
                   if (!isTv) GlassButton(icon: Icons.download_rounded, label: 'حفظ نسخة احتياطية', size: 15, onTap: () => exportBackup(context)),
                   if (!isTv) GlassButton(icon: Icons.upload_rounded, label: 'استرجاع نسخة احتياطية', size: 15, onTap: () => restoreBackup(context)),
                 ]),
