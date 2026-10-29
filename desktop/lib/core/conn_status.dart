@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'platform.dart';
+
 /// How the connection count on the home greeting looks.
 enum ConnTone { normal, busy, denied }
 
@@ -22,6 +24,7 @@ class ConnStatus {
   static ConnStatus? make({required bool xtream, int? active, int? max, int? httpError, bool playing = false}) {
     if (!xtream) return null;
     if (httpError == 401 || httpError == 403) return ConnStatus('الاشتراك مرفوض ($httpError)', ConnTone.denied);
+    if (isTizen && httpError == 511) return ConnStatus('الشبكة مرفوضة (511)', ConnTone.denied, hint: 'سجّل دخول الشبكة أو أوقف الـVPN');
     if (active == null || max == null || max <= 0) return null;
     final others = active - (playing ? 1 : 0);
     if (others >= max) return ConnStatus('$active اتصال من $max', ConnTone.busy, hint: 'مشغول في جهاز ثاني');

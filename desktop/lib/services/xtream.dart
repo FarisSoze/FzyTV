@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../core/models.dart';
 import '../core/net.dart';
+import '../core/platform.dart';
 
 /// Xtream Codes player API.
 class XtreamClient {
@@ -128,7 +129,7 @@ class XtreamClient {
       info.status = ui.s('status');
       return info;
     } on NetError catch (e) {
-      if (e.code == 401 || e.code == 403) rethrow;
+      if (e.code == 401 || e.code == 403 || (isTizen && e.code == 511)) rethrow;
       return null;
     } catch (_) {
       return null;
