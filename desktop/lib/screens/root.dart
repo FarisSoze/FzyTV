@@ -520,7 +520,7 @@ class Field extends StatelessWidget {
   final ValueChanged<String>? onChanged;
 
   @override
-  Widget build(BuildContext context) => isAndroidTv
+  Widget build(BuildContext context) => isTv
       ? TvField(controller: controller, label: label, ltr: ltr, obscure: obscure, autofocus: autofocus, onChanged: onChanged, onSubmit: onSubmit)
       : Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),

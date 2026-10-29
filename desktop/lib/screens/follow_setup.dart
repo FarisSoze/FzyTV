@@ -130,7 +130,7 @@ class _FollowSetupViewState extends State<FollowSetupView> {
       ]);
 
   final _searchKey = GlobalKey();
-  Widget _searchField() => isAndroidTv
+  Widget _searchField() => isTv
       ? TvField(controller: search, label: 'ابحث عن نادي بالعربي أو الإنجليزي… الهلال، Real Madrid', onChanged: (_) => setState(() {}))
       : TextField(
         controller: search,
