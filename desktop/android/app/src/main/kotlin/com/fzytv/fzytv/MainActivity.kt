@@ -9,10 +9,12 @@ import android.provider.Settings
 
 class MainActivity : FlutterActivity() {
     private var backupPicker: BackupPicker? = null
+    private var castBridge: CastBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         TvPlatform.register(this, flutterEngine)
+        castBridge = CastBridge(applicationContext, flutterEngine)
         backupPicker = BackupPicker(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "fzytv/brightness").setMethodCallHandler { call, result ->
             when (call.method) {
