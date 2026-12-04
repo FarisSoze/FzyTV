@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'cast/receiver_notice.dart';
+import 'cast/receiver_service.dart';
 import 'core/app_exit.dart';
 import 'core/platform.dart';
 import 'core/tv_keys.dart';
@@ -30,6 +32,8 @@ Future<void> main() async {
   if (!isDesktop) {
     // TV and Android apps are full screen from the start; closing them is the system's job.
     runApp(const FzyApp());
+    // Android tablets / TV boxes: show up as "FzyTV - <device>" so a phone can send a match here.
+    if (ReceiverService.supported) ReceiverService.shared.init(() => navKey.currentState);
     return;
   }
   const options = WindowOptions(
@@ -71,11 +75,11 @@ class FzyApp extends StatelessWidget {
         final app = Directionality(textDirection: TextDirection.rtl, child: child!);
         if (isAndroidPhone) {
           // Keep clear of the camera cutout at the side of the screen in landscape.
-          return ColoredBox(color: Colors.black, child: SafeArea(top: false, bottom: false, child: TvScale(child: app)));
+          return ColoredBox(color: Colors.black, child: SafeArea(top: false, bottom: false, child: TvScale(child: ReceiverNotice(child: app))));
         }
         if (!isAndroidTv) return app;
         // Back on another tab of the main screen goes to Home first; Back on Home leaves the app.
-        return TvScale(child: TvBackKeys(child: app, onUnused: () {
+        return TvScale(child: TvBackKeys(child: ReceiverNotice(child: app), onUnused: () {
           if (navKey.currentState?.canPop() ?? true) return false;
           if (Shell.tab.value == 0) return false;
           Shell.tab.value = 0;

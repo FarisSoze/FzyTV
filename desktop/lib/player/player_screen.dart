@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../cast/cast_service.dart';
 import '../cast/cast_sheet.dart';
+import '../cast/receiver_service.dart';
 import '../core/models.dart';
 import '../core/platform.dart';
 import '../core/tv_field.dart';
@@ -19,12 +20,15 @@ import '../services/watch_progress.dart';
 import 'controller.dart';
 import 'intro_skip.dart';
 
-Future<void> openPlayer(BuildContext context, PlayItem item) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+Future<void> openPlayer(BuildContext context, PlayItem item) => Navigator.of(context, rootNavigator: true).push(playerRoute(item));
+
+/// The player screen's route (also pushed by receiver mode, [ReceiverService]).
+Route<void> playerRoute(PlayItem item) => PageRouteBuilder<void>(
       pageBuilder: (_, __, ___) => PlayerScreen(item: item),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 160),
       transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
-    ));
+    );
 
 class PlayerScreen extends StatefulWidget {
   const PlayerScreen({super.key, required this.item});
@@ -155,9 +159,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
         PlayEpisode(:final series, :final list) => '${series.name} · ${list[episodeIndex].title}',
       };
 
+  /// Android receiver mode: a stream a phone sent. Not saved to recents, favourites or Continue watching.
+  bool _received = false;
+
   @override
   void initState() {
     super.initState();
+    if (ReceiverService.supported) _received = ReceiverService.shared.attach(widget.item, pc);
     pc.addListener(_onPc);
     _completed = pc.completed.listen((done) {
       if (!done) return;
@@ -292,6 +300,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final ch = channel;
     if (ch == null) return;
     pc.play(ch.url, live: true);
+    if (_received) return;
     store.addRecent(ch.id);
     epg.request(ch);
   }
@@ -322,7 +331,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   // Resume points
-  String get _resumeKey => switch (widget.item) {
+  String get _resumeKey => _received ? '' : switch (widget.item) {
         PlayMovie(:final movie) => 'movie-${movie.id}',
         PlayEpisode(:final list) => 'ep-${list[episodeIndex].id}',
         _ => '',
@@ -498,6 +507,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void dispose() {
     _saveProgress();
+    if (_received) ReceiverService.shared.detach(pc);
     _hide?.cancel();
     _zap?.cancel();
     _save?.cancel();
@@ -838,7 +848,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         size: 15,
         onTap: () => setState(() => showStats = !showStats),
       ),
-      if (isLive && ch != null)
+      if (isLive && ch != null && !_received)
         ListenableBuilder(
           listenable: store,
           builder: (_, __) => GlassButton(blur: 0, 

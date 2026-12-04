@@ -8,6 +8,7 @@ import '../services/link_server.dart';
 import 'cast_media.dart';
 import 'cast_proxy.dart';
 import 'dlna.dart';
+import 'receiver_service.dart';
 
 /// A TV the phone can send to.
 class CastDevice {
@@ -62,8 +63,15 @@ class CastService extends ChangeNotifier {
       await _channel.invokeMethod('startDiscovery');
     } catch (_) {}
     await _withMulticast(() => _dlna.discover((d) {
-          _devices['dlna:${d.id}'] =
-              CastDevice(kind: CastKind.dlna, id: d.id, name: d.name, detail: d.manufacturer.isEmpty ? 'DLNA' : '${d.manufacturer} · DLNA', dlna: d);
+          // A tablet in receiver mode finds itself: leave it out.
+          if (d.id == ReceiverService.shared.udn) return;
+          final fzy = d.manufacturer == 'FzyTV';
+          _devices['dlna:${d.id}'] = CastDevice(
+              kind: CastKind.dlna,
+              id: d.id,
+              name: d.name,
+              detail: fzy ? 'جهاز FzyTV' : (d.manufacturer.isEmpty ? 'DLNA' : '${d.manufacturer} · DLNA'),
+              dlna: d);
           notifyListeners();
         }, timeout: const Duration(seconds: 6)));
     searching = false;

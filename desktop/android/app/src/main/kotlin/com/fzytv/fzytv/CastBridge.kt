@@ -54,6 +54,7 @@ class CastBridge(private val context: Context, engine: FlutterEngine) {
         .build()
     private var discovering = false
     private var multicast: WifiManager.MulticastLock? = null
+    private var receiverMulticast: WifiManager.MulticastLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
     /** A load waiting for its Cast session to start. */
@@ -113,6 +114,7 @@ class CastBridge(private val context: Context, engine: FlutterEngine) {
                     result.success(null)
                 }
                 "multicastLock" -> { setMulticast(call.arguments == true); result.success(null) }
+                "receiverLock" -> { setReceiverMulticast(call.arguments == true); result.success(null) }
                 "keepAwake" -> { setWifiLock(call.arguments == true); result.success(null) }
                 "openMirroring" -> result.success(openMirroring())
                 else -> result.notImplemented()
@@ -210,6 +212,17 @@ class CastBridge(private val context: Context, engine: FlutterEngine) {
             multicast?.acquire()
         } else {
             multicast?.takeIf { it.isHeld }?.release()
+        }
+    }
+
+    /** Receiver mode (tablet): its own lock, so the phone-side search releasing its lock does not deafen the receiver. */
+    private fun setReceiverMulticast(on: Boolean) {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
+        if (on) {
+            if (receiverMulticast == null) receiverMulticast = wifi.createMulticastLock("fzytv-receiver").apply { setReferenceCounted(false) }
+            receiverMulticast?.acquire()
+        } else {
+            receiverMulticast?.takeIf { it.isHeld }?.release()
         }
     }
 
