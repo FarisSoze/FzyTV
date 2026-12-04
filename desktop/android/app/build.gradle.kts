@@ -25,8 +25,9 @@ android {
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        // Android has its own version (pubspec's is the Windows one). 1.4.0: cast to TV.
+        versionCode = 140
+        versionName = "1.4.0"
     }
 
     buildTypes {
@@ -46,4 +47,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Cast to TV from the phone: Google Cast sender + MediaRouter for device discovery (CastBridge.kt).
+    implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
 }

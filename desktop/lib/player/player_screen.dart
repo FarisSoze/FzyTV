@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../cast/cast_service.dart';
+import '../cast/cast_sheet.dart';
 import '../core/models.dart';
 import '../core/platform.dart';
 import '../core/tv_field.dart';
@@ -126,6 +128,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   bool get isLive => widget.item is PlayLive;
+
+  /// The URL being played now (the channel, movie or episode on screen).
+  String? get currentUrl => switch (widget.item) {
+        PlayLive() => channel?.url,
+        PlayMovie(:final movie) => movie.url,
+        PlayEpisode(:final list) => episodeIndex < list.length ? list[episodeIndex].url : null,
+      };
+
+  /// Android phone only: send the stream to a TV (Google Cast or DLNA). The phone's player pauses once the TV plays.
+  void _openCast() {
+    final url = currentUrl;
+    if (url == null) return;
+    _hide?.cancel();
+    showCastSheet(context, url: url, title: title, live: isLive, onCasting: () {
+      if (pc.isPlaying) _togglePause();
+    }).whenComplete(() {
+      if (mounted) _showOverlay();
+    });
+  }
   Channel? get channel => liveIndex >= 0 && liveIndex < liveList.length ? liveList[liveIndex] : null;
 
   String get title => switch (widget.item) {
@@ -680,6 +701,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _iconBtn(Icons.arrow_forward_rounded, 'رجوع (Esc)', _close),
             const SizedBox(width: 14),
             Expanded(child: Text(title, style: th(20, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            if (isAndroidPhone && CastService.supported)
+              ListenableBuilder(
+                listenable: CastService.shared,
+                builder: (_, __) => _iconBtn(CastService.shared.active ? Icons.cast_connected_rounded : Icons.cast_rounded, 'عرض على التلفاز', _openCast),
+              ),
             if (isDesktop) _iconBtn(fullScreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, 'ملء الشاشة (F)', _toggleFullScreen),
           ]),
         ),
