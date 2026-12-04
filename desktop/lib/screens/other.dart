@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../cast/receiver_service.dart';
 import '../core/platform.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -328,6 +329,22 @@ class _SettingsViewState extends State<SettingsView> {
                     store.changed();
                   },
                 ),
+                if (ReceiverService.supported)
+                  ListenableBuilder(
+                    listenable: ReceiverService.shared,
+                    builder: (_, __) => SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('استقبال من الجوال', style: th(16)),
+                      subtitle: Text('يظهر هذا الجهاز باسم «${ReceiverService.shared.friendlyName}» في «عرض على التلفاز» بجوالك (نفس شبكة Wi-Fi، والتطبيق مفتوح).',
+                          style: th(14, color: AppColors.text2)),
+                      value: ReceiverService.shared.enabled,
+                      onChanged: (v) {
+                        st.receiveFromPhone = v;
+                        store.changed();
+                        ReceiverService.shared.refresh();
+                      },
+                    ),
+                  ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text('تشغيل الحلقة التالية تلقائياً', style: th(16)),

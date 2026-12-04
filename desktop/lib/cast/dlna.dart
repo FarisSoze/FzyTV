@@ -86,7 +86,9 @@ class DlnaClient {
   final HttpClient _http;
 
   /// Searches for [timeout]; each renderer is reported once to [onFound].
-  Future<void> discover(void Function(DlnaDevice) onFound, {Duration timeout = const Duration(seconds: 5)}) async {
+  /// [target] / [port] default to the SSDP multicast group; tests aim at a renderer on loopback.
+  Future<void> discover(void Function(DlnaDevice) onFound,
+      {Duration timeout = const Duration(seconds: 5), InternetAddress? target, int port = 1900}) async {
     final seen = <String>{};
     final pending = <Future>[];
     RawDatagramSocket socket;
@@ -96,7 +98,7 @@ class DlnaClient {
       return;
     }
     socket.broadcastEnabled = true;
-    final group = InternetAddress('239.255.255.250');
+    final group = target ?? InternetAddress('239.255.255.250');
     List<int> search(String st) => utf8.encode('M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\n'
         'MX: 2\r\nST: $st\r\nUSER-AGENT: Android/1 UPnP/1.1 FzyTV/1\r\n\r\n');
     final sub = socket.listen((ev) {
@@ -113,7 +115,7 @@ class DlnaClient {
     for (var i = 0; i < 3; i++) {
       for (final st in const [_avTransport, 'urn:schemas-upnp-org:device:MediaRenderer:1']) {
         try {
-          socket.send(search(st), group, 1900);
+          socket.send(search(st), group, port);
         } catch (_) {}
       }
       await Future<void>.delayed(timeout ~/ 3);

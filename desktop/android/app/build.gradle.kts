@@ -25,9 +25,9 @@ android {
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
-        // Android has its own version (pubspec's is the Windows one). 1.4.0: cast to TV.
-        versionCode = 140
-        versionName = "1.4.0"
+        // Android has its own version (pubspec's is the Windows one). 1.4.0: cast to TV. 1.4.1: receive from a phone (tablets).
+        versionCode = 141
+        versionName = "1.4.1"
     }
 
     buildTypes {

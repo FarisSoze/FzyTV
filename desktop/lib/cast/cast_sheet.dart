@@ -125,7 +125,9 @@ class _CastSheetState extends State<CastSheet> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           enabled: !_busy,
-          leading: Icon(d.kind == CastKind.chromecast ? Icons.cast_rounded : Icons.tv_rounded),
+          leading: Icon(d.kind == CastKind.chromecast
+              ? Icons.cast_rounded
+              : (d.dlna?.manufacturer == 'FzyTV' ? Icons.tablet_android_rounded : Icons.tv_rounded)),
           title: Text(d.name, style: th(16, w: 500)),
           subtitle: Text(d.detail, style: th(13, color: AppColors.text2)),
           trailing: _busy && cast.device?.key == d.key ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
