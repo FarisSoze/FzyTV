@@ -26,8 +26,9 @@ android {
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
         // Android has its own version (pubspec's is the Windows one). 1.4.0: cast to TV. 1.4.1: receive from a phone (tablets).
-        versionCode = 141
-        versionName = "1.4.1"
+        // 1.5.0: look-and-feel polish for phones, tablets and Android TV.
+        versionCode = 150
+        versionName = "1.5.0"
     }
 
     buildTypes {

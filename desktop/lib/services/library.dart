@@ -208,6 +208,15 @@ class Library extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tests only: put a catalog on screen without an account or the network.
+  @visibleForTesting
+  void debugSet(Catalog c, {bool loading = false, String? error}) {
+    _ix = _Indexed(c);
+    this.loading = loading;
+    this.error = error;
+    notifyListeners();
+  }
+
   // Lookups
   List<Channel> channels(String? catId) => catId == null ? catalog.live : (_ix.liveByCat[catId] ?? const []);
   List<Movie> movies(String? catId) => catId == null ? catalog.movies : (_ix.moviesByCat[catId] ?? const []);

@@ -13,6 +13,9 @@ Future<void> showCastSheet(BuildContext context,
     useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: const Color(0xF2161618),
+    // The phone is in landscape: a sheet as wide as the screen is a long empty strip. Keep it a column.
+    constraints: const BoxConstraints(maxWidth: 600),
+    showDragHandle: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (_) => CastSheet(url: url, title: title, live: live, onCasting: onCasting),
   );
@@ -75,7 +78,7 @@ class _CastSheetState extends State<CastSheet> {
         child: ListenableBuilder(
           listenable: cast,
           builder: (context, _) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
+            padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.l),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Row(children: [
                 const Icon(Icons.cast_rounded, color: Colors.white),
@@ -83,19 +86,23 @@ class _CastSheetState extends State<CastSheet> {
                 Expanded(child: Text('عرض على التلفاز', style: th(19, w: 500))),
                 if (!cast.active)
                   cast.searching
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(width: 48, height: 48, child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))))
                       : IconButton(tooltip: 'بحث مرة ثانية', onPressed: cast.discover, icon: const Icon(Icons.refresh_rounded)),
               ]),
-              const SizedBox(height: 12),
+              const SizedBox(height: Gap.s),
               if (cast.active) _controls() else ..._deviceList(),
               if (_error != null || (cast.message != null && cast.state == CastState.error)) ...[
-                const SizedBox(height: 10),
-                Text(_error ?? cast.message!, style: th(14, color: Colors.orangeAccent)),
+                const SizedBox(height: Gap.m),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.error_outline_rounded, size: 18, color: Colors.orangeAccent)),
+                  const SizedBox(width: Gap.s),
+                  Expanded(child: Text(_error ?? cast.message!, style: th(14, color: Colors.orangeAccent, height: 1.5))),
+                ]),
               ],
               const Divider(height: 28, color: Colors.white24),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.screen_share_outlined),
+                leading: const Icon(Icons.screen_share_rounded),
                 title: Text('انعكاس الشاشة', style: th(16, w: 500)),
                 subtitle: Text('للتلفزيونات اللي ما تظهر فوق: يعرض شاشة الجوال كاملة على التلفاز.', style: th(13, color: AppColors.text2)),
                 onTap: _mirror,
@@ -110,13 +117,30 @@ class _CastSheetState extends State<CastSheet> {
   List<Widget> _deviceList() {
     final list = cast.devices;
     if (list.isEmpty) {
+      if (cast.searching) {
+        return [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Gap.m),
+            child: Text('ندوّر على أجهزة Chromecast وتلفزيونات DLNA على نفس شبكة Wi-Fi…', style: th(14, color: AppColors.text2, height: 1.5)),
+          ),
+        ];
+      }
       return [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Text(
-            cast.searching ? 'ندوّر على أجهزة Chromecast وتلفزيونات DLNA على نفس شبكة Wi-Fi…' : 'ما لقينا تلفاز. تأكد أن الجوال والتلفاز على نفس شبكة Wi-Fi وأن التلفاز شغّال.',
-            style: th(14, color: AppColors.text2),
-          ),
+          padding: const EdgeInsets.symmetric(vertical: Gap.m),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.tv_off_rounded, color: AppColors.text3),
+            const SizedBox(width: Gap.l),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('ما لقينا تلفاز', style: th(16, w: 500)),
+                const SizedBox(height: Gap.xs),
+                Text('تأكد أن الجوال والتلفاز على نفس شبكة Wi-Fi وأن التلفاز شغّال، ثم ابحث مرة ثانية.', style: th(14, color: AppColors.text2, height: 1.5)),
+                const SizedBox(height: Gap.m),
+                GlassButton(blur: 0, size: 15, icon: Icons.refresh_rounded, label: 'ابحث مرة ثانية', onTap: cast.discover),
+              ]),
+            ),
+          ]),
         ),
       ];
     }
@@ -156,7 +180,7 @@ class _CastSheetState extends State<CastSheet> {
           GlassButton(blur: 0, size: 15, icon: Icons.send_rounded, label: 'أرسل هذا البث', onTap: () => _send(d)),
       ]),
       const SizedBox(height: 8),
-      Text('خلّ التطبيق مفتوحًا والجوال على نفس الشبكة: البث يمرّ عبر الجوال.', style: th(12, color: AppColors.text3)),
+      Text('خلّ التطبيق مفتوحًا والجوال على نفس الشبكة: البث يمرّ عبر الجوال.', style: th(13, color: AppColors.text2, height: 1.5)),
     ]);
   }
 }

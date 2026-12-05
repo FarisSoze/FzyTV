@@ -13,14 +13,22 @@ final bool isDesktop = Platform.isWindows;
 // --dart-define=FZY_ANDROID_TV=true forces it.
 bool _androidTv = const bool.fromEnvironment('FZY_ANDROID_TV');
 
+/// Any Android device: phone, tablet or TV. Look-and-feel changes that must not reach the Samsung TV
+/// or Windows builds are gated on this.
+bool get isAndroid => debugAndroid ?? Platform.isAndroid;
+
+/// Tests only: pretend to be (or not be) an Android device. With [debugTv] true it is an Android TV.
+@visibleForTesting
+bool? debugAndroid;
+
 /// True on Android TV / Google TV (set by [initPlatform]).
-bool get isAndroidTv => Platform.isAndroid && _androidTv;
+bool get isAndroidTv => isAndroid && (debugAndroid != null ? (debugTv ?? false) : _androidTv);
 
 /// An Android phone or tablet (not a TV): touch screen, landscape, full screen.
-bool get isAndroidPhone => Platform.isAndroid && !_androidTv;
+bool get isAndroidPhone => isAndroid && !isAndroidTv;
 
 /// A TV with a remote: no mouse, no window, full screen, a Back key.
-bool get isTv => debugTv ?? (isTizen || isAndroidTv);
+bool get isTv => debugTv ?? (isTizen || (Platform.isAndroid && _androidTv));
 
 /// Tests only: pretend to be (or not be) a TV.
 @visibleForTesting

@@ -35,6 +35,11 @@ class AppBackground extends StatelessWidget {
       const ColoredBox(color: Colors.black),
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 450),
+        // Android: the wallpaper fills the screen. The switcher's own layout lets the picture keep its
+        // 16:9 shape, which left a hard-edged black band down each side of a (wider) phone screen.
+        layoutBuilder: isAndroid
+            ? (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current])
+            : AnimatedSwitcher.defaultLayoutBuilder,
         child: t.glow == null
             // PNG cleaned by tool/clean_bg.py; medium = linear filtering, which keeps the colour-key guard intact.
             ? Image.asset('assets/art/bg-home.png', key: const ValueKey('orange'), fit: BoxFit.cover, filterQuality: FilterQuality.medium)
@@ -207,7 +212,15 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
 
   /// The status badge floats at the left of the tab bar; a phone is too narrow for that, so it sits beside it.
   Widget _topBar(Widget bar) => isAndroidPhone
-      ? Row(children: [Expanded(child: bar), const StatusBadge(), const SizedBox(width: 16)])
+      // The tabs keep their full width; the badge is a small round mark here (its text would push the
+      // first tab off the screen), and the tab row shrinks rather than overflow on a narrow screen.
+      ? Row(children: [
+          const SizedBox(width: Gap.l),
+          Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: bar)),
+          const SizedBox(width: Gap.m),
+          const StatusBadge(compact: true),
+          const SizedBox(width: Gap.l),
+        ])
       : Stack(alignment: Alignment.center, children: [
           bar,
           const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 24), child: StatusBadge())),
@@ -301,7 +314,8 @@ class _TabLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+        // Phone: a taller tab, closer to a real touch target.
+        padding: EdgeInsets.symmetric(horizontal: 18, vertical: isAndroidPhone ? 14 : 9),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 19, color: selected ? Colors.white : AppColors.text2),
           const SizedBox(width: 7),
@@ -375,13 +389,44 @@ class _NavLens extends StatelessWidget {
 
 /// Small "updating…" / error badge.
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key});
+  const StatusBadge({super.key, this.compact = false});
+
+  /// Phone: a round mark only. Tapping the warning shows the message with a way to try again.
+  final bool compact;
+
+  static void _explain(BuildContext context, String error) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(error, style: th(16)),
+        action: SnackBarAction(label: 'حاول مرة ثانية', onPressed: () => Library.shared.load(AppStore.shared.active, force: true)),
+      ));
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Library.shared,
         builder: (context, _) {
           final lib = Library.shared;
+          if (compact) {
+            if (!lib.loading && lib.error == null) return const SizedBox(width: 48);
+            return Tooltip(
+              message: lib.loading ? (lib.catalog.isEmpty ? 'جاري تحميل القوائم…' : 'جاري التحديث…') : lib.error!,
+              child: Tap(
+                onTap: lib.loading ? null : () => _explain(context, lib.error!),
+                glass: true,
+                radius: 24,
+                child: SizedBox(
+                  width: 48, height: 48,
+                  child: Center(
+                    child: lib.loading
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 22),
+                  ),
+                ),
+              ),
+            );
+          }
           if (lib.loading) {
             return Glass(
               radius: 30,
@@ -465,7 +510,11 @@ class _AddAccountFormState extends State<AddAccountForm> {
   void _save() {
     final a = Account.make(name: name.text, kind: kind, server: server.text, username: user.text, password: pass.text, epg: epg.text);
     if (a == null) {
-      setState(() => error = 'تأكد من الرابط واسم المستخدم وكلمة السر');
+      setState(() => error = !isAndroid
+          ? 'تأكد من الرابط واسم المستخدم وكلمة السر'
+          : server.text.trim().isEmpty
+              ? (kind == AccountKind.xtream ? 'اكتب رابط السيرفر، مثل http://host:port' : 'اكتب رابط قائمة M3U')
+              : 'اكتب اسم المستخدم وكلمة السر كما وصلتك من مزوّد الاشتراك');
       return;
     }
     AppStore.shared.add(a);
@@ -495,14 +544,28 @@ class _AddAccountFormState extends State<AddAccountForm> {
           Field(controller: pass, label: 'كلمة السر', ltr: true, obscure: true, onSubmit: _save),
         ] else
           Field(controller: epg, label: 'رابط دليل البرامج XMLTV (اختياري)', ltr: true, onSubmit: _save),
-        if (error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(error!, style: th(15, color: Colors.redAccent))),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: isAndroid
+                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Padding(padding: EdgeInsets.only(top: 3), child: Icon(Icons.error_outline_rounded, size: 18, color: Colors.redAccent)),
+                    const SizedBox(width: Gap.s),
+                    Expanded(child: Text(error!, style: th(15, color: Colors.redAccent, height: 1.5))),
+                  ])
+                : Text(error!, style: th(15, color: Colors.redAccent)),
+          ),
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: Text('حفظ', style: th(17, w: 500)))),
+          Expanded(child: FilledButton.icon(
+            onPressed: _save,
+            style: isAndroid && !isTv ? FilledButton.styleFrom(minimumSize: const Size(0, 52)) : null,
+            icon: Icon(isAndroid ? Icons.check_rounded : Icons.check), label: Text('حفظ', style: th(17, w: 500)))),
           if (!isTv) const SizedBox(width: 12),
           if (!isTv) OutlinedButton.icon(
             onPressed: () => restoreBackup(context),
-            icon: const Icon(Icons.restore),
+            style: isAndroid ? OutlinedButton.styleFrom(minimumSize: const Size(0, 52)) : null,
+            icon: Icon(isAndroid ? Icons.settings_backup_restore_rounded : Icons.restore),
             label: Text('استرجاع نسخة احتياطية', style: th(15)),
           ),
         ]),
@@ -530,6 +593,13 @@ class Field extends StatelessWidget {
           autofocus: autofocus,
           onChanged: onChanged,
           textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
+          // Android: links, user names and passwords are typed as they are (no auto-capital, no auto-correct),
+          // and Next moves down the form.
+          keyboardType: isAndroid && ltr ? (obscure ? TextInputType.visiblePassword : TextInputType.url) : null,
+          autocorrect: !(isAndroid && ltr),
+          enableSuggestions: !(isAndroid && ltr),
+          textCapitalization: TextCapitalization.none,
+          textInputAction: isAndroid ? (onSubmit != null ? TextInputAction.done : TextInputAction.next) : null,
           style: th(16),
           onSubmitted: (_) => onSubmit?.call(),
           decoration: InputDecoration(
@@ -571,11 +641,13 @@ class _NameSetupViewState extends State<NameSetupView> {
             radius: 30,
             padding: const EdgeInsets.all(40),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.person_add_alt_1_rounded, size: 60, color: AppColors.purple),
-              const SizedBox(height: 14),
+              if (!isAndroid) ...[
+                Icon(Icons.person_add_alt_1_rounded, size: 60, color: AppColors.purple),
+                const SizedBox(height: 14),
+              ],
               Text('وش نناديك؟'.tw, style: th(40, w: 500)),
               const SizedBox(height: 6),
-              Text('يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات', style: th(17, color: AppColors.text2)),
+              Text('يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات', textAlign: TextAlign.center, style: th(17, color: AppColors.text2)),
               const SizedBox(height: 20),
               Field(controller: name, label: 'اسمك', autofocus: true, onSubmit: () => _done(true)),
               const SizedBox(height: 14),
