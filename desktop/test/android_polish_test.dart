@@ -248,6 +248,18 @@ void main() {
     });
   });
 
+  testWidgets('Android: the wallpaper covers a screen wider than 16:9 (no black bands at the sides)', (tester) async {
+    android();
+    await pump(tester, const AppBackground(), size: const Size(1155, 520));
+    expect(tester.getSize(find.byType(Image)), const Size(1155, 520));
+  });
+
+  testWidgets('Samsung TV: the wallpaper is laid out as before', (tester) async {
+    samsung();
+    await pump(tester, const AppBackground(), size: const Size(1155, 520));
+    expect(tester.getSize(find.byType(Image)).width, lessThan(1155));
+  });
+
   test('Samsung TV: the rating keeps its text star', () {
     samsung();
     expect(ratingBadge('8.2'), '★ 8.2');

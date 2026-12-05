@@ -12,7 +12,11 @@ Windows builds draw what they drew before. `IPTVPlayer/` (Apple) was not touched
   (915×412), a 10 inch tablet (1280×800) and a 1080p Android TV (960×540 logical), with worst-case data:
   12,843 channels, long Arabic names, no posters, loading, empty and failed-load states.
   Before pictures come from the untouched app (commit 3e00b067, which only adds the harness).
-- Not checked on a real device or an emulator. See "Unverified" at the end.
+- Emulator: the 1.5.0 release APK was installed over the app already on the `fzytv_phone` emulator
+  (1080×2340, Android, an M3U test account with 3 channels), launched, and Home, Live, Settings and
+  Favourites were opened by touch. No crash or Flutter error in the log. Pictures in
+  `docs/polish-android-2026-12/emulator`.
+- Not checked on a real phone, tablet or Android TV. See "Unverified" at the end.
 - The `review-animations` skill is reserved for a person to run; it was not used. Motion was reviewed by
   hand against the emil-design-eng rules.
 
@@ -24,6 +28,7 @@ Severity: P0 blocks a task, P1 clearly wrong, P2 annoying, P3 polish. "Fixed" me
 |---|-----|---------|-------|--------|
 | 1 | P0 | A failed first load looked like an empty subscription: Live said "no channels here" and the only sign of the error was a cut-off amber pill. No retry anywhere. | Live, Movies, Series, Home | Fixed: error state with the message and a retry button; a retry bar on Home |
 | 2 | P0 | Phone: that error pill pushed the tab bar off screen (first tab drawn as an overflow stripe, 32 px). | top bar | Fixed: round mark on phones, tab row can never overflow; tapping the mark explains and offers a retry |
+| 2b | P1 | The wallpaper kept its 16:9 shape, so every phone (wider than 16:9) had a hard-edged black band down each side behind the content. Found on the emulator, not in the test pictures. | every page | Fixed: the wallpaper fills the screen |
 | 3 | P1 | Phone home: the matches (the thing that changes daily) were below the fold; the three static cards took all the height. Tablet: fixed 270 high cards left the bottom of the screen empty. | Home | Fixed: card height follows the screen (148 on phones, up to 360 on tablets). TV unchanged |
 | 4 | P1 | No feedback on touch. `Tap` only reacts to hover and focus, and a touch screen has neither, so cards and rows did nothing when pressed. Settings rows had no ripple (drawn behind the glass). | everywhere | Fixed: press scale 0.97, ripples visible, honours "remove animations" |
 | 5 | P1 | Android TV: the focus ring is white and the selected category row is white, so focus on the selected row could not be seen. Same in the audio/subtitle panel. | Live, Movies, Series, player | Fixed: accent-colour ring on selected rows |
@@ -82,20 +87,32 @@ Pictures are in `docs/polish-android-2026-12/before` and `/after`, named `<devic
 | Sign-in, phone | ![](polish-android-2026-12/before/phone-welcome.jpg) | ![](polish-android-2026-12/after/phone-welcome.jpg) | taller buttons |
 | Cast sheet, phone | ![](polish-android-2026-12/before/phone-cast-sheet.jpg) | ![](polish-android-2026-12/after/phone-cast-sheet.jpg) | column, handle, search again |
 
+Emulator (real Android rendering): wallpaper before and after the fix.
+
+| Before the wallpaper fix | After |
+|---|---|
+| ![](polish-android-2026-12/emulator/phone-home-before-wallpaper-fix.jpg) | ![](polish-android-2026-12/emulator/phone-home.jpg) |
+
+Also from the emulator: [Live](polish-android-2026-12/emulator/phone-live.jpg),
+[Settings](polish-android-2026-12/emulator/phone-settings.jpg),
+[Favourites](polish-android-2026-12/emulator/phone-favorites.jpg).
+
 The player overlay is not in the pictures: the player needs the native video library, which the test
 host does not have. Its changes are covered by widget tests where possible (`ZapBanner`, buttons).
 
 ## Tests
 
 - `flutter analyze`: no issues.
-- `flutter test`: 107 passed, 14 skipped (the skipped ones are opt-in screenshot and real-account tests).
-- New: `test/android_polish_test.dart` (21 tests). Each group checks the Android behaviour and that a
+- `flutter test`: 109 passed, 14 skipped (the skipped ones are opt-in screenshot and real-account tests).
+- New: `test/android_polish_test.dart` (23 tests). Each group checks the Android behaviour and that a
   Samsung TV still gets the old one (sizes, names, button height, plain states).
 - New, opt-in: `test/polish_screenshots_test.dart`. It also reports layout overflows; the after run has none.
 
 ## Unverified on hardware
 
-Nothing in this pass was run on a phone, a tablet, an Android TV or an emulator. To check by hand:
+Only the phone emulator was used (launch, four screens, touch navigation). Nothing was run on a real
+phone or tablet, and nothing at all on Android TV (no TV emulator run). The player, the cast sheet and
+the sign-in form were not opened on the emulator. To check by hand:
 
 1. Press feel: the 0.97 press scale and 90 ms timing on a real touch screen.
 2. Android TV with a remote: the accent focus ring on the selected category; that D-pad order is unchanged.

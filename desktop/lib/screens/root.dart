@@ -35,6 +35,11 @@ class AppBackground extends StatelessWidget {
       const ColoredBox(color: Colors.black),
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 450),
+        // Android: the wallpaper fills the screen. The switcher's own layout lets the picture keep its
+        // 16:9 shape, which left a hard-edged black band down each side of a (wider) phone screen.
+        layoutBuilder: isAndroid
+            ? (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current])
+            : AnimatedSwitcher.defaultLayoutBuilder,
         child: t.glow == null
             // PNG cleaned by tool/clean_bg.py; medium = linear filtering, which keeps the colour-key guard intact.
             ? Image.asset('assets/art/bg-home.png', key: const ValueKey('orange'), fit: BoxFit.cover, filterQuality: FilterQuality.medium)
