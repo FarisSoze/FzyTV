@@ -10,6 +10,8 @@ enum UI {
     static let f: CGFloat = 1
     static let isTV = true
     static let phone = false
+    /// Smallest text drawn anywhere (read from the sofa).
+    static let minText: CGFloat = 20
     #else
     /// Short side of the screen in points (the same in any orientation).
     private static let shortSide: CGFloat = {
@@ -25,6 +27,8 @@ enum UI {
     /// Text scale. Phone text is a little larger than the layout scale so it stays readable.
     static let f: CGFloat = phone ? k * 1.2 : k
     static let isTV = false
+    /// Smallest text drawn anywhere: Apple's 11 pt floor for iPhone and iPad.
+    static let minText: CGFloat = 11
     #endif
 }
 
@@ -152,7 +156,6 @@ private struct GlassButtonBody: View {
             .overlay(RoundedRectangle(cornerRadius: (radius * UI.k), style: .continuous)
                 .stroke(Theme.accent.opacity(focused ? 0.9 : 0), lineWidth: 3))
             .scaleEffect(configuration.isPressed ? 0.97 : (focused ? 1.06 : 1))
-            .shadow(color: Theme.accent.opacity(focused ? 0.35 : 0), radius: 22)     // theme glow
             .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 30, y: 16)
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: focused)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)

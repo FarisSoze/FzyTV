@@ -12,7 +12,7 @@ struct MoviesView: View {
 
     private var categories: [Category] {
         var c: [Category] = []
-        if !favs.isEmpty { c.append(Category(id: "__fav", name: "⭐ المفضلة")) }
+        if !favs.isEmpty { c.append(Category(id: "__fav", name: "المفضلة")) }
         c.append(Category(id: "__all", name: "كل الأفلام"))
         return c + lib.catalog.movieCats
     }
@@ -36,7 +36,8 @@ struct MoviesView: View {
                 let list = movies
                 let cont = selected == "__all" ? wp.row("movie") : []
                 if list.isEmpty && cont.isEmpty {
-                    EmptyState(icon: "film", text: lib.loading ? "جاري تحميل الأفلام…" : "ما فيه أفلام هنا")
+                    LibraryEmpty(icon: "film", empty: selected == "__all" ? "ما فيه أفلام في اشتراكك" : "ما فيه أفلام في هذا التصنيف",
+                                 failed: "ما قدرنا نحمّل الأفلام") { PosterSkeletonGrid() }
                 } else {
                     ScrollView {
                         ContinueRow(title: "كمّل فيلمك", entries: cont, onOpen: { e in
@@ -46,7 +47,7 @@ struct MoviesView: View {
                         LazyVGrid(columns: posterColumns, spacing: 50.k) {
                             ForEach(list) { m in
                                 NavigationLink(value: m) {
-                                    PosterCard(title: m.name, poster: m.poster, badge: m.rating.flatMap(ratingBadge),
+                                    PosterCard(title: m.name, poster: m.poster, rating: m.rating.flatMap(ratingText),
                                                progress: store.resumeTime("movie-" + m.id) > 0 ? wp.fraction("movie-" + m.id) : 0)
                                 }
                                 .cardButton()
@@ -67,9 +68,10 @@ struct MoviesView: View {
     }
 }
 
-func ratingBadge(_ r: String) -> String? {
+/// "7.4" from the provider's rating (some send it out of 100). nil when there is none.
+func ratingText(_ r: String) -> String? {
     guard let v = Double(r), v > 0 else { return nil }
-    return String(format: "★ %.1f", v > 10 ? v / 10 : v)
+    return String(format: "%.1f", v > 10 ? v / 10 : v)
 }
 
 struct MovieDetailView: View {
@@ -89,20 +91,20 @@ struct MovieDetailView: View {
 
             HStack(alignment: .top, spacing: 70.k) {
                 PosterCard(title: movie.name, poster: movie.poster)
-                    .clipShape(RoundedRectangle(cornerRadius: 16.k))
+                    .clipShape(RoundedRectangle(cornerRadius: 16.k, style: .continuous))
                     .scaleEffect(UI.phone ? 1 : 1.25)
                     .padding(.top, UI.phone ? 0 : 50.k)
                 VStack(alignment: .leading, spacing: 22.k) {
-                    Text(movie.name).font(.th(70, .medium)).lineLimit(2)
+                    Text(movie.name).font(.th(60, .medium)).lineLimit(2)
                     HStack(spacing: 24.k) {
-                        if let r = movie.rating.flatMap(ratingBadge) { Text(r) }
+                        if let r = movie.rating.flatMap(ratingText) { RatingLabel(value: r) }
                         if let y = info.year { Text(y) }
                         if let d = info.duration { Text(d) }
                         if let g = info.genre { Text(g).lineLimit(1) }
                     }
                     .foregroundStyle(.secondary)
                     if let p = info.plot { Text(p).font(.th(29)).lineLimit(UI.phone ? 3 : 6).foregroundStyle(.secondary) }
-                    if let c = info.cast { Text("بطولة: \(c)").font(.th(27)).lineLimit(2).foregroundStyle(.tertiary) }
+                    if let c = info.cast { Text("بطولة: \(c)").font(.th(29)).lineLimit(2).foregroundStyle(.tertiary) }
 
                     HStack(spacing: 24.k) {
                         Button { play = .movie(movie) } label: {
@@ -145,7 +147,7 @@ struct SeriesView: View {
 
     private var categories: [Category] {
         var c: [Category] = []
-        if !favs.isEmpty { c.append(Category(id: "__fav", name: "⭐ المفضلة")) }
+        if !favs.isEmpty { c.append(Category(id: "__fav", name: "المفضلة")) }
         c.append(Category(id: "__all", name: "كل المسلسلات"))
         return c + lib.catalog.seriesCats
     }
@@ -169,7 +171,9 @@ struct SeriesView: View {
                 let items = list
                 let cont = selected == "__all" ? wp.row("series") : []
                 if items.isEmpty && cont.isEmpty {
-                    EmptyState(icon: "rectangle.stack", text: lib.loading ? "جاري تحميل المسلسلات…" : "ما فيه مسلسلات هنا")
+                    LibraryEmpty(icon: "rectangle.stack",
+                                 empty: selected == "__all" ? "ما فيه مسلسلات في اشتراكك" : "ما فيه مسلسلات في هذا التصنيف",
+                                 failed: "ما قدرنا نحمّل المسلسلات") { PosterSkeletonGrid() }
                 } else {
                     ScrollView {
                         ContinueRow(title: "كمّل مسلسلك", entries: cont, onOpen: { e in Task { await resume(e) } },
@@ -177,7 +181,7 @@ struct SeriesView: View {
                         LazyVGrid(columns: posterColumns, spacing: 50.k) {
                             ForEach(items) { s in
                                 NavigationLink(value: s) {
-                                    PosterCard(title: s.name, poster: s.poster, badge: s.rating.flatMap(ratingBadge))
+                                    PosterCard(title: s.name, poster: s.poster, rating: s.rating.flatMap(ratingText))
                                 }
                                 .cardButton()
                             }
@@ -223,14 +227,14 @@ struct ContinueRow: View {
         guard let ep = e.episode else {
             return e.duration > 0 ? "باقي \(Int(((e.duration - e.position) / 60).rounded(.up))) د" : ""
         }
-        let se = "S\(ep.season) · E\(ep.number)"
+        let se = "م\(ep.season) · ح\(ep.number)"
         return e.position > 0 ? "\(se) · \(ep.title)" : "\(se) · الحلقة التالية"
     }
 
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 14.k) {
-                Text(title).font(.th(38, .medium)).padding(.horizontal, 40.k)
+                Text(title).font(.th(36, .medium)).padding(.horizontal, 40.k)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 44.k) {
                         ForEach(entries) { e in
@@ -244,7 +248,7 @@ struct ContinueRow: View {
                                         Label("إزالة من «\(title)»", systemImage: "xmark.circle")
                                     }
                                 }
-                                Text(Self.subtitle(e)).font(.th(23)).foregroundStyle(.secondary).lineLimit(1)
+                                Text(Self.subtitle(e)).font(.th(22)).foregroundStyle(.secondary).lineLimit(1)
                                     .frame(width: 240.k, alignment: .leading)
                             }
                         }
@@ -275,7 +279,7 @@ struct SeriesDetailView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 60.k) {
             VStack(alignment: .leading, spacing: 20.k) {
-                PosterCard(title: series.name, poster: series.poster).clipShape(RoundedRectangle(cornerRadius: 16.k))
+                PosterCard(title: series.name, poster: series.poster).clipShape(RoundedRectangle(cornerRadius: 16.k, style: .continuous))
                 Text(series.name).font(.th(46, .medium)).lineLimit(2).frame(width: 300.k, alignment: .leading)
                 if let p = series.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(UI.phone ? 3 : 8).frame(width: 300.k, alignment: .leading) }
                 Button { store.toggleFav("series", series.id) } label: {
@@ -289,9 +293,13 @@ struct SeriesDetailView: View {
 
             VStack(alignment: .leading, spacing: 24.k) {
                 if loading {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    EpisodeSkeletonList()
                 } else if episodes.isEmpty {
-                    EmptyState(icon: "rectangle.stack", text: "ما فيه حلقات")
+                    EmptyState(icon: "rectangle.stack", text: "ما لقينا حلقات لهذا المسلسل",
+                               detail: "ممكن السيرفر ما رد. جرّب مرة ثانية.", actionTitle: "حاول مرة ثانية") {
+                        loading = true
+                        Task { await load() }
+                    }
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 16.k) {
@@ -308,11 +316,11 @@ struct SeriesDetailView: View {
                         Button { play = .episode(e, series: series, list: seasonEpisodes) } label: {
                             HStack(spacing: 24.k) {
                                 RemoteImage(url: e.image, maxPixel: 320) {
-                                    ZStack { Color(white: 0.15); Text("\(e.number)").font(.th(46, .medium)) }
+                                    ZStack { placeholderFill; Text(verbatim: "\(e.number)").font(.th(46, .medium)).foregroundStyle(.secondary) }
                                 }
-                                .frame(width: 200.k, height: 112.k).clipShape(RoundedRectangle(cornerRadius: 10.k))
+                                .frame(width: 200.k, height: 112.k).clipShape(RoundedRectangle(cornerRadius: 10.k, style: .continuous))
                                 VStack(alignment: .leading, spacing: 6.k) {
-                                    Text("\(e.number). \(e.title)").font(.th(30, .medium)).lineLimit(1)
+                                    Text("\(e.number). \(e.title)").font(.th(29, .medium)).lineLimit(1)
                                     if let p = e.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(2) }
                                     let r = store.resumeTime("ep-" + e.id)
                                     let pt = wp.point("ep-" + e.id)
@@ -345,5 +353,30 @@ struct SeriesDetailView: View {
         if !episodes.isEmpty { WatchProgress.shared.episodesBySeries[series.id] = episodes }
         season = seasons.first ?? 1
         loading = false
+    }
+}
+
+/// The episode list's outline while a series loads. Same measures as an episode row.
+struct EpisodeSkeletonList: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 30.k) {
+            ForEach(0..<5, id: \.self) { i in
+                HStack(spacing: 24.k) {
+                    RoundedRectangle(cornerRadius: 10.k, style: .continuous).fill(placeholderFill)
+                        .frame(width: 200.k, height: 112.k)
+                    VStack(alignment: .leading, spacing: 14.k) {
+                        Capsule().fill(placeholderFill).frame(width: (i % 2 == 0 ? 380 : 300).k, height: 24.k)
+                        Capsule().fill(placeholderFill).frame(width: 520.k, height: 16.k)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(.top, 30.k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
+        .modifier(Breathing())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("جاري تحميل الحلقات")
     }
 }

@@ -14,8 +14,9 @@ struct WelcomeView: View {
         ScrollView {
             VStack(spacing: 30.k) {
                 HStack(spacing: 18.k) {
-                    Image(systemName: "play.tv.fill").font(.system(size: 70.k)).foregroundStyle(Theme.accent)
-                    Text(appDisplayName).font(.th(64, .medium))
+                    Image(systemName: "play.tv.fill").font(.system(size: 64.k)).foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
+                    Text(appDisplayName).font(.th(60, .medium))
                 }
                 #if !os(tvOS)
                 .contentShape(Rectangle())
@@ -48,7 +49,7 @@ struct AddAccountView: View {
                 PhoneLinkView(mode: .add, onDone: { dismiss() })
                     .frame(width: 720.k)
                 VStack(alignment: .leading, spacing: 24.k) {
-                    Text("أو أدخلها بالريموت".tw).font(.th(38, .medium))
+                    Text("أو أدخلها بالريموت".tw).font(.th(36, .medium))
                     AccountForm { dismiss() }
                 }
                 .frame(maxWidth: 800.k)
@@ -57,7 +58,7 @@ struct AddAccountView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24.k) {
-                    Text("إضافة اشتراك".tw).font(.th(38, .medium))
+                    Text("إضافة اشتراك".tw).font(.th(36, .medium))
                     AccountForm { dismiss() }
                 }
                 .padding(40)
@@ -97,7 +98,9 @@ struct AccountForm: View {
             } else {
                 field("رابط دليل البرامج XMLTV (اختياري)", $epg, url: true)
             }
-            if let e = error { Text(e).foregroundStyle(.red) }
+            if let e = error {
+                Label(e, systemImage: "exclamationmark.circle.fill").font(.th(25)).foregroundStyle(.red)
+            }
             Button(action: save) {
                 Label("حفظ", systemImage: "checkmark").frame(maxWidth: UI.isTV ? nil : .infinity)
             }
@@ -122,7 +125,8 @@ struct AccountForm: View {
             store.add(a)
             onDone?()
         } else {
-            error = "تأكد من الرابط واسم المستخدم وكلمة السر"
+            error = kind == .xtream ? "تأكد من رابط السيرفر (يبدأ بـ http) واسم المستخدم وكلمة السر"
+                                    : "تأكد من رابط M3U (يبدأ بـ http)"
         }
     }
 }
@@ -132,7 +136,7 @@ struct FormFieldStyle: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
         content
-            .font(.th(18))
+            .font(.th(20))
             .padding(.horizontal, 14).padding(.vertical, 12)
             .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
         #else
@@ -156,17 +160,23 @@ struct PhoneLinkView: View {
             if let addr = server.address {
                 Image(uiImage: QR.make(addr + (mode == .backup ? "/#backup" : "")))
                     .interpolation(.none).resizable().frame(width: 380.k, height: 380.k)
-                    .padding(22.k).background(.white, in: RoundedRectangle(cornerRadius: 28.k))
+                    .padding(22.k).background(.white, in: RoundedRectangle(cornerRadius: 28.k, style: .continuous))
+                    .accessibilityLabel("باركود صفحة الإعداد")
                 Text(mode == .add ? "صوّر الباركود بكاميرا جوالك وأدخل بيانات الاشتراك" : "صوّر الباركود عشان تنزّل نسخة احتياطية أو ترجّعها")
-                    .font(.th(30, .medium)).multilineTextAlignment(.center)
-                Text(addr).font(.th(26)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
-                Text("لازم الجوال والتلفزيون على نفس الواي فاي").font(.th(25)).foregroundStyle(.tertiary)
+                    .font(.th(29, .medium)).multilineTextAlignment(.center)
+                Text(addr).font(.th(25)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
+                Text("لازم الجوال والتلفزيون على نفس الواي فاي").font(.th(25)).foregroundStyle(.secondary)
             } else {
-                ProgressView()
-                Text("ما قدرت أعرف عنوان الجهاز على الشبكة. تأكد إن الـ Apple TV متصل.").foregroundStyle(.secondary)
+                // No address yet: the frame keeps its place so nothing jumps when the code arrives.
+                RoundedRectangle(cornerRadius: 28.k, style: .continuous).fill(placeholderFill)
+                    .frame(width: 424.k, height: 424.k)
+                    .overlay(Image(systemName: "wifi.exclamationmark").font(.system(size: 80.k, weight: .light)).foregroundStyle(.tertiary))
+                Text("ما قدرت أعرف عنوان الجهاز على الشبكة").font(.th(29, .medium)).multilineTextAlignment(.center)
+                Text("تأكد إن الـ Apple TV متصل بالواي فاي أو بالكيبل، وارجع لهذي الصفحة.")
+                    .font(.th(25)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             if let m = message {
-                Label(m, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.th(30, .medium))
+                Label(m, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.th(29, .medium))
             }
         }
         .onAppear {
@@ -175,7 +185,7 @@ struct PhoneLinkView: View {
                 message = "تمت إضافة \(acc.name)"
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { onDone?() }
             }
-            server.onRestore = { message = "رجعت إعداداتك ✓" }
+            server.onRestore = { message = "رجعت إعداداتك" }
             server.start()
         }
         .onDisappear { server.stop() }

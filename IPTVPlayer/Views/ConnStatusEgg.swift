@@ -36,10 +36,10 @@ struct ConnPill: View {
     var body: some View {
         HStack(spacing: 10.k) {
             Image(systemName: status.tone == .denied ? "nosign" : "person.2.fill").font(.system(size: 22.k, weight: .semibold))
-            Text(status.text).font(.th(24, .medium))
+            Text(status.text).font(.th(25, .medium))
             if let h = status.hint {
                 Text("·").foregroundStyle(.tertiary)
-                Text(h).font(.th(21)).opacity(0.85)
+                Text(h).font(.th(22)).opacity(0.85)
             }
         }
         .foregroundStyle(status.color)
@@ -94,7 +94,7 @@ struct EggCard: View {
                 VStack(spacing: 10.k) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
                         let last = i == lines.count - 1
-                        Text(l).font(.th(last ? 40 : 28, last ? .medium : .regular))
+                        Text(l).font(.th(last ? 46 : 29, last ? .medium : .regular))
                             .foregroundStyle(last ? Theme.accent : .white)
                             .multilineTextAlignment(.center)
                             .padding(.top, last ? 14.k : 0)

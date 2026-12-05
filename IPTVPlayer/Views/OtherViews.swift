@@ -23,53 +23,37 @@ struct FavoritesView: View {
         let series = ids("series").compactMap { lib.seriesById[$0] }
         NavigationStack {
             if channels.isEmpty && movies.isEmpty && series.isEmpty {
-                EmptyState(icon: "star", text: "ما أضفت شي للمفضلة للحين.\nاضغط ضغطة طويلة على أي قناة، أو استخدم زر المفضلة في صفحة الفيلم.")
+                EmptyState(icon: "star", text: "ما أضفت شي للمفضلة للحين",
+                           detail: "اضغط ضغطة طويلة على أي قناة، أو استخدم زر المفضلة في صفحة الفيلم أو المسلسل.")
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 50.k) {
+                    VStack(alignment: .leading, spacing: 44.k) {
                         if !channels.isEmpty {
-                            Text("القنوات".tw).font(.th(38, .medium))
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 40.k) {
-                                    ForEach(channels) { ch in
-                                        Button { play = .live(ch, list: channels) } label: {
-                                            VStack(spacing: 12.k) {
-                                                RemoteImage(url: ch.logo, maxPixel: 240, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
-                                                    .frame(width: 200.k, height: 120.k)
-                                                Text(ch.name).font(.th(25, .medium)).lineLimit(1)
-                                                Text(epg.now(ch)?.title ?? " ").font(.th(22)).foregroundStyle(.secondary).lineLimit(1)
-                                            }
-                                            .frame(width: 260.k, height: 220.k)
-                                        }
-                                        .cardButton()
+                            Shelf(title: "القنوات".tw) {
+                                ForEach(channels) { ch in
+                                    Button { play = .live(ch, list: channels) } label: {
+                                        ChannelTile(channel: ch, now: epg.now(ch)?.title, reservesNowLine: true)
                                     }
+                                    .cardButton()
                                 }
-                                .padding(.vertical, 30.k)
                             }
                         }
                         if !movies.isEmpty {
-                            Text("الأفلام".tw).font(.th(38, .medium))
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 40.k) {
-                                    ForEach(movies) { m in
-                                        NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.cardButton()
-                                    }
+                            Shelf(title: "الأفلام".tw) {
+                                ForEach(movies) { m in
+                                    NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.cardButton()
                                 }
-                                .padding(.vertical, 30.k)
                             }
                         }
                         if !series.isEmpty {
-                            Text("المسلسلات".tw).font(.th(38, .medium))
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 40.k) {
-                                    ForEach(series) { s in
-                                        NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.cardButton()
-                                    }
+                            Shelf(title: "المسلسلات".tw) {
+                                ForEach(series) { s in
+                                    NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.cardButton()
                                 }
-                                .padding(.vertical, 30.k)
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(60.k)
                 }
                 .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
@@ -89,69 +73,58 @@ struct SearchView: View {
     @State private var results: (live: [Channel], movies: [Movie], series: [Series]) = ([], [], [])
     @State private var play: PlayItem?
     @State private var searchTask: Task<Void, Never>?
+    @State private var searching = false
+
+    private var noResults: Bool { results.live.isEmpty && results.movies.isEmpty && results.series.isEmpty }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 40.k) {
+                VStack(alignment: .leading, spacing: 44.k) {
                     if query.count < 2 {
                         EmptyState(icon: "magnifyingglass", text: "اكتب اسم قناة أو فيلم أو مسلسل").frame(height: 500.k)
-                    } else if results.live.isEmpty && results.movies.isEmpty && results.series.isEmpty {
-                        EmptyState(icon: "magnifyingglass", text: "ما لقيت نتائج").frame(height: 500.k)
+                    } else if searching && noResults {
+                        EmptyState(icon: "magnifyingglass", text: "أدوّر…").frame(height: 500.k)
+                    } else if noResults {
+                        EmptyState(icon: "magnifyingglass", text: "ما لقينا شي باسم «\(query)»",
+                                   detail: "جرّب كلمة أقصر، أو اكتب الاسم بالإنجليزي.").frame(height: 500.k)
                     }
                     if !results.live.isEmpty {
-                        Text("القنوات".tw).font(.th(38, .medium))
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 30.k) {
-                                ForEach(results.live) { ch in
-                                    Button { play = .live(ch, list: results.live) } label: {
-                                        VStack(spacing: 10.k) {
-                                            RemoteImage(url: ch.logo, maxPixel: 220, contentMode: .fit) { Image(systemName: "tv").font(.largeTitle) }
-                                                .frame(width: 180.k, height: 110.k)
-                                            Text(ch.name).font(.th(25, .medium)).lineLimit(1)
-                                        }
-                                        .frame(width: 240.k, height: 190.k)
-                                    }
+                        Shelf(title: "القنوات".tw, spacing: 30) {
+                            ForEach(results.live) { ch in
+                                Button { play = .live(ch, list: results.live) } label: { ChannelTile(channel: ch) }
                                     .cardButton()
-                                }
                             }
-                            .padding(.vertical, 30.k)
                         }
                     }
                     if !results.movies.isEmpty {
-                        Text("الأفلام".tw).font(.th(38, .medium))
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 40.k) {
-                                ForEach(results.movies) { m in
-                                    NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.cardButton()
-                                }
+                        Shelf(title: "الأفلام".tw) {
+                            ForEach(results.movies) { m in
+                                NavigationLink(value: m) { PosterCard(title: m.name, poster: m.poster) }.cardButton()
                             }
-                            .padding(.vertical, 30.k)
                         }
                     }
                     if !results.series.isEmpty {
-                        Text("المسلسلات".tw).font(.th(38, .medium))
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: 40.k) {
-                                ForEach(results.series) { s in
-                                    NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.cardButton()
-                                }
+                        Shelf(title: "المسلسلات".tw) {
+                            ForEach(results.series) { s in
+                                NavigationLink(value: s) { PosterCard(title: s.name, poster: s.poster) }.cardButton()
                             }
-                            .padding(.vertical, 30.k)
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 60.k)
             }
             .searchable(text: $query, prompt: "ابحث في القنوات والأفلام والمسلسلات")
             .onChange(of: query) { q in
                 searchTask?.cancel()
-                guard q.count >= 2 else { results = ([], [], []); return }
+                guard q.count >= 2 else { results = ([], [], []); searching = false; return }
+                searching = true
                 searchTask = Task {
                     try? await Task.sleep(nanoseconds: 300_000_000)
                     if Task.isCancelled { return }
                     let r = await lib.search(q)
-                    if !Task.isCancelled { results = r }
+                    if !Task.isCancelled { results = r; searching = false }
                 }
             }
             .navigationDestination(for: Movie.self) { MovieDetailView(movie: $0) }
@@ -200,9 +173,9 @@ struct SettingsView: View {
                     ForEach(AppTheme.all) { t in
                         Button { store.settings.theme = t.id } label: {
                             HStack(spacing: 20.k) {
-                                Circle().fill(LinearGradient(colors: [t.accent, t.second], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                Circle().fill(t.accent)
                                     .frame(width: 34.k, height: 34.k)
-                                    .shadow(color: t.accent.opacity(0.6), radius: 6)
+                                    .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 1))
                                 Text(t.name)
                                 Spacer()
                                 if store.settings.theme == t.id {
@@ -359,10 +332,10 @@ final class BackupPicker: NSObject, UIDocumentPickerDelegate {
         switch mode {
         case .save:
             cleanTemp()
-            show("انحفظت النسخة الاحتياطية ✓")
+            show("انحفظت النسخة الاحتياطية")
         case .restore:
             guard let url = urls.first else { return }
-            show(Self.apply(url) ? "رجعت إعداداتك ✓" : "الملف غير صالح")
+            show(Self.apply(url) ? "رجعت إعداداتك" : "هذا الملف مو نسخة احتياطية من FzyTV")
         }
     }
 
@@ -421,10 +394,10 @@ struct EraseAllConfirmView: View {
     var body: some View {
         VStack(spacing: 40.k) {
             Image(systemName: "trash.circle.fill").font(.system(size: 90.k)).foregroundStyle(.red)
-            Text("حذف جميع البيانات من هذا الجهاز؟").font(.th(48, .medium)).foregroundStyle(.red)
+            Text("حذف جميع البيانات من هذا الجهاز؟").font(.th(46, .medium)).foregroundStyle(.red)
                 .multilineTextAlignment(.center)
             Text("سيتم حذف جميع الحسابات وبيانات الاشتراكات، المفضلة، الأندية والبطولات المتابعة، القنوات المحفوظة لكل بطولة، سجل المشاهدة والتقدم، اسمك المحفوظ، أدلة البرامج المحمّلة وكل ملفات التخزين المؤقت من هذا الجهاز. سيبدأ التطبيق كأنه ثُبّت للتو.\n\nاشتراك IPTV نفسه لن يتأثر، لكن ستحتاج إلى إضافته مرة أخرى. لا يمكن التراجع عن هذا الإجراء.")
-                .font(.th(28))
+                .font(.th(29))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: UI.phone ? 1300.k : 1000.k)     // phone: wider, so fewer lines
             HStack(spacing: 40.k) {

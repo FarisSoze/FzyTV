@@ -12,8 +12,8 @@ struct LiveView: View {
 
     private var categories: [Category] {
         var c: [Category] = []
-        if !favs.isEmpty { c.append(Category(id: "__fav", name: "⭐ المفضلة")) }
-        if !recents.isEmpty { c.append(Category(id: "__recent", name: "🕘 آخر مشاهدة")) }
+        if !favs.isEmpty { c.append(Category(id: "__fav", name: "المفضلة")) }
+        if !recents.isEmpty { c.append(Category(id: "__recent", name: "آخر مشاهدة")) }
         return c + lib.catalog.liveCats
     }
 
@@ -40,9 +40,9 @@ struct LiveView: View {
                     HStack {
                         Label("كل القنوات".tw, systemImage: "list.bullet.rectangle")
                         Spacer()
-                        Text("\(lib.catalog.live.count)").foregroundStyle(.secondary)
+                        Text(verbatim: Count.number(lib.catalog.live.count)).monospacedDigit().foregroundStyle(.secondary)
                     }
-                    .font(.th(28, .medium))
+                    .font(.th(29, .medium))
                     .padding(.horizontal, 24.k).padding(.vertical, 18.k)
                 }
                 .buttonStyle(GlassButtonStyle(radius: 20))
@@ -53,7 +53,8 @@ struct LiveView: View {
 
             let list = channels
             if list.isEmpty {
-                EmptyState(icon: "tv", text: lib.loading ? "جاري تحميل القنوات…" : "ما فيه قنوات هنا")
+                LibraryEmpty(icon: "tv", empty: lib.catalog.live.isEmpty ? "ما فيه قنوات في اشتراكك" : "ما فيه قنوات في هذا التصنيف",
+                             failed: "ما قدرنا نحمّل القنوات") { ChannelSkeletonList() }
             } else {
                 List(list) { ch in
                     Button { play = .live(ch, list: list) } label: {
@@ -110,7 +111,13 @@ struct AllChannelsView: View {
                     .listButton()
             }
             .searchable(text: $query, prompt: "ابحث باسم القناة")
-            .navigationTitle("كل القنوات (\(items.count))")
+            .navigationTitle("كل القنوات (\(Count.number(items.count)))")
+            .overlay {
+                if items.isEmpty {
+                    EmptyState(icon: "magnifyingglass", text: lib.catalog.live.isEmpty ? "ما فيه قنوات في اشتراكك" : "ما لقينا قناة بهذا الاسم")
+                        .allowsHitTesting(false)
+                }
+            }
             #if !os(tvOS)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
             #endif

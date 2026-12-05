@@ -25,6 +25,9 @@ struct HomeView: View {
     private var moviePoster: String? { (continueMovie ?? lib.catalog.movies.first { $0.poster != nil })?.poster }
     private var seriesPoster: String? { lib.catalog.series.first { $0.poster != nil }?.poster }
 
+    /// Card counts: nothing while the library is still empty (no "0 قناة" flashing at launch).
+    private func count(_ n: Int, _ words: (Int) -> String) -> String { n > 0 ? words(n) : "" }
+
     var body: some View {
         ZStack {
             CalmBackground()
@@ -35,13 +38,13 @@ struct HomeView: View {
                     HStack(spacing: 30.k) {
                         Button { tab = 1 } label: {
                             BigCard(title: "البث المباشر".tw, subtitle: "قنواتك في مكان واحد",
-                                    detail: "\(lib.catalog.live.count) قناة", icon: "tv", badge: "مباشر الآن") { BundledArt(name: "card-live.jpg") }
+                                    detail: count(lib.catalog.live.count, Count.channels), icon: "tv", badge: "مباشر الآن") { BundledArt(name: "card-live.jpg") }
                         }
                         .buttonStyle(GlassButtonStyle(radius: 34))
 
                         Button { tab = 3 } label: {
                             BigCard(title: "المسلسلات".tw, subtitle: "حكايات تستحق المتابعة",
-                                    detail: "\(lib.catalog.series.count) مسلسل", icon: "film.stack", badge: nil) {
+                                    detail: count(lib.catalog.series.count, Count.series), icon: "film.stack", badge: nil) {
                                 BundledArt(name: "card-series.jpg")
                             }
                         }
@@ -49,7 +52,7 @@ struct HomeView: View {
 
                         Button { tab = 2 } label: {
                             BigCard(title: "الأفلام".tw, subtitle: continueMovie.map { "كمّل: \($0.name)" } ?? "ليلتك تبدأ بفيلم",
-                                    detail: "\(lib.catalog.movies.count) فيلم", icon: "film", badge: nil) {
+                                    detail: count(lib.catalog.movies.count, Count.movies), icon: "film", badge: nil) {
                                 BundledArt(name: "card-movies.jpg")
                             }
                         }
@@ -58,33 +61,33 @@ struct HomeView: View {
                     .tvFocusSection()
                     .reveal(appeared, 1)
 
-                    VStack(alignment: .leading, spacing: 4.k) {
-                        HStack {
+                    VStack(alignment: .leading, spacing: 10.k) {
+                        HStack(spacing: 16.k) {
                             Text("المباريات القادمة".tw).font(.th(36, .medium))
-                            if matches.loading { ProgressView().scaleEffect(0.7) }
+                            if matches.loading && !shown.isEmpty { ProgressView().scaleEffect(0.7) }
                             Spacer()
                             if !followed.isEmpty {
                                 Button { showAllMatches = true } label: {
                                     HStack(spacing: 10.k) {
                                         Text("عرض الكل").font(.th(22, .medium))
-                                        Image(systemName: "chevron.left").font(.system(size: 18.k, weight: .semibold))
+                                        Image(systemName: "chevron.forward").font(.system(size: 18.k, weight: .semibold))
                                     }
                                     .padding(.horizontal, 26.k).padding(.vertical, 12.k)
                                 }
                                 .buttonStyle(GlassButtonStyle(radius: 30))
                             }
                         }
-                        if shown.isEmpty {
+                        if shown.isEmpty && matches.loading {
+                            MatchSkeletonRow()
+                        } else if shown.isEmpty {
                             VStack(alignment: .leading, spacing: 18.k) {
-                                Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات لأنديتك وبطولاتك خلال اليومين الجاية")
-                                    .font(.th(24)).foregroundStyle(.tertiary)
-                                if !matches.loading {
-                                    Button { showFollow = true } label: {
-                                        Label("غيّر البطولات والأندية", systemImage: "slider.horizontal.3").font(.th(22, .medium))
-                                            .padding(.horizontal, 26.k).padding(.vertical, 12.k)
-                                    }
-                                    .buttonStyle(GlassButtonStyle(radius: 30))
+                                Text("ما فيه مباريات لأنديتك وبطولاتك خلال اليومين الجاية")
+                                    .font(.th(25)).foregroundStyle(.secondary)
+                                Button { showFollow = true } label: {
+                                    Label("غيّر البطولات والأندية", systemImage: "slider.horizontal.3").font(.th(22, .medium))
+                                        .padding(.horizontal, 26.k).padding(.vertical, 12.k)
                                 }
+                                .buttonStyle(GlassButtonStyle(radius: 30))
                             }
                             .padding(.vertical, 20.k)
                         } else {
@@ -114,7 +117,7 @@ struct HomeView: View {
         .onAppear {
             matches.refresh()
             MatchChannelFinder.shared.prefetch(shown)
-            withAnimation(.easeOut(duration: 0.7)) { appeared = true }
+            appeared = true
         }
         // Connection count every 60 s while home is on screen (not behind the player).
         .task {
@@ -171,7 +174,7 @@ struct Greeting: View {
             Image(systemName: greeting.1).font(.system(size: 40.k)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 4.k) {
                 let name = store.settings.userName.trimmingCharacters(in: .whitespaces)
-                Text(name.isEmpty ? greeting.0 : "\(greeting.0) ، \(name.stretched(5))").font(.th(44, .medium))
+                Text(name.isEmpty ? greeting.0 : "\(greeting.0) ، \(name.stretched(5))").font(.th(46, .medium))
                 HStack(spacing: 10.k) {
                     Text("كل ما تحب، في مكان واحد").foregroundStyle(.secondary)
                     if let acc = store.active {
@@ -232,16 +235,15 @@ struct BigCard<Art: View>: View {
             RoundedRectangle(cornerRadius: 34.k, style: .continuous)
                 .stroke(Color.black.opacity(0.85), lineWidth: 70.k)
                 .blur(radius: 34.k)
-            RadialGradient(colors: [.clear, .black.opacity(0.35)], center: .center, startRadius: 120.k, endRadius: 520.k)
             LinearGradient(colors: [.clear, .black.opacity(0.15), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
             HStack(alignment: .bottom, spacing: 18.k) {
                 Image(systemName: icon).font(.system(size: 42.k, weight: .semibold))
                 VStack(alignment: .leading, spacing: 4.k) {
-                    Text(title).font(.th(40, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(title).font(.th(46, .medium)).lineLimit(1).minimumScaleFactor(0.7)
                     Text(subtitle).font(.th(22)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Text(detail).font(.th(16)).foregroundStyle(.white.opacity(0.55))
+                Text(verbatim: detail).font(.th(22)).monospacedDigit().foregroundStyle(.white.opacity(0.7))
             }
             .padding(30.k)
         }
@@ -263,42 +265,6 @@ struct BigCard<Art: View>: View {
     }
 }
 
-/// Night stadium drawn in code (no stock photo needed).
-struct LiveArt: View {
-    var body: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.05, green: 0.06, blue: 0.2), Color(red: 0.08, green: 0.1, blue: 0.3)],
-                               startPoint: .top, endPoint: .bottom)
-                ForEach(0..<6, id: \.self) { i in
-                    Circle().fill(Color.white.opacity(0.55))
-                        .frame(width: w * 0.035)
-                        .blur(radius: 3)
-                        .position(x: w * (0.12 + Double(i) * 0.15), y: h * 0.12)
-                }
-                Ellipse().fill(Color.white.opacity(0.12)).frame(width: w * 1.2, height: h * 0.5).blur(radius: 30).position(x: w / 2, y: h * 0.2)
-                // pitch
-                Path { p in
-                    p.move(to: CGPoint(x: w * 0.12, y: h))
-                    p.addLine(to: CGPoint(x: w * 0.3, y: h * 0.45))
-                    p.addLine(to: CGPoint(x: w * 0.7, y: h * 0.45))
-                    p.addLine(to: CGPoint(x: w * 0.88, y: h))
-                    p.closeSubpath()
-                }
-                .fill(LinearGradient(colors: [Color(red: 0.12, green: 0.45, blue: 0.2), Color(red: 0.08, green: 0.3, blue: 0.12)],
-                                     startPoint: .top, endPoint: .bottom))
-                Path { p in
-                    p.move(to: CGPoint(x: w * 0.5, y: h * 0.45)); p.addLine(to: CGPoint(x: w * 0.5, y: h))
-                }
-                .stroke(Color.white.opacity(0.45), lineWidth: 2)
-                Ellipse().stroke(Color.white.opacity(0.45), lineWidth: 2)
-                    .frame(width: w * 0.16, height: h * 0.12).position(x: w * 0.5, y: h * 0.7)
-            }
-        }
-    }
-}
-
 /// Card background shipped with the app (Art/ folder).
 struct BundledArt: View {
     let name: String
@@ -310,23 +276,6 @@ struct BundledArt: View {
                 LinearGradient(colors: [Theme.accent.opacity(0.4), .black], startPoint: .top, endPoint: .bottom)
             }
         }
-    }
-}
-
-/// A poster from your library, with a soft color fallback.
-struct PosterArt: View {
-    let url: String?
-    let colors: [Color]
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-            if url != nil {
-                RemoteImage(url: url, maxPixel: 900) { Color.clear }
-                    .scaledToFill()
-                    .overlay(LinearGradient(colors: [colors[0].opacity(0.25), .clear], startPoint: .top, endPoint: .bottom))
-            }
-        }
-        .clipped()
     }
 }
 
@@ -375,7 +324,7 @@ struct MatchCard: View {
             HStack(spacing: 8.k) {
                 RemoteImage(url: match.leagueLogo, maxPixel: 60, contentMode: .fit) { EmptyView() }
                     .frame(width: 24.k, height: 24.k)
-                Text(match.league).font(.th(17)).foregroundStyle(.secondary).lineLimit(1)
+                Text(match.league).font(.th(20)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 6.k)
                 BroadcasterBadge(name: match.regional).scaleEffect(0.8)
             }
@@ -399,18 +348,18 @@ struct MatchCard: View {
                     Text(" - ")
                     Text(match.away.score ?? "0")
                 }
-                .font(.th(34, .medium).monospacedDigit())
+                .font(.th(36, .medium).monospacedDigit())
                 HStack(spacing: 6.k) {
                     Circle().fill(.red).frame(width: 8.k, height: 8.k)
-                    Text(match.clock.isEmpty ? "مباشر" : match.clock).font(.th(16, .medium))
+                    Text(match.clock.isEmpty ? "مباشر" : match.clock).font(.th(20, .medium))
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 .foregroundStyle(.red)
                 .padding(.horizontal, 12.k).padding(.vertical, 3.k)
                 .background(Color.red.opacity(0.18), in: Capsule())
             } else {
-                Text(Fmt.time.string(from: match.date)).font(.th(30, .medium))
-                Text(dayLabel).font(.th(16)).foregroundStyle(.secondary)
+                Text(Fmt.time.string(from: match.date)).font(.th(29, .medium))
+                Text(dayLabel).font(.th(20)).foregroundStyle(.secondary)
             }
         }
     }
@@ -418,10 +367,10 @@ struct MatchCard: View {
     private func team(_ t: Team) -> some View {
         VStack(spacing: 6.k) {
             RemoteImage(url: t.logo, maxPixel: 120, contentMode: .fit) {
-                Image(systemName: "shield.fill").font(.system(size: 32.k)).foregroundStyle(.secondary)
+                Image(systemName: "shield.fill").font(.system(size: 32.k)).foregroundStyle(.tertiary)
             }
             .frame(width: 48.k, height: 48.k)
-            Text(MatchesService.arabic(t.name)).font(.th(18, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(MatchesService.arabic(t.name)).font(.th(20, .medium)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
     }
@@ -465,7 +414,7 @@ struct AllMatchesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20.k) {
                 HStack {
-                    Text("كل المباريات القادمة".tw).font(.th(48, .medium))
+                    Text("كل المباريات القادمة".tw).font(.th(46, .medium))
                     Spacer()
                     CloseButton { dismiss() }
                 }
@@ -485,11 +434,38 @@ struct AllMatchesView: View {
 }
 
 extension View {
-    /// Fade + slide in, one section after another.
-    func reveal(_ on: Bool, _ index: Int) -> some View {
-        self.opacity(on ? 1 : 0)
-            .offset(y: on ? 0 : 30)
-            .animation(.easeOut(duration: 0.6).delay(Double(index) * 0.08), value: on)
+    /// Home sections arrive one after another: a short rise and fade. Fade only with Reduce Motion.
+    func reveal(_ on: Bool, _ index: Int) -> some View { modifier(Reveal(on: on, index: index)) }
+}
+
+private struct Reveal: ViewModifier {
+    let on: Bool
+    let index: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(on ? 1 : 0)
+            .offset(y: on || reduceMotion ? 0 : 14)
+            .animation(.easeOut(duration: 0.4).delay(Double(index) * 0.06), value: on)
+    }
+}
+
+/// The match row's outline while the fixtures load. Same size as `MatchCard`.
+struct MatchSkeletonRow: View {
+    var body: some View {
+        HStack(spacing: 26.k) {
+            ForEach(0..<3, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 22.k, style: .continuous).fill(placeholderFill)
+                    .frame(width: 470.k, height: 170.k)
+            }
+        }
+        .padding(.vertical, 26.k).padding(.horizontal, 12.k)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+        .modifier(Breathing())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("جاري جلب المباريات")
     }
 }
 
@@ -500,9 +476,10 @@ struct CloseButton: View {
         if !UI.isTV {
             Button(action: action) {
                 Image(systemName: "xmark").font(.system(size: 18, weight: .semibold))
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
             }
-            .buttonStyle(GlassButtonStyle(radius: 20))
+            .buttonStyle(GlassButtonStyle(radius: 22))
+            .accessibilityLabel("إغلاق")
         }
     }
 }
@@ -531,8 +508,9 @@ struct MatchChannelPicker: View {
             HStack(spacing: 30.k) {
                 crest(match.home)
                 VStack(spacing: 6.k) {
-                    Text("\(MatchesService.arabic(match.home.name)) × \(MatchesService.arabic(match.away.name))").font(.th(40, .medium))
-                    Text("\(match.league) · \(Fmt.time.string(from: match.date))").font(.th(24)).foregroundStyle(.secondary)
+                    Text("\(MatchesService.arabic(match.home.name)) × \(MatchesService.arabic(match.away.name))").font(.th(46, .medium))
+                        .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                    Text("\(match.league) · \(Fmt.time.string(from: match.date))").font(.th(25)).foregroundStyle(.secondary)
                     BroadcasterBadge(name: match.regional)
                 }
                 crest(match.away)
@@ -541,7 +519,7 @@ struct MatchChannelPicker: View {
 
             HStack(spacing: 14.k) {
                 if scanning && !r.done { ProgressView() }
-                Text(status(r)).font(.th(24)).foregroundStyle(.secondary)
+                Text(status(r)).font(.th(25)).foregroundStyle(.secondary)
             }
 
             if cands.isEmpty {
@@ -552,7 +530,7 @@ struct MatchChannelPicker: View {
                         Section("قناتك المعتادة لهذي البطولة") { row(p, [p]) }
                     }
                     if !sure.isEmpty {
-                        Section("✓ تنقل المباراة حسب دليل البرامج") { ForEach(sure) { ch in row(ch, sure) } }
+                        Section("تنقل المباراة حسب دليل البرامج") { ForEach(sure) { ch in row(ch, sure) } }
                     }
                     if !regionalChannels.isEmpty, let r = match.regional {
                         Section("قنوات \(r) (الناقل الرسمي)") { ForEach(regionalChannels) { ch in row(ch, regionalChannels) } }
@@ -580,7 +558,7 @@ struct MatchChannelPicker: View {
     }
 
     private func crest(_ t: Team) -> some View {
-        RemoteImage(url: t.logo, maxPixel: 200, contentMode: .fit) { Image(systemName: "shield.fill").font(.system(size: 60.k)) }
+        RemoteImage(url: t.logo, maxPixel: 200, contentMode: .fit) { Image(systemName: "shield.fill").font(.system(size: 60.k)).foregroundStyle(.tertiary) }
             .frame(width: 110.k, height: 110.k)
     }
 
