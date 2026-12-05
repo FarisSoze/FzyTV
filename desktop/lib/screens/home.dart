@@ -67,31 +67,44 @@ class _HomeViewState extends State<HomeView> {
         final lib = Library.shared;
         final followed = matches.followed;
         final top = followed.take(4).toList();
+        // Android phones and tablets: the three cards take what the screen can spare. A phone in landscape
+        // is short, so they shrink and the matches show without scrolling; a tablet is tall, so they grow
+        // instead of leaving the bottom third empty. The TV keeps its fixed layout.
+        final adaptive = isAndroidPhone;
+        final viewH = adaptive ? MediaQuery.sizeOf(context).height - 96 : 0.0;
+        final tight = adaptive && viewH < 520;
+        final heroH = adaptive ? (viewH - 400).clamp(148.0, 360.0) : 270.0;
+        final gap = tight ? Gap.l : 26.0;
+        String? count(int n, String Function(int) text) => isAndroid && n == 0 ? null : text(n);
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(48, 26, 48, 40),
+          padding: tight ? const EdgeInsets.fromLTRB(Gap.xxl, Gap.m, Gap.xxl, Gap.xl) : const EdgeInsets.fromLTRB(48, 26, 48, 40),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Greeting(),
-            const SizedBox(height: 26),
+            if (isAndroid && lib.error != null && lib.catalog.isEmpty && !lib.loading) ...[
+              SizedBox(height: gap),
+              _LoadErrorBar(message: lib.error!),
+            ],
+            SizedBox(height: gap),
             SizedBox(
-              height: 270,
+              height: heroH,
               child: Row(children: [
                 Expanded(
                     child: BigCard(
-                        title: 'البث المباشر', subtitle: 'قنواتك في مكان واحد', detail: '${lib.catalog.live.length} قناة',
+                        title: 'البث المباشر', subtitle: 'قنواتك في مكان واحد', detail: count(lib.catalog.live.length, countChannels),
                         icon: Icons.live_tv_rounded, image: 'card-live.jpg', badge: 'مباشر الآن', onTap: () => Shell.tab.value = 1)),
                 const SizedBox(width: 26),
                 Expanded(
                     child: BigCard(
-                        title: 'المسلسلات', subtitle: 'حكايات تستحق المتابعة', detail: '${lib.catalog.series.length} مسلسل',
+                        title: 'المسلسلات', subtitle: 'حكايات تستحق المتابعة', detail: count(lib.catalog.series.length, countSeries),
                         icon: Icons.video_library_rounded, image: 'card-series.jpg', onTap: () => Shell.tab.value = 3)),
                 const SizedBox(width: 26),
                 Expanded(
                     child: BigCard(
-                        title: 'الأفلام', subtitle: 'أفلام لكل الأذواق', detail: '${lib.catalog.movies.length} فيلم',
+                        title: 'الأفلام', subtitle: 'أفلام لكل الأذواق', detail: count(lib.catalog.movies.length, countMovies),
                         icon: Icons.movie_rounded, image: 'card-movies.jpg', onTap: () => Shell.tab.value = 2)),
               ]),
             ),
-            const SizedBox(height: 30),
+            SizedBox(height: tight ? Gap.xl : 30),
             Row(children: [
               Text('المباريات القادمة'.tw, style: th(26, w: 500)),
               const SizedBox(width: 12),
@@ -102,7 +115,7 @@ class _HomeViewState extends State<HomeView> {
                   onTap: () => _showAll(context),
                   glass: true,
                   radius: 30,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: isAndroidPhone ? 13 : 9),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text('عرض الكل', style: th(16, w: 500)),
                     const SizedBox(width: 8),
@@ -110,7 +123,7 @@ class _HomeViewState extends State<HomeView> {
                   ]),
                 ),
             ]),
-            const SizedBox(height: 14),
+            SizedBox(height: tight ? Gap.s : 14),
             if (top.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
@@ -181,6 +194,7 @@ class Greeting extends StatelessWidget {
         final store = AppStore.shared, lib = Library.shared;
         final name = store.settings.userName.trim();
         final acc = store.active;
+        if (isAndroid) return _androidLine(icon, name.isEmpty ? text : '$text ، ${name.stretched(5)}', acc, lib);
         return Row(children: [
           Icon(icon, size: 34, color: AppColors.accent),
           const SizedBox(width: 14),
@@ -216,7 +230,67 @@ class Greeting extends StatelessWidget {
   }
 }
 
+/// Home, Android: the lists did not load and nothing is cached. Says so where the viewer is looking, with a way out.
+class _LoadErrorBar extends StatelessWidget {
+  const _LoadErrorBar({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        radius: 20,
+        padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
+        child: Row(children: [
+          const Icon(Icons.wifi_off_rounded, color: Colors.amber, size: 22),
+          const SizedBox(width: Gap.m),
+          Expanded(child: Text(message, style: th(16), maxLines: 2, overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: Gap.m),
+          GlassButton(icon: Icons.refresh_rounded, label: 'حاول مرة ثانية', size: 15, onTap: () => Library.shared.load(AppStore.shared.active, force: true)),
+        ]),
+      );
+}
+
 /// "N اتصال من M" pill at the far end of the greeting line.
+extension on Greeting {
+  /// Android: the same line, but a long name or a long subscription note shortens instead of running
+  /// under the connection pill or off the screen.
+  Widget _androidLine(IconData icon, String title, Account? acc, Library lib) {
+    final sub = acc == null
+        ? null
+        : SubscriptionStatus.make(lib.accountInfo?.expiry ?? lib.catalog.expiry,
+            isM3u: acc.kind == AccountKind.m3u, known: lib.accountInfo != null || acc.kind == AccountKind.m3u);
+    final conn = acc == null
+        ? null
+        : ConnStatus.make(
+            xtream: acc.kind == AccountKind.xtream,
+            active: lib.accountInfo?.activeConnections,
+            max: lib.accountInfo?.maxConnections,
+            httpError: lib.accountError,
+            playing: PlayerController.anyOpen);
+    return Row(children: [
+      Icon(icon, size: 34, color: AppColors.accent),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: th(34, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text.rich(
+            TextSpan(style: th(16, color: AppColors.text2), children: [
+              const TextSpan(text: 'كل ما تحب، في مكان واحد'),
+              if (sub != null) ...[
+                TextSpan(text: '  ·  ', style: th(16, color: AppColors.text3)),
+                TextSpan(text: 'اشتراكك: ${sub.text}', style: th(16, color: sub.color.withValues(alpha: 0.9))),
+              ],
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ]),
+      ),
+      if (conn != null) ...[const SizedBox(width: Gap.l), ConnPill(status: conn)],
+    ]);
+  }
+}
+
 class ConnPill extends StatelessWidget {
   const ConnPill({super.key, required this.status});
   final ConnStatus status;
@@ -255,7 +329,7 @@ class SubscriptionStatus {
     final date = '${expiry.day} ${_months[expiry.month - 1]}';
     if (days < 0) return SubscriptionStatus('منتهي · $date', Colors.redAccent);
     final d = days.ceil();
-    return SubscriptionStatus('باقي $d يوم · $date', d <= 7 ? Colors.orangeAccent : Colors.greenAccent);
+    return SubscriptionStatus(isAndroid ? 'باقي ${countDays(d)} · $date' : 'باقي $d يوم · $date', d <= 7 ? Colors.orangeAccent : Colors.greenAccent);
   }
 }
 
@@ -263,7 +337,10 @@ class SubscriptionStatus {
 
 class BigCard extends StatelessWidget {
   const BigCard({super.key, required this.title, required this.subtitle, required this.detail, required this.icon, required this.image, this.badge, required this.onTap});
-  final String title, subtitle, detail, image;
+  final String title, subtitle, image;
+
+  /// The count line ("12,843 قناة"); null hides it (Android, while the lists are still empty).
+  final String? detail;
   final IconData icon;
   final String? badge;
   final VoidCallback onTap;
@@ -279,8 +356,9 @@ class BigCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(r),
         child: Stack(fit: StackFit.expand, children: [
           Image.asset('assets/art/$image', fit: BoxFit.cover),
-          // soft black fade around the edges: gives the picture depth
-          const DecoratedBox(
+          // soft black fade around the edges: gives the picture depth.
+          // Android leaves the picture alone and keeps only the fade under the words, where it does a job.
+          if (!isAndroid) const DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(radius: 0.95, colors: [Colors.transparent, Color(0x33000000), Color(0xCC000000)], stops: [0.45, 0.75, 1]),
             ),
@@ -288,6 +366,11 @@ class BigCard extends StatelessWidget {
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0x22000000), Color(0xCC000000)]),
+            ),
+          ),
+          if (isAndroid) const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment(0, 0.1), end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0x99000000)]),
             ),
           ),
           Positioned(
@@ -301,7 +384,7 @@ class BigCard extends StatelessWidget {
                   Text(subtitle, style: th(15, color: Colors.white.withValues(alpha: 0.85)), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),
-              Text(detail, style: th(12, color: Colors.white.withValues(alpha: 0.55))),
+              if (detail != null) Text(detail!, style: th(12, color: Colors.white.withValues(alpha: isAndroid ? 0.78 : 0.55))),
             ]),
           ),
           if (badge != null)
@@ -447,8 +530,8 @@ class CloseButtonX extends StatelessWidget {
   Widget build(BuildContext context) => Tap(
         onTap: () => Navigator.of(context).maybePop(),
         glass: true,
-        radius: 22,
-        child: const SizedBox(width: 44, height: 44, child: Icon(Icons.close_rounded, size: 22)),
+        radius: iconButtonSize / 2,
+        child: SizedBox(width: iconButtonSize, height: iconButtonSize, child: const Icon(Icons.close_rounded, size: 22)),
       );
 }
 
@@ -521,8 +604,8 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
   String _status(MatchChannels r) {
     final sure = r.sure;
     if (scanning && !r.done) return 'أدوّر في دليل البرامج عن القنوات اللي تنقلها… (${r.checked})';
-    if (r.best != null) return 'لقيتها مؤكدة على ${sure.length} قناة، والأنسب ${r.best!.name}';
-    if (sure.isNotEmpty) return 'لقيتها مؤكدة على ${sure.length} قناة';
+    if (r.best != null) return 'لقيتها مؤكدة على ${countChannels(sure.length)}، والأنسب ${r.best!.name}';
+    if (sure.isNotEmpty) return 'لقيتها مؤكدة على ${countChannels(sure.length)}';
     if (match.regional != null) return 'ما لقيتها مؤكدة في الدليل. الناقل الرسمي ${match.regional}، وقنواته تحت.';
     return 'ما لقيتها في دليل البرامج. هذي القنوات الرياضية في اشتراكك.';
   }
@@ -554,18 +637,20 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   _crest(match.home),
                   const SizedBox(width: 30),
-                  Column(children: [
-                    Text('${MatchesService.arabic(match.home.name)} × ${MatchesService.arabic(match.away.name)}', style: th(28, w: 500)),
-                    Text('${match.league} · ${fmtTime(match.date)}', style: th(17, color: AppColors.text2)),
+                  _fit(Column(children: [
+                    Text('${MatchesService.arabic(match.home.name)} × ${MatchesService.arabic(match.away.name)}', style: th(28, w: 500),
+                        textAlign: TextAlign.center, maxLines: isAndroid ? 2 : null, overflow: isAndroid ? TextOverflow.ellipsis : null),
+                    Text('${match.league} · ${fmtTime(match.date)}', style: th(17, color: AppColors.text2),
+                        textAlign: TextAlign.center, maxLines: isAndroid ? 1 : null, overflow: isAndroid ? TextOverflow.ellipsis : null),
                     const SizedBox(height: 6),
                     BroadcasterBadge(name: match.regional),
-                  ]),
+                  ])),
                   const SizedBox(width: 30),
                   _crest(match.away),
                 ]),
                 const SizedBox(height: 14),
                 Row(children: [
-                  if (scanning && !r.done) const Padding(padding: EdgeInsets.only(left: 10), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
+                  if (scanning && !r.done) const Padding(padding: EdgeInsetsDirectional.only(end: 10), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
                   Expanded(child: Text(_status(r), style: th(16, color: AppColors.text2))),
                 ]),
                 const SizedBox(height: 8),
@@ -590,6 +675,9 @@ class _MatchChannelPickerState extends State<MatchChannelPicker> {
       ),
     );
   }
+
+  /// Android: two long club names share the width between the crests instead of overflowing it.
+  Widget _fit(Widget child) => isAndroid ? Flexible(child: child) : child;
 
   Widget _crest(Team t) => SizedBox(
         width: 76, height: 76,
