@@ -77,7 +77,7 @@ struct PlayerScreen: View {
             if showError && !pc.isPlaying {
                 VStack(spacing: 12.k) {
                     Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 60.k)).foregroundStyle(.yellow)
-                    Text("ما قدرت أشغّل هذا البث").font(.th(38, .medium))
+                    Text("ما قدرت أشغّل هذا البث").font(.th(36, .medium))
                     Text(isLive ? "جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات" : "الملف غير متاح حالياً").foregroundStyle(.secondary)
                 }
                 .padding(40.k)
@@ -203,10 +203,10 @@ struct PlayerScreen: View {
                         Text("\(ch.number)  \(ch.name)").font(.th(46, .medium)).lineLimit(1)
                         if let ext = pc.externalAudio {
                             Label("الصوت من: \(ext.name)  (\(TracksPanel.delayText(pc.audioDelay)))", systemImage: "speaker.wave.2.fill")
-                                .font(.th(24)).foregroundStyle(pc.externalFailed ? .orange : Theme.accent)
+                                .font(.th(25)).foregroundStyle(pc.externalFailed ? .orange : Theme.accent)
                         }
                         if let now = epg.now(ch) {
-                            Text(now.title).font(.th(30, .medium)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(now.title).font(.th(29, .medium)).foregroundStyle(.secondary).lineLimit(1)
                             ProgressView(value: now.progress).tint(.orange).frame(maxWidth: 520.k)
                             Text("\(Fmt.time.string(from: now.start)) – \(Fmt.time.string(from: now.end))")
                                 .font(.th(25)).foregroundStyle(.secondary)
@@ -216,7 +216,7 @@ struct PlayerScreen: View {
                     if let next = epg.items(ch).dropFirst().first {
                         VStack(alignment: .trailing, spacing: 4.k) {
                             Text("التالي · \(Fmt.time.string(from: next.start))").font(.th(25)).foregroundStyle(.secondary)
-                            Text(next.title).font(.th(30, .medium)).lineLimit(1)
+                            Text(next.title).font(.th(29, .medium)).lineLimit(1)
                         }.frame(maxWidth: 420.k, alignment: .trailing)
                     }
                 } else {
@@ -233,7 +233,7 @@ struct PlayerScreen: View {
                                 .tint(.orange)
                             Text(Fmt.clock(pc.length)).monospacedDigit()
                         }
-                        .font(.th(30, .medium))
+                        .font(.th(29, .medium))
                         .environment(\.layoutDirection, .leftToRight)   // timeline runs left → right, like Apple's player
                         #endif
                     }
@@ -269,7 +269,7 @@ struct PlayerScreen: View {
                 .focused($focus, equals: .aspect)
                 HStack(spacing: 10.k) {
                     Button { pc.changeVolume(by: -10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.1.fill") }
-                    Text("\(pc.volume)%").font(.th(24, .medium)).monospacedDigit().frame(minWidth: 80.k)
+                    Text("\(pc.volume)%").font(.th(25, .medium)).monospacedDigit().frame(minWidth: 80.k)
                     Button { pc.changeVolume(by: 10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.3.fill") }
                 }
                 .environment(\.layoutDirection, .leftToRight)
@@ -493,7 +493,7 @@ struct StatsPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10.k) {
-            Label("بيانات البث".tw, systemImage: "waveform.path.ecg").font(.th(30, .medium)).foregroundStyle(.orange)
+            Label("بيانات البث".tw, systemImage: "waveform.path.ecg").font(.th(29, .medium)).foregroundStyle(.orange)
             row("الفيديو", stats.videoCodec)
             row("الدقة", stats.resolution)
             row("الفريمات", stats.nominalFPS == "—" ? stats.measuredFPS : "\(stats.nominalFPS) (فعلي \(stats.measuredFPS))")
@@ -503,7 +503,7 @@ struct StatsPanel: View {
             row("فريمات ضايعة", "\(stats.dropped)")
             if stats.buffering { Text("يحمّل…").font(.th(25)).foregroundStyle(.yellow) }
         }
-        .font(.th(24))
+        .font(.th(25))
         .padding(28.k)
         .frame(width: 560.k, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26.k))
@@ -513,7 +513,7 @@ struct StatsPanel: View {
         HStack {
             Text(k).foregroundStyle(.secondary)
             Spacer()
-            Text(v).font(.th(24, .medium)).monospacedDigit().environment(\.layoutDirection, .leftToRight)
+            Text(v).font(.th(25, .medium)).monospacedDigit().environment(\.layoutDirection, .leftToRight)
         }
     }
 }
@@ -527,7 +527,7 @@ struct ZapBanner: View {
             RemoteImage(url: channel.logo, maxPixel: 160, contentMode: .fit) { Image(systemName: "tv") }
                 .frame(width: 80.k, height: 56.k)
             VStack(alignment: .leading, spacing: 4.k) {
-                Text("\(channel.number)  \(channel.name)").font(.th(38, .medium))
+                Text("\(channel.number)  \(channel.name)").font(.th(36, .medium))
                 if let n = now { Text(n.title).foregroundStyle(.secondary).lineLimit(1) }
             }
         }
@@ -582,12 +582,12 @@ struct TracksPanel: View {
         VStack(alignment: .leading, spacing: 14.k) {
             Text("صوت من قناة ثانية".tw).font(.th(36, .medium))
             if let ext = pc.externalAudio {
-                Text("الصوت الحين من: \(ext.name)").font(.th(26, .medium))
+                Text("الصوت الحين من: \(ext.name)").font(.th(25, .medium))
                 if pc.externalFailed {
                     Text("ما قدرت أشغّل صوت هذي القناة. غالباً اشتراكك يسمح باتصال واحد بس.")
                         .font(.th(22)).foregroundStyle(.orange).frame(maxWidth: 520.k, alignment: .leading)
                 }
-                Text("تأخير الصوت: \(Self.delayText(pc.audioDelay))").font(.th(28, .medium)).monospacedDigit()
+                Text("تأخير الصوت: \(Self.delayText(pc.audioDelay))").font(.th(29, .medium)).monospacedDigit()
                 Text("زِد التأخير إذا الصوت يسبق الصورة، ونقّصه إذا الصوت متأخر.")
                     .font(.th(20)).foregroundStyle(.secondary).frame(maxWidth: 520.k, alignment: .leading)
                 HStack(spacing: 12.k) {
@@ -659,7 +659,7 @@ struct ScrubBar: View {
             .frame(height: 40.k)
             Text(Fmt.clock(pc.length)).monospacedDigit()
         }
-        .font(.th(30, .medium))
+        .font(.th(29, .medium))
         .padding(.vertical, 8.k).padding(.horizontal, 12.k)
         .background(Color.white.opacity(focused ? 0.12 : 0), in: Capsule())
         .environment(\.layoutDirection, .leftToRight)
@@ -727,7 +727,7 @@ struct SourceChooser: View {
         VStack(alignment: .leading, spacing: 16.k) {
             Text("اختر القناة اللي تبي صوتها".tw).font(.th(36, .medium))
             TextField("ابحث باسم القناة (مثلاً: SSC أو الكأس)", text: $query)
-                .font(.th(28))
+                .font(.th(29))
                 .frame(maxWidth: 900.k)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12.k) {
@@ -755,7 +755,7 @@ struct SourceChooser: View {
 
     private func chip(_ id: String, _ name: String) -> some View {
         Button { cat = id; query = "" } label: {
-            Text(name).font(.th(24, cat == id ? .medium : .regular))
+            Text(name).font(.th(25, cat == id ? .medium : .regular))
                 .padding(.horizontal, 20.k).padding(.vertical, 8.k)
         }
         .buttonStyle(GlassButtonStyle(radius: 16, tint: cat == id ? Theme.purple : nil))

@@ -13,16 +13,19 @@ enum ThWeight {
     }
 }
 
+/// The type scale, in TV points. Every `.th(_:)` call uses one of these seven sizes.
+///   20 micro (chips, badges) · 22 caption · 25 footnote · 29 body · 36 section title · 46 headline · 60 display
+/// Sizes are scaled per device (`UI.f`) and never drawn smaller than `UI.minText`.
 extension Font {
     static func th(_ size: CGFloat, _ weight: ThWeight = .regular) -> Font {
-        .custom(weight.name, size: size * UI.f)
+        .custom(weight.name, size: max(size * UI.f, UI.minText))
     }
 }
 
 enum Typography {
     /// Tab bar titles are UIKit, so they're styled through UIKit.
     static func applyUIKit() {
-        let size = 30 * UI.k
+        let size = 29 * UI.k
         let normal = UIFont(name: ThWeight.regular.name, size: size) ?? .systemFont(ofSize: size)
         let strong = UIFont(name: ThWeight.medium.name, size: size) ?? .boldSystemFont(ofSize: size)
         let item = UITabBarItem.appearance()

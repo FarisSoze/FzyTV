@@ -108,7 +108,7 @@ struct SkipIntroButton: View {
     var body: some View {
         Button(action: action) {
             Label("تخطي المقدمة", systemImage: "forward.fill")
-                .font(.th(30, .medium))
+                .font(.th(29, .medium))
                 .padding(.horizontal, 12.k).padding(.vertical, 4.k)
         }
         .buttonStyle(.bordered)

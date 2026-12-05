@@ -38,7 +38,7 @@ struct ChannelRow: View {
 
     var body: some View {
         HStack(spacing: 22.k) {
-            Text("\(channel.number)").font(.th(26).monospacedDigit()).foregroundStyle(.secondary).frame(width: 70.k, alignment: .leading)
+            Text("\(channel.number)").font(.th(25).monospacedDigit()).foregroundStyle(.secondary).frame(width: 70.k, alignment: .leading)
             VStack(spacing: 6.k) {
                 RemoteImage(url: channel.logo, maxPixel: 180, contentMode: .fit) {
                     Image(systemName: "tv").foregroundStyle(.secondary)
@@ -49,7 +49,7 @@ struct ChannelRow: View {
             .frame(width: 120.k)
             VStack(alignment: .leading, spacing: 4.k) {
                 HStack(spacing: 8.k) {
-                    Text(channel.name).font(.th(30, .medium)).lineLimit(1)
+                    Text(channel.name).font(.th(29, .medium)).lineLimit(1)
                     if isFav { Image(systemName: "star.fill").font(.th(25)).foregroundStyle(Theme.accent) }
                 }
                 ChannelNow(channel: channel)
@@ -105,7 +105,7 @@ struct QualityBadge: View {
     var body: some View {
         if let q = quality, !q.label.isEmpty {
             Text(q.label)
-                .font(.th(19, .medium).monospacedDigit())
+                .font(.th(20, .medium).monospacedDigit())
                 .environment(\.layoutDirection, .leftToRight)
                 .padding(.horizontal, 10.k).padding(.vertical, 3.k)
                 .foregroundStyle(q.tier >= 2 ? Color.black : Color.white)
@@ -139,7 +139,7 @@ struct PosterCard: View {
             RemoteImage(url: poster, maxPixel: 420) {
                 ZStack {
                     LinearGradient(colors: [Color(white: 0.18), Color(white: 0.1)], startPoint: .top, endPoint: .bottom)
-                    Text(title).font(.th(30, .medium)).multilineTextAlignment(.center).padding(14.k)
+                    Text(title).font(.th(29, .medium)).multilineTextAlignment(.center).padding(14.k)
                 }
             }
             .frame(width: 240.k, height: 360.k)

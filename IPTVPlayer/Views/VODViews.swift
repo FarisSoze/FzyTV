@@ -93,7 +93,7 @@ struct MovieDetailView: View {
                     .scaleEffect(UI.phone ? 1 : 1.25)
                     .padding(.top, UI.phone ? 0 : 50.k)
                 VStack(alignment: .leading, spacing: 22.k) {
-                    Text(movie.name).font(.th(70, .medium)).lineLimit(2)
+                    Text(movie.name).font(.th(60, .medium)).lineLimit(2)
                     HStack(spacing: 24.k) {
                         if let r = movie.rating.flatMap(ratingBadge) { Text(r) }
                         if let y = info.year { Text(y) }
@@ -102,7 +102,7 @@ struct MovieDetailView: View {
                     }
                     .foregroundStyle(.secondary)
                     if let p = info.plot { Text(p).font(.th(29)).lineLimit(UI.phone ? 3 : 6).foregroundStyle(.secondary) }
-                    if let c = info.cast { Text("بطولة: \(c)").font(.th(27)).lineLimit(2).foregroundStyle(.tertiary) }
+                    if let c = info.cast { Text("بطولة: \(c)").font(.th(29)).lineLimit(2).foregroundStyle(.tertiary) }
 
                     HStack(spacing: 24.k) {
                         Button { play = .movie(movie) } label: {
@@ -230,7 +230,7 @@ struct ContinueRow: View {
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 14.k) {
-                Text(title).font(.th(38, .medium)).padding(.horizontal, 40.k)
+                Text(title).font(.th(36, .medium)).padding(.horizontal, 40.k)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 44.k) {
                         ForEach(entries) { e in
@@ -244,7 +244,7 @@ struct ContinueRow: View {
                                         Label("إزالة من «\(title)»", systemImage: "xmark.circle")
                                     }
                                 }
-                                Text(Self.subtitle(e)).font(.th(23)).foregroundStyle(.secondary).lineLimit(1)
+                                Text(Self.subtitle(e)).font(.th(22)).foregroundStyle(.secondary).lineLimit(1)
                                     .frame(width: 240.k, alignment: .leading)
                             }
                         }
@@ -312,7 +312,7 @@ struct SeriesDetailView: View {
                                 }
                                 .frame(width: 200.k, height: 112.k).clipShape(RoundedRectangle(cornerRadius: 10.k))
                                 VStack(alignment: .leading, spacing: 6.k) {
-                                    Text("\(e.number). \(e.title)").font(.th(30, .medium)).lineLimit(1)
+                                    Text("\(e.number). \(e.title)").font(.th(29, .medium)).lineLimit(1)
                                     if let p = e.plot { Text(p).font(.th(25)).foregroundStyle(.secondary).lineLimit(2) }
                                     let r = store.resumeTime("ep-" + e.id)
                                     let pt = wp.point("ep-" + e.id)

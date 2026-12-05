@@ -42,7 +42,7 @@ struct LiveView: View {
                         Spacer()
                         Text("\(lib.catalog.live.count)").foregroundStyle(.secondary)
                     }
-                    .font(.th(28, .medium))
+                    .font(.th(29, .medium))
                     .padding(.horizontal, 24.k).padding(.vertical, 18.k)
                 }
                 .buttonStyle(GlassButtonStyle(radius: 20))

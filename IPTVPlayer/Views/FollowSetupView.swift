@@ -22,7 +22,7 @@ struct FollowSetupView: View {
                 if catalog.loading && catalog.clubs.isEmpty {
                     HStack(spacing: 14.k) {
                         ProgressView()
-                        Text("جاري تحميل الأندية…").font(.th(21)).foregroundStyle(.secondary)
+                        Text("جاري تحميل الأندية…").font(.th(22)).foregroundStyle(.secondary)
                     }
                     .padding(.top, 14.k)
                 }
@@ -92,9 +92,9 @@ struct FollowSetupView: View {
                 .background(Theme.accent.opacity(0.16), in: Circle())
                 .overlay(Circle().stroke(Theme.accent.opacity(0.5), lineWidth: 1.5))
             VStack(alignment: .leading, spacing: 6.k) {
-                Text("وش تتابع؟".tw).font(.th(52, .medium))
+                Text("وش تتابع؟".tw).font(.th(60, .medium))
                 Text("اضغط البطاقة لمتابعة البطولة كاملة، أو «أندية» لمباريات أنديتك فقط. النادي اللي تتابعه يظهر في كل بطولة يلعبها.")
-                    .font(.th(23)).foregroundStyle(.secondary).lineLimit(2)
+                    .font(.th(22)).foregroundStyle(.secondary).lineLimit(2)
             }
         }
     }
@@ -102,14 +102,14 @@ struct FollowSetupView: View {
     @ViewBuilder private var searchField: some View {
         #if os(tvOS)
         TextField("ابحث عن نادي بالعربي أو الإنجليزي… الهلال، Real Madrid", text: $query)
-            .font(.th(27))
+            .font(.th(29))
         #else
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("ابحث عن نادي بالعربي أو الإنجليزي… الهلال، Real Madrid", text: $query)
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
-                .font(.th(27))
+                .font(.th(29))
             if !query.isEmpty {
                 Button { withAnimation { query = "" } } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
@@ -203,7 +203,7 @@ struct FollowSetupView: View {
                 VStack(alignment: .leading, spacing: 4.k) {
                     Text("أندية \(c.arabic)").font(.th(29, .medium))
                     Text(all ? "تتابع البطولة كاملة. اختر نادي لتصير «أنديتي فقط»." : "اختر الأندية اللي تبي مبارياتها")
-                        .font(.th(21)).foregroundStyle(.secondary)
+                        .font(.th(22)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { expanded = nil } } label: {
@@ -213,7 +213,7 @@ struct FollowSetupView: View {
             }
             if list.isEmpty {
                 Text(catalog.loading ? "جاري تحميل الأندية…" : "ما لقينا أندية لهذه البطولة الحين.")
-                    .font(.th(24)).foregroundStyle(.tertiary)
+                    .font(.th(25)).foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity).padding(.vertical, 28.k)
             } else {
                 clubGrid(list, inLeague: c.slug)
@@ -263,7 +263,7 @@ struct FollowSetupView: View {
         let summary = followSummary(modes, clubs, catalog.clubs)
         return HStack(spacing: 18.k) {
             Image(systemName: "checklist").font(.system(size: 28.k)).foregroundStyle(Theme.accent)
-            Text(summary).font(.th(24)).lineLimit(1).truncationMode(.tail)
+            Text(summary).font(.th(25)).lineLimit(1).truncationMode(.tail)
                 .id(summary).transition(.opacity)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button { finish(save: false) } label: {
@@ -271,7 +271,7 @@ struct FollowSetupView: View {
             }
             .buttonStyle(FollowTileStyle(radius: 30, accent: nil))
             Button { finish(save: true) } label: {
-                Label("تم", systemImage: "checkmark").font(.th(27, .medium))
+                Label("تم", systemImage: "checkmark").font(.th(29, .medium))
                     .padding(.horizontal, 40.k).padding(.vertical, 14.k)
             }
             .buttonStyle(AccentButtonStyle())
@@ -319,7 +319,7 @@ struct CompetitionCardLabel: View {
         let some = !all && clubCount > 0
         return VStack(spacing: 8.k) {
             FollowCrest(url: c.logo, size: 70.k, asset: c.asset, badge: c.badge, icon: c.cup ? "trophy.fill" : "soccerball")
-            Text(c.arabic).font(.th(23, .medium)).multilineTextAlignment(.center)
+            Text(c.arabic).font(.th(22, .medium)).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.6)
                 .frame(maxHeight: .infinity)
             HStack(spacing: 6.k) {
@@ -352,12 +352,12 @@ struct ClubTileLabel: View {
         return VStack(spacing: 6.k) {
             FollowCrest(url: club.logo, size: 66.k)
                 .scaleEffect(selected ? 1.06 : 1)
-            Text(arabic).font(.th(21, .medium)).multilineTextAlignment(.center)
+            Text(arabic).font(.th(22, .medium)).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.55)
                 .environment(\.layoutDirection, translated ? .rightToLeft : .leftToRight)
                 .frame(maxHeight: .infinity)
             if translated {
-                Text(club.name).font(.th(16)).foregroundStyle(.tertiary).lineLimit(1).minimumScaleFactor(0.6)
+                Text(club.name).font(.th(20)).foregroundStyle(.tertiary).lineLimit(1).minimumScaleFactor(0.6)
                     .environment(\.layoutDirection, .leftToRight)
             }
         }
@@ -452,7 +452,7 @@ struct FollowChip: View {
     let text: String
     let color: Color
     var body: some View {
-        Text(text).font(.th(18, .medium)).lineLimit(1)
+        Text(text).font(.th(20, .medium)).lineLimit(1)
             .padding(.horizontal, 11.k).padding(.vertical, 2.k)
             .background(color.opacity(0.22), in: Capsule())
             .overlay(Capsule().stroke(color.opacity(0.6), lineWidth: 1))
@@ -464,7 +464,7 @@ struct ExpandPill: View {
     let expanded: Bool
     var body: some View {
         HStack(spacing: 4.k) {
-            Text("أندية").font(.th(18))
+            Text("أندية").font(.th(20))
             Image(systemName: "chevron.down").font(.system(size: 14.k, weight: .semibold))
                 .rotationEffect(.degrees(expanded ? 180 : 0))
         }
@@ -480,7 +480,7 @@ struct FollowSectionTitle: View {
     var body: some View {
         HStack(spacing: 12.k) {
             Image(systemName: icon).font(.system(size: 26.k)).foregroundStyle(Theme.accent)
-            Text(text).font(.th(30, .medium))
+            Text(text).font(.th(29, .medium))
             Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
         }
         .padding(.top, 10.k).padding(.bottom, 16.k)

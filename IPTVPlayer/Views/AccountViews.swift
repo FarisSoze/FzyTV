@@ -15,7 +15,7 @@ struct WelcomeView: View {
             VStack(spacing: 30.k) {
                 HStack(spacing: 18.k) {
                     Image(systemName: "play.tv.fill").font(.system(size: 70.k)).foregroundStyle(Theme.accent)
-                    Text(appDisplayName).font(.th(64, .medium))
+                    Text(appDisplayName).font(.th(60, .medium))
                 }
                 #if !os(tvOS)
                 .contentShape(Rectangle())
@@ -48,7 +48,7 @@ struct AddAccountView: View {
                 PhoneLinkView(mode: .add, onDone: { dismiss() })
                     .frame(width: 720.k)
                 VStack(alignment: .leading, spacing: 24.k) {
-                    Text("أو أدخلها بالريموت".tw).font(.th(38, .medium))
+                    Text("أو أدخلها بالريموت".tw).font(.th(36, .medium))
                     AccountForm { dismiss() }
                 }
                 .frame(maxWidth: 800.k)
@@ -57,7 +57,7 @@ struct AddAccountView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24.k) {
-                    Text("إضافة اشتراك".tw).font(.th(38, .medium))
+                    Text("إضافة اشتراك".tw).font(.th(36, .medium))
                     AccountForm { dismiss() }
                 }
                 .padding(40)
@@ -132,7 +132,7 @@ struct FormFieldStyle: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
         content
-            .font(.th(18))
+            .font(.th(20))
             .padding(.horizontal, 14).padding(.vertical, 12)
             .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
         #else
@@ -158,15 +158,15 @@ struct PhoneLinkView: View {
                     .interpolation(.none).resizable().frame(width: 380.k, height: 380.k)
                     .padding(22.k).background(.white, in: RoundedRectangle(cornerRadius: 28.k))
                 Text(mode == .add ? "صوّر الباركود بكاميرا جوالك وأدخل بيانات الاشتراك" : "صوّر الباركود عشان تنزّل نسخة احتياطية أو ترجّعها")
-                    .font(.th(30, .medium)).multilineTextAlignment(.center)
-                Text(addr).font(.th(26)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
+                    .font(.th(29, .medium)).multilineTextAlignment(.center)
+                Text(addr).font(.th(25)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
                 Text("لازم الجوال والتلفزيون على نفس الواي فاي").font(.th(25)).foregroundStyle(.tertiary)
             } else {
                 ProgressView()
                 Text("ما قدرت أعرف عنوان الجهاز على الشبكة. تأكد إن الـ Apple TV متصل.").foregroundStyle(.secondary)
             }
             if let m = message {
-                Label(m, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.th(30, .medium))
+                Label(m, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.th(29, .medium))
             }
         }
         .onAppear {

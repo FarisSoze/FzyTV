@@ -77,7 +77,7 @@ struct HomeView: View {
                         if shown.isEmpty {
                             VStack(alignment: .leading, spacing: 18.k) {
                                 Text(matches.loading ? "جاري جلب المباريات…" : "ما فيه مباريات لأنديتك وبطولاتك خلال اليومين الجاية")
-                                    .font(.th(24)).foregroundStyle(.tertiary)
+                                    .font(.th(25)).foregroundStyle(.tertiary)
                                 if !matches.loading {
                                     Button { showFollow = true } label: {
                                         Label("غيّر البطولات والأندية", systemImage: "slider.horizontal.3").font(.th(22, .medium))
@@ -171,7 +171,7 @@ struct Greeting: View {
             Image(systemName: greeting.1).font(.system(size: 40.k)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 4.k) {
                 let name = store.settings.userName.trimmingCharacters(in: .whitespaces)
-                Text(name.isEmpty ? greeting.0 : "\(greeting.0) ، \(name.stretched(5))").font(.th(44, .medium))
+                Text(name.isEmpty ? greeting.0 : "\(greeting.0) ، \(name.stretched(5))").font(.th(46, .medium))
                 HStack(spacing: 10.k) {
                     Text("كل ما تحب، في مكان واحد").foregroundStyle(.secondary)
                     if let acc = store.active {
@@ -237,11 +237,11 @@ struct BigCard<Art: View>: View {
             HStack(alignment: .bottom, spacing: 18.k) {
                 Image(systemName: icon).font(.system(size: 42.k, weight: .semibold))
                 VStack(alignment: .leading, spacing: 4.k) {
-                    Text(title).font(.th(40, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(title).font(.th(46, .medium)).lineLimit(1).minimumScaleFactor(0.7)
                     Text(subtitle).font(.th(22)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Text(detail).font(.th(16)).foregroundStyle(.white.opacity(0.55))
+                Text(detail).font(.th(20)).foregroundStyle(.white.opacity(0.55))
             }
             .padding(30.k)
         }
@@ -375,7 +375,7 @@ struct MatchCard: View {
             HStack(spacing: 8.k) {
                 RemoteImage(url: match.leagueLogo, maxPixel: 60, contentMode: .fit) { EmptyView() }
                     .frame(width: 24.k, height: 24.k)
-                Text(match.league).font(.th(17)).foregroundStyle(.secondary).lineLimit(1)
+                Text(match.league).font(.th(20)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 6.k)
                 BroadcasterBadge(name: match.regional).scaleEffect(0.8)
             }
@@ -399,18 +399,18 @@ struct MatchCard: View {
                     Text(" - ")
                     Text(match.away.score ?? "0")
                 }
-                .font(.th(34, .medium).monospacedDigit())
+                .font(.th(36, .medium).monospacedDigit())
                 HStack(spacing: 6.k) {
                     Circle().fill(.red).frame(width: 8.k, height: 8.k)
-                    Text(match.clock.isEmpty ? "مباشر" : match.clock).font(.th(16, .medium))
+                    Text(match.clock.isEmpty ? "مباشر" : match.clock).font(.th(20, .medium))
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 .foregroundStyle(.red)
                 .padding(.horizontal, 12.k).padding(.vertical, 3.k)
                 .background(Color.red.opacity(0.18), in: Capsule())
             } else {
-                Text(Fmt.time.string(from: match.date)).font(.th(30, .medium))
-                Text(dayLabel).font(.th(16)).foregroundStyle(.secondary)
+                Text(Fmt.time.string(from: match.date)).font(.th(29, .medium))
+                Text(dayLabel).font(.th(20)).foregroundStyle(.secondary)
             }
         }
     }
@@ -421,7 +421,7 @@ struct MatchCard: View {
                 Image(systemName: "shield.fill").font(.system(size: 32.k)).foregroundStyle(.secondary)
             }
             .frame(width: 48.k, height: 48.k)
-            Text(MatchesService.arabic(t.name)).font(.th(18, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(MatchesService.arabic(t.name)).font(.th(20, .medium)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
     }
@@ -465,7 +465,7 @@ struct AllMatchesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20.k) {
                 HStack {
-                    Text("كل المباريات القادمة".tw).font(.th(48, .medium))
+                    Text("كل المباريات القادمة".tw).font(.th(46, .medium))
                     Spacer()
                     CloseButton { dismiss() }
                 }
@@ -531,8 +531,8 @@ struct MatchChannelPicker: View {
             HStack(spacing: 30.k) {
                 crest(match.home)
                 VStack(spacing: 6.k) {
-                    Text("\(MatchesService.arabic(match.home.name)) × \(MatchesService.arabic(match.away.name))").font(.th(40, .medium))
-                    Text("\(match.league) · \(Fmt.time.string(from: match.date))").font(.th(24)).foregroundStyle(.secondary)
+                    Text("\(MatchesService.arabic(match.home.name)) × \(MatchesService.arabic(match.away.name))").font(.th(46, .medium))
+                    Text("\(match.league) · \(Fmt.time.string(from: match.date))").font(.th(25)).foregroundStyle(.secondary)
                     BroadcasterBadge(name: match.regional)
                 }
                 crest(match.away)
@@ -541,7 +541,7 @@ struct MatchChannelPicker: View {
 
             HStack(spacing: 14.k) {
                 if scanning && !r.done { ProgressView() }
-                Text(status(r)).font(.th(24)).foregroundStyle(.secondary)
+                Text(status(r)).font(.th(25)).foregroundStyle(.secondary)
             }
 
             if cands.isEmpty {

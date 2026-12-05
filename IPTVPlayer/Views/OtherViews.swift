@@ -28,7 +28,7 @@ struct FavoritesView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 50.k) {
                         if !channels.isEmpty {
-                            Text("القنوات".tw).font(.th(38, .medium))
+                            Text("القنوات".tw).font(.th(36, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(spacing: 40.k) {
                                     ForEach(channels) { ch in
@@ -48,7 +48,7 @@ struct FavoritesView: View {
                             }
                         }
                         if !movies.isEmpty {
-                            Text("الأفلام".tw).font(.th(38, .medium))
+                            Text("الأفلام".tw).font(.th(36, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(spacing: 40.k) {
                                     ForEach(movies) { m in
@@ -59,7 +59,7 @@ struct FavoritesView: View {
                             }
                         }
                         if !series.isEmpty {
-                            Text("المسلسلات".tw).font(.th(38, .medium))
+                            Text("المسلسلات".tw).font(.th(36, .medium))
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(spacing: 40.k) {
                                     ForEach(series) { s in
@@ -100,7 +100,7 @@ struct SearchView: View {
                         EmptyState(icon: "magnifyingglass", text: "ما لقيت نتائج").frame(height: 500.k)
                     }
                     if !results.live.isEmpty {
-                        Text("القنوات".tw).font(.th(38, .medium))
+                        Text("القنوات".tw).font(.th(36, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 30.k) {
                                 ForEach(results.live) { ch in
@@ -119,7 +119,7 @@ struct SearchView: View {
                         }
                     }
                     if !results.movies.isEmpty {
-                        Text("الأفلام".tw).font(.th(38, .medium))
+                        Text("الأفلام".tw).font(.th(36, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 40.k) {
                                 ForEach(results.movies) { m in
@@ -130,7 +130,7 @@ struct SearchView: View {
                         }
                     }
                     if !results.series.isEmpty {
-                        Text("المسلسلات".tw).font(.th(38, .medium))
+                        Text("المسلسلات".tw).font(.th(36, .medium))
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 40.k) {
                                 ForEach(results.series) { s in
@@ -421,10 +421,10 @@ struct EraseAllConfirmView: View {
     var body: some View {
         VStack(spacing: 40.k) {
             Image(systemName: "trash.circle.fill").font(.system(size: 90.k)).foregroundStyle(.red)
-            Text("حذف جميع البيانات من هذا الجهاز؟").font(.th(48, .medium)).foregroundStyle(.red)
+            Text("حذف جميع البيانات من هذا الجهاز؟").font(.th(46, .medium)).foregroundStyle(.red)
                 .multilineTextAlignment(.center)
             Text("سيتم حذف جميع الحسابات وبيانات الاشتراكات، المفضلة، الأندية والبطولات المتابعة، القنوات المحفوظة لكل بطولة، سجل المشاهدة والتقدم، اسمك المحفوظ، أدلة البرامج المحمّلة وكل ملفات التخزين المؤقت من هذا الجهاز. سيبدأ التطبيق كأنه ثُبّت للتو.\n\nاشتراك IPTV نفسه لن يتأثر، لكن ستحتاج إلى إضافته مرة أخرى. لا يمكن التراجع عن هذا الإجراء.")
-                .font(.th(28))
+                .font(.th(29))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: UI.phone ? 1300.k : 1000.k)     // phone: wider, so fewer lines
             HStack(spacing: 40.k) {

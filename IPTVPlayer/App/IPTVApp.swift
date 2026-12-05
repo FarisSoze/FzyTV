@@ -168,7 +168,7 @@ struct StatusBadge: View {
                 Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
             }
         }
-        .font(.th(27))
+        .font(.th(29))
         .padding(.horizontal, 24.k).padding(.vertical, 12.k)
         .background(lib.loading || lib.error != nil ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.clear), in: Capsule())
         .padding(40.k)
@@ -187,9 +187,9 @@ struct NameSetupView: View {
                 Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 90.k)).foregroundStyle(Theme.purple)
             }
             Text("وش نناديك؟".tw).font(.th(60, .medium))
-            Text("يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات").font(.th(28)).foregroundStyle(.secondary)
+            Text("يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات").font(.th(29)).foregroundStyle(.secondary)
             TextField("اسمك", text: $name)
-                .font(.th(34))
+                .font(.th(36))
                 .frame(maxWidth: 700.k)
             HStack(spacing: 30.k) {
                 Button {
