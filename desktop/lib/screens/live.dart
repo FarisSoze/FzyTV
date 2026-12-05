@@ -11,6 +11,32 @@ import '../services/store.dart';
 import 'home.dart';
 import 'root.dart';
 
+/// The two built-in categories. Android draws their icon in the row (see [CategoryColumn]); the other
+/// platforms keep the emoji in the name.
+Category get favCategory => Category('__fav', isAndroid ? 'المفضلة' : '⭐ المفضلة');
+Category get recentCategory => Category('__recent', isAndroid ? 'شاهدتها مؤخراً' : '🕘 شاهدتها مؤخراً');
+
+IconData? _categoryIcon(String id) => switch (id) { '__fav' => Icons.star_rounded, '__recent' => Icons.history_rounded, _ => null };
+
+/// What a library page shows when it has nothing to list. Android tells loading, a failed load and a truly
+/// empty category apart: placeholders while loading, and a way to try again after an error.
+Widget libraryState({required IconData icon, required String loadingText, required String emptyText, Widget? skeleton}) {
+  final lib = Library.shared;
+  if (!isAndroid) return EmptyState(icon: icon, text: lib.loading ? loadingText : emptyText);
+  if (lib.loading && lib.catalog.isEmpty) return skeleton ?? EmptyState(icon: icon, text: loadingText);
+  if (lib.error != null && lib.catalog.isEmpty) {
+    return EmptyState(
+      icon: Icons.wifi_off_rounded,
+      title: 'القوائم ما تحمّلت',
+      text: lib.error!,
+      actionIcon: Icons.refresh_rounded,
+      actionLabel: 'حاول مرة ثانية',
+      onAction: () => lib.load(AppStore.shared.active, force: true),
+    );
+  }
+  return EmptyState(icon: icon, text: lib.loading ? loadingText : emptyText);
+}
+
 /// Category list on the side. Clicking a category shows it right away.
 class CategoryColumn extends StatelessWidget {
   const CategoryColumn({super.key, required this.items, required this.selected, required this.onSelect, this.header});
@@ -27,16 +53,20 @@ class CategoryColumn extends StatelessWidget {
         child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(8, 8, 18, 30),
           itemCount: items.length,
-          itemExtent: 52,
+          // Phone: a taller row, so the touch target is not smaller than the finger.
+          itemExtent: isAndroidPhone ? 60 : 52,
           itemBuilder: (context, i) {
             final c = items[i];
             final on = c.id == selected;
+            final lead = isAndroid ? _categoryIcon(c.id) : null;
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Tap(
                 onTap: () => onSelect(c.id),
                 radius: 14,
                 scale: 1.02,
+                // Android TV: a white ring on the white selected row could not be seen.
+                ringColor: isAndroid && on ? AppColors.accent : null,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -45,6 +75,10 @@ class CategoryColumn extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(children: [
+                    if (lead != null) ...[
+                      Icon(lead, size: 20, color: on ? Colors.black : AppColors.text2),
+                      const SizedBox(width: Gap.s),
+                    ],
                     Expanded(
                       child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: th(17, w: on ? 500 : 400, color: on ? Colors.black : Colors.white)),
@@ -123,7 +157,7 @@ class _ChannelRowState extends State<ChannelRow> {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
-              SizedBox(width: 50, child: Text('${ch.number}', style: th(16, color: AppColors.text2))),
+              SizedBox(width: isAndroid ? 60 : 50, child: Text('${ch.number}', maxLines: 1, softWrap: false, style: th(16, color: AppColors.text2))),
               SizedBox(
                 width: 76, height: 46,
                 child: NetImage(ch.logo, fit: BoxFit.contain, cacheWidth: 160, fallback: const Icon(Icons.tv_rounded, color: AppColors.text3)),
@@ -197,10 +231,20 @@ class _LiveViewState extends State<LiveView> {
         final favs = store.favIds('live').map((id) => lib.channelById[id]).whereType<Channel>().toList();
         final recents = store.recents.map((id) => lib.channelById[id]).whereType<Channel>().take(30).toList();
         final cats = [
-          if (favs.isNotEmpty) const Category('__fav', '⭐ المفضلة'),
-          if (recents.isNotEmpty) const Category('__recent', '🕘 شاهدتها مؤخراً'),
+          if (favs.isNotEmpty) favCategory,
+          if (recents.isNotEmpty) recentCategory,
           ...lib.catalog.liveCats,
         ];
+        // Android: with no channels at all the page is one clear state, not an empty side list beside it.
+        if (isAndroid && lib.catalog.live.isEmpty) {
+          return libraryState(
+            icon: Icons.live_tv_rounded, loadingText: 'جاري تحميل القنوات…', emptyText: 'ما فيه قنوات في هذا الاشتراك',
+            skeleton: Row(children: [
+              SizedBox(width: 330, child: Skeleton.rows(count: 8, height: 46, padding: const EdgeInsets.fromLTRB(8, 14, 18, 30))),
+              Expanded(child: Skeleton.rows(padding: const EdgeInsets.fromLTRB(30, 10, 10, 30))),
+            ]),
+          );
+        }
         var sel = selected;
         if (sel == null || !cats.any((c) => c.id == sel)) sel = cats.isEmpty ? null : cats.first.id;
         final list = switch (sel) { '__fav' => favs, '__recent' => recents, null => const <Channel>[], _ => lib.channels(sel) };
@@ -218,7 +262,7 @@ class _LiveViewState extends State<LiveView> {
                   width: double.infinity,
                   child: GlassButton(
                     icon: Icons.grid_view_rounded,
-                    label: 'كل القنوات (${lib.catalog.live.length})',
+                    label: 'كل القنوات (${fmtCount(lib.catalog.live.length)})',
                     onTap: () => Navigator.of(context).push(fadeRoute(const AllChannelsView())),
                   ),
                 ),
@@ -227,7 +271,7 @@ class _LiveViewState extends State<LiveView> {
           ),
           Expanded(
             child: list.isEmpty
-                ? EmptyState(icon: Icons.live_tv_rounded, text: lib.loading ? 'جاري تحميل القنوات…' : 'ما فيه قنوات هنا')
+                ? libraryState(icon: Icons.live_tv_rounded, loadingText: 'جاري تحميل القنوات…', emptyText: 'ما فيه قنوات هنا')
                 : ListView.builder(
                     key: PageStorageKey('live-$sel'),
                     padding: const EdgeInsets.fromLTRB(30, 10, 10, 30),
@@ -271,7 +315,7 @@ class _AllChannelsViewState extends State<AllChannelsView> {
               Row(children: [
                 Text('كل القنوات'.tw, style: th(32, w: 500)),
                 const SizedBox(width: 16),
-                Text('${list.length}', style: th(18, color: AppColors.text2)),
+                Text(fmtCount(list.length), style: th(18, color: AppColors.text2)),
                 const SizedBox(width: 24),
                 Expanded(child: Field(controller: q, label: 'ابحث عن قناة', autofocus: true, onChanged: (v) => setState(() => query = v))),
                 const SizedBox(width: 16),
@@ -279,7 +323,11 @@ class _AllChannelsViewState extends State<AllChannelsView> {
               ]),
               const SizedBox(height: 10),
               Expanded(
-                child: ListView.builder(
+                child: isAndroid && list.isEmpty
+                    ? EmptyState(
+                        icon: Icons.search_off_rounded,
+                        text: all.isEmpty ? 'ما فيه قنوات في هذا الاشتراك' : 'ما لقينا قناة بهذا الاسم.\nجرّب جزء من الاسم، بالعربي أو الإنجليزي.')
+                    : ListView.builder(
                   itemCount: list.length,
                   itemBuilder: (context, i) => ChannelRow(
                     key: ValueKey(list[i].id),

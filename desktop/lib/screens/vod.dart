@@ -16,11 +16,31 @@ import 'root.dart';
 String? ratingBadge(String? r) {
   final v = double.tryParse(r ?? '');
   if (v == null || v <= 0) return null;
-  return '★ ${(v > 10 ? v / 10 : v).toStringAsFixed(1)}';
+  final n = (v > 10 ? v / 10 : v).toStringAsFixed(1);
+  // Android draws the star as an icon ([RatingLabel]); the font has no star of its own.
+  return isAndroid ? n : '★ $n';
+}
+
+/// Android: a rating as a drawn star and the number, in one colour.
+class RatingLabel extends StatelessWidget {
+  const RatingLabel(this.text, {super.key, required this.size, required this.color});
+  final String text;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.star_rounded, size: size + 2, color: color),
+        const SizedBox(width: 3),
+        Text(text, style: th(size, w: 500, color: color)),
+      ]);
 }
 
 class PosterCard extends StatelessWidget {
-  const PosterCard({super.key, required this.title, this.poster, this.badge, this.progress = 0, this.width = 170});
+  const PosterCard({super.key, required this.title, this.poster, this.badge, this.progress = 0, this.width = 170, this.showTitle = true});
+
+  /// False on the detail pages (Android): the name is the page's heading, right beside the poster.
+  final bool showTitle;
   final String title;
   final String? poster;
   final String? badge;
@@ -40,14 +60,19 @@ class PosterCard extends StatelessWidget {
             child: Stack(fit: StackFit.expand, children: [
               Container(color: Colors.white.withValues(alpha: 0.06)),
               NetImage(poster, cacheWidth: (width * 2).round(),
-                  fallback: Center(child: Padding(padding: const EdgeInsets.all(10), child: Text(title, textAlign: TextAlign.center, style: th(15, color: AppColors.text2))))),
+                  // Android: the name is already under the picture, so a missing poster is a quiet film mark, not the name twice.
+                  fallback: isAndroid
+                      ? Center(child: Icon(Icons.movie_creation_outlined, size: width * 0.26, color: Colors.white.withValues(alpha: 0.16)))
+                      : Center(child: Padding(padding: const EdgeInsets.all(10), child: Text(title, textAlign: TextAlign.center, style: th(15, color: AppColors.text2))))),
               if (badge != null)
                 Positioned(
                   top: 8, left: 8,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(8)),
-                    child: Text(badge!, style: th(12, w: 500, color: const Color(0xFFFFC94D))),
+                    child: isAndroid
+                        ? RatingLabel(badge!, size: 13, color: const Color(0xFFFFC94D))
+                        : Text(badge!, style: th(12, w: 500, color: const Color(0xFFFFC94D))),
                   ),
                 ),
               if (progress > 0)
@@ -55,8 +80,10 @@ class PosterCard extends StatelessWidget {
             ]),
           ),
         ),
-        const SizedBox(height: 7),
-        Text(title, style: th(15, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (showTitle) ...[
+          const SizedBox(height: 7),
+          Text(title, style: th(15, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
       ]),
     );
   }
@@ -64,7 +91,10 @@ class PosterCard extends StatelessWidget {
 
 /// Category list + poster grid, shared by Movies and Series.
 class _VodBrowser<T> extends StatelessWidget {
-  const _VodBrowser({required this.cats, required this.selected, required this.onSelect, required this.items, required this.card, required this.emptyText, required this.icon, this.header});
+  const _VodBrowser({required this.cats, required this.selected, required this.onSelect, required this.items, required this.card, required this.emptyText, required this.icon, this.header, this.empty});
+
+  /// Replaces the plain empty state (Android: placeholders while loading, retry after an error).
+  final Widget? empty;
   final List<Category> cats;
   final String selected;
   final ValueChanged<String> onSelect;
@@ -81,13 +111,13 @@ class _VodBrowser<T> extends StatelessWidget {
       SizedBox(width: 330, child: CategoryColumn(items: cats, selected: selected, onSelect: onSelect)),
       Expanded(
         child: items.isEmpty && header == null
-            ? EmptyState(icon: icon, text: emptyText)
+            ? (empty ?? EmptyState(icon: icon, text: emptyText))
             : CustomScrollView(
                 key: PageStorageKey('grid-$selected'),
                 slivers: [
                   if (header != null) SliverToBoxAdapter(child: header),
                   if (items.isEmpty)
-                    SliverFillRemaining(hasScrollBody: false, child: EmptyState(icon: icon, text: emptyText))
+                    SliverFillRemaining(hasScrollBody: isAndroid, child: empty ?? EmptyState(icon: icon, text: emptyText))
                   else
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(30, 14, 20, 40),
@@ -116,7 +146,7 @@ class ContinueRow extends StatelessWidget {
     final ep = e.episode;
     final left = e.duration > 0 ? 'باقي ${((e.duration - e.position) / 60).ceil()} د' : null;
     if (ep == null) return left ?? '';
-    final se = 'S${ep.season} · E${ep.number}';
+    final se = isAndroid ? 'م${ep.season} · ح${ep.number}' : 'S${ep.season} · E${ep.number}';
     return e.position > 0 ? '$se · ${ep.title}' : '$se · الحلقة التالية';
   }
 
@@ -181,7 +211,7 @@ class _MoviesViewState extends State<MoviesView> {
         final lib = Library.shared, store = AppStore.shared;
         final favs = store.favIds('movie').map((id) => lib.movieById[id]).whereType<Movie>().toList();
         final cats = [
-          if (favs.isNotEmpty) const Category('__fav', '⭐ المفضلة'),
+          if (favs.isNotEmpty) favCategory,
           const Category('__all', 'كل الأفلام'),
           ...lib.catalog.movieCats,
         ];
@@ -202,6 +232,8 @@ class _MoviesViewState extends State<MoviesView> {
           items: list,
           icon: Icons.movie_rounded,
           emptyText: lib.loading ? 'جاري تحميل الأفلام…' : 'ما فيه أفلام هنا',
+          empty: libraryState(icon: Icons.movie_rounded, loadingText: 'جاري تحميل الأفلام…', emptyText: 'ما فيه أفلام هنا',
+              skeleton: Skeleton.posters(padding: const EdgeInsets.fromLTRB(30, 14, 20, 40))),
           card: (m) => Tap(
             onTap: () => Navigator.of(context).push(fadeRoute(MovieDetailView(movie: m))),
             onSecondary: () => store.toggleFav('movie', m.id),
@@ -231,7 +263,7 @@ class _SeriesViewState extends State<SeriesView> {
         final lib = Library.shared, store = AppStore.shared;
         final favs = store.favIds('series').map((id) => lib.seriesById[id]).whereType<Series>().toList();
         final cats = [
-          if (favs.isNotEmpty) const Category('__fav', '⭐ المفضلة'),
+          if (favs.isNotEmpty) favCategory,
           const Category('__all', 'كل المسلسلات'),
           ...lib.catalog.seriesCats,
         ];
@@ -252,6 +284,8 @@ class _SeriesViewState extends State<SeriesView> {
           items: list,
           icon: Icons.video_library_rounded,
           emptyText: lib.loading ? 'جاري تحميل المسلسلات…' : 'ما فيه مسلسلات هنا',
+          empty: libraryState(icon: Icons.video_library_rounded, loadingText: 'جاري تحميل المسلسلات…', emptyText: 'ما فيه مسلسلات هنا',
+              skeleton: Skeleton.posters(padding: const EdgeInsets.fromLTRB(30, 14, 20, 40))),
           card: (s) => Tap(
             onTap: () => Navigator.of(context).push(fadeRoute(SeriesDetailView(series: s))),
             onSecondary: () => store.toggleFav('series', s.id),
@@ -312,13 +346,16 @@ class DetailFrame extends StatelessWidget {
                   ),
                 ],
                 child,
-                Positioned(
-                  top: 22, right: 26,
-                  child: Tap(
-                    onTap: () => Navigator.of(context).maybePop(),
-                    glass: true,
-                    radius: 22,
-                    child: const SizedBox(width: 44, height: 44, child: Icon(Icons.arrow_forward_rounded)),
+                PositionedDirectional(
+                  top: 22, start: 26,
+                  child: Tooltip(
+                    message: isAndroid ? 'رجوع' : '',
+                    child: Tap(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      glass: true,
+                      radius: iconButtonSize / 2,
+                      child: SizedBox(width: iconButtonSize, height: iconButtonSize, child: const Icon(Icons.arrow_forward_rounded)),
+                    ),
                   ),
                 ),
               ]),
@@ -363,15 +400,19 @@ class _MovieDetailViewState extends State<MovieDetailView> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(70, 80, 70, 40),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              PosterCard(title: m.name, poster: m.poster, width: 250),
+              // Android: the poster is as tall as the screen allows (a phone in landscape is short), never taller.
+              isAndroid
+                  ? LayoutBuilder(builder: (context, box) => PosterCard(title: m.name, poster: m.poster, showTitle: false, width: (box.maxHeight / 1.5).clamp(120.0, 250.0)))
+                  : PosterCard(title: m.name, poster: m.poster, width: 250),
               const SizedBox(width: 50),
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(m.name, style: th(44, w: 500), maxLines: 2),
+                    Text(m.name, style: th(44, w: 500, height: isAndroid ? 1.3 : null), maxLines: 2, overflow: isAndroid ? TextOverflow.ellipsis : null),
                     const SizedBox(height: 10),
                     Wrap(spacing: 20, children: [
-                      for (final t in [ratingBadge(m.rating), info.year, info.duration, info.genre])
+                      if (isAndroid && ratingBadge(m.rating) != null) RatingLabel(ratingBadge(m.rating)!, size: 17, color: const Color(0xFFFFC94D)),
+                      for (final t in [if (!isAndroid) ratingBadge(m.rating), info.year, info.duration, info.genre])
                         if (t != null) Text(t, style: th(17, color: AppColors.text2)),
                     ]),
                     if (info.plot != null) Padding(padding: const EdgeInsets.only(top: 18), child: Text(info.plot!, style: th(18, color: AppColors.text2, height: 1.6))),
@@ -466,7 +507,7 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
                 width: 260,
                 child: SingleChildScrollView(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    PosterCard(title: s.name, poster: s.poster, width: 240),
+                    PosterCard(title: s.name, poster: s.poster, width: 240, showTitle: !isAndroid),
                     if (s.plot != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(s.plot!, style: th(15, color: AppColors.text2, height: 1.5), maxLines: 10, overflow: TextOverflow.ellipsis)),
                     const SizedBox(height: 16),
                     GlassButton(
@@ -480,9 +521,17 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
               const SizedBox(width: 40),
               Expanded(
                 child: loading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? (isAndroid ? Skeleton.rows(count: 5, height: 104, padding: const EdgeInsets.only(top: 100)) : const Center(child: CircularProgressIndicator()))
                     : episodes.isEmpty
-                        ? const EmptyState(icon: Icons.video_library_rounded, text: 'ما فيه حلقات')
+                        ? EmptyState(
+                            icon: Icons.video_library_rounded,
+                            text: isAndroid ? 'ما وصلتنا حلقات هذا المسلسل.\nتأكد من الإنترنت وحاول مرة ثانية.' : 'ما فيه حلقات',
+                            actionIcon: Icons.refresh_rounded,
+                            actionLabel: 'حاول مرة ثانية',
+                            onAction: () {
+                              setState(() => loading = true);
+                              _load();
+                            })
                         : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(s.name, style: th(34, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 12),
