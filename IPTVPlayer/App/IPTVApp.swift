@@ -139,10 +139,10 @@ struct PhoneTabs: View {
                             .font(.system(size: 18, weight: on ? .semibold : .regular))
                             .frame(height: 22)
                         Text(Self.items[i].title)
-                            .font(.custom(ThWeight.regular.name, size: 10))
+                            .font(.custom(on ? ThWeight.medium.name : ThWeight.regular.name, size: 11))
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(on ? Theme.accent : Color.white.opacity(0.6))
+                    .foregroundStyle(on ? Theme.accent : Color.white.opacity(0.7))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
@@ -151,8 +151,9 @@ struct PhoneTabs: View {
             }
         }
         .padding(.vertical, 4)
-        .frame(width: 62)
+        .frame(width: 64)
         .background(.ultraThinMaterial)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -165,14 +166,16 @@ struct StatusBadge: View {
             if lib.loading {
                 HStack(spacing: 12.k) { ProgressView(); Text(lib.catalog.isEmpty ? "جاري تحميل القوائم…" : "جاري التحديث…") }
             } else if let e = lib.error {
-                Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow).lineLimit(2)
             }
         }
         .font(.th(29))
         .padding(.horizontal, 24.k).padding(.vertical, 12.k)
         .background(lib.loading || lib.error != nil ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.clear), in: Capsule())
         .padding(40.k)
+        .frame(maxWidth: 900.k, alignment: .trailing)
         .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.2), value: lib.loading)
     }
 }
 
@@ -184,10 +187,11 @@ struct NameSetupView: View {
     var body: some View {
         VStack(spacing: UI.phone ? 22.k : 34.k) {
             if !UI.phone {     // phone: room for the keyboard
-                Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 90.k)).foregroundStyle(Theme.purple)
+                Image(systemName: "person.crop.circle").font(.system(size: 84.k, weight: .light)).foregroundStyle(Theme.accent)
             }
             Text("وش نناديك؟".tw).font(.th(60, .medium))
-            Text("يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات").font(.th(29)).foregroundStyle(.secondary)
+            Text("يطلع اسمك في الشاشة الرئيسية، وتقدر تغيّره من الإعدادات").font(.th(25)).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             TextField("اسمك", text: $name)
                 .font(.th(36))
                 .frame(maxWidth: 700.k)

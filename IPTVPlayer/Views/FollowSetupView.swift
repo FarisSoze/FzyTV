@@ -25,6 +25,7 @@ struct FollowSetupView: View {
                         Text("جاري تحميل الأندية…").font(.th(22)).foregroundStyle(.secondary)
                     }
                     .padding(.top, 14.k)
+                    .accessibilityElement(children: .combine)
                 }
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -90,7 +91,6 @@ struct FollowSetupView: View {
                 .foregroundStyle(Theme.accent)
                 .frame(width: 84.k, height: 84.k)
                 .background(Theme.accent.opacity(0.16), in: Circle())
-                .overlay(Circle().stroke(Theme.accent.opacity(0.5), lineWidth: 1.5))
             VStack(alignment: .leading, spacing: 6.k) {
                 Text("وش تتابع؟".tw).font(.th(60, .medium))
                 Text("اضغط البطاقة لمتابعة البطولة كاملة، أو «أندية» لمباريات أنديتك فقط. النادي اللي تتابعه يظهر في كل بطولة يلعبها.")
@@ -113,8 +113,11 @@ struct FollowSetupView: View {
             if !query.isEmpty {
                 Button { withAnimation { query = "" } } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, -13)
+                .accessibilityLabel("مسح البحث")
             }
         }
         .padding(.horizontal, 18).padding(.vertical, 13)
@@ -207,9 +210,11 @@ struct FollowSetupView: View {
                 }
                 Spacer()
                 Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { expanded = nil } } label: {
-                    Image(systemName: "chevron.up").font(.system(size: 22.k, weight: .semibold)).frame(width: 56.k, height: 56.k)
+                    Image(systemName: "chevron.up").font(.system(size: 22.k, weight: .semibold))
+                        .frame(width: max(56.k, 44), height: max(56.k, 44))
                 }
                 .buttonStyle(FollowTileStyle(radius: 28, accent: nil))
+                .accessibilityLabel("إغلاق قائمة الأندية")
             }
             if list.isEmpty {
                 Text(catalog.loading ? "جاري تحميل الأندية…" : "ما لقينا أندية لهذه البطولة الحين.")
@@ -295,7 +300,7 @@ struct FollowSettingsRow: View {
                     Text("غيّر المباريات التي تظهر في الرئيسية").font(.th(25)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "chevron.left").foregroundStyle(.secondary)
+                Image(systemName: "chevron.forward").font(.system(size: 20.k, weight: .semibold)).foregroundStyle(.tertiary)
             }
         }
         .listButton()
@@ -401,8 +406,7 @@ struct FollowCrest: View {
             }
             .padding(size * 0.12)
             .frame(width: size, height: size)
-            .background(RadialGradient(colors: [.white.opacity(0.16), .white.opacity(0.04)], center: .center,
-                                       startRadius: 0, endRadius: size / 2), in: Circle())
+            .background(Color.white.opacity(0.09), in: Circle())
         }
     }
 
@@ -426,7 +430,6 @@ struct TrophyBadge: View {
             .background(LinearGradient(colors: [Self.green, Color(red: 0, green: 0.424, blue: 0.208)],
                                        startPoint: .top, endPoint: .bottom), in: Circle())
             .overlay(Circle().stroke(Self.gold, lineWidth: size * 0.045))
-            .shadow(color: Self.green.opacity(0.35), radius: size * 0.2)
     }
 }
 
@@ -441,10 +444,11 @@ struct CheckBadge: View {
             .foregroundStyle(.black)
             .frame(width: size, height: size)
             .background(Theme.accent, in: Circle())
-            .shadow(color: Theme.accent.opacity(0.6), radius: 8)
-            .scaleEffect(on ? 1 : 0.001)
+            .scaleEffect(on ? 1 : 0.6)
             .opacity(on ? 1 : 0)
-            .animation(on ? .spring(response: 0.3, dampingFraction: 0.55) : .easeIn(duration: 0.15), value: on)
+            .animation(on ? .spring(response: 0.3, dampingFraction: 0.7) : .easeOut(duration: 0.12), value: on)
+            .accessibilityHidden(!on)
+            .accessibilityLabel("مختار")
     }
 }
 
@@ -508,7 +512,6 @@ private struct FollowTileBody: View {
             .glass(radius, tint: accent.map { $0.opacity(0.6) })
             .overlay(shape.stroke(accent ?? .white.opacity(0.16), lineWidth: accent == nil ? 1 : 2.5))
             .overlay(shape.stroke(Color.white.opacity(focused ? 0.85 : 0), lineWidth: 3))
-            .shadow(color: (accent ?? .clear).opacity(0.35), radius: 16)
             .scaleEffect(configuration.isPressed ? 0.96 : (focused ? 1.06 : 1))
             .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 24, y: 12)
             .animation(.spring(response: 0.3, dampingFraction: 0.8), value: focused)
@@ -532,7 +535,7 @@ private struct AccentButtonBody: View {
             .background(Theme.accent, in: Capsule())
             .overlay(Capsule().stroke(Color.white.opacity(focused ? 0.9 : 0), lineWidth: 3))
             .scaleEffect(configuration.isPressed ? 0.96 : (focused ? 1.08 : 1))
-            .shadow(color: Theme.accent.opacity(focused ? 0.6 : 0.3), radius: focused ? 24 : 10)
+            .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 20, y: 10)
             .animation(.spring(response: 0.3, dampingFraction: 0.8), value: focused)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
