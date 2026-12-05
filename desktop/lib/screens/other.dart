@@ -104,9 +104,22 @@ class FavoritesView extends StatelessWidget {
           final channels = store.favIds('live').map((id) => lib.channelById[id]).whereType<Channel>().toList();
           final movies = store.favIds('movie').map((id) => lib.movieById[id]).whereType<Movie>().toList();
           final series = store.favIds('series').map((id) => lib.seriesById[id]).whereType<Series>().toList();
-          if (channels.isEmpty && movies.isEmpty && series.isEmpty) {
+          if (!isAndroid && channels.isEmpty && movies.isEmpty && series.isEmpty) {
             return const EmptyState(
                 icon: Icons.star_border_rounded, text: 'ما أضفت شي للمفضلة للحين.\nاضغط بالزر اليمين على أي قناة أو فيلم، أو استخدم زر النجمة.');
+          }
+          if (isAndroid && channels.isEmpty && movies.isEmpty && series.isEmpty) {
+            // The same state in the words of this device: there is no right mouse button here.
+            return EmptyState(
+              icon: Icons.star_border_rounded,
+              title: 'مفضلتك فاضية',
+              text: isTv
+                  ? 'اضغط مطوّلاً على زر OK فوق أي قناة أو فيلم أو مسلسل.'
+                  : 'اضغط مطوّلاً على أي قناة أو فيلم أو مسلسل، أو اضغط النجمة بجانب القناة.',
+              actionIcon: Icons.live_tv_rounded,
+              actionLabel: 'تصفّح القنوات',
+              onAction: () => Shell.tab.value = 1,
+            );
           }
           return ListView(padding: const EdgeInsets.fromLTRB(48, 24, 48, 30), children: [
             if (channels.isNotEmpty) _Shelf(title: 'القنوات', height: 190, children: [for (final c in channels) _ChannelTile(ch: c, list: channels)]),
@@ -154,7 +167,11 @@ class _SearchViewState extends State<SearchView> {
         const SizedBox(height: 10),
         Expanded(
           child: empty
-              ? EmptyState(icon: Icons.search_rounded, text: q.text.trim().length < 2 ? 'اكتب اسم قناة أو فيلم أو مسلسل' : 'ما لقيت نتائج')
+              ? EmptyState(
+                  icon: q.text.trim().length < 2 || !isAndroid ? Icons.search_rounded : Icons.search_off_rounded,
+                  text: q.text.trim().length < 2
+                      ? 'اكتب اسم قناة أو فيلم أو مسلسل'
+                      : (isAndroid ? 'ما لقينا شي باسم «${q.text.trim()}».\nجرّب جزء من الاسم، بالعربي أو الإنجليزي.' : 'ما لقيت نتائج'))
               : ListView(children: [
                   if (results.live.isNotEmpty) _Shelf(title: 'القنوات', height: 190, children: [for (final c in results.live) _ChannelTile(ch: c, list: results.live)]),
                   if (results.movies.isNotEmpty) _Shelf(title: 'الأفلام', children: [for (final m in results.movies) _movieTile(context, m)]),
@@ -257,7 +274,7 @@ class _SettingsViewState extends State<SettingsView> {
         return Center(
           child: SizedBox(
             width: 820,
-            child: ListView(padding: const EdgeInsets.fromLTRB(0, 24, 0, 40), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(isAndroid ? Gap.l : 0, 24, isAndroid ? Gap.l : 0, 40), children: [
               _section('الحسابات', [
                 for (final a in store.accounts)
                   ListTile(
@@ -369,7 +386,7 @@ class _SettingsViewState extends State<SettingsView> {
                   child: Row(children: [
                     Expanded(
                       child: Text(
-                        st.introMarks.isEmpty ? 'لا توجد مقدمات محفوظة للمسلسلات' : 'مقدمات محفوظة: ${st.introMarks.length} مسلسل',
+                        st.introMarks.isEmpty ? 'لا توجد مقدمات محفوظة للمسلسلات' : 'مقدمات محفوظة: ${countSeries(st.introMarks.length)}',
                         style: th(16),
                       ),
                     ),
@@ -516,17 +533,20 @@ class _ThemeSwatch extends StatelessWidget {
         radius: 16,
         glass: true,
         tint: selected ? theme.accent : null,
-        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+        padding: EdgeInsets.fromLTRB(16, isAndroidPhone ? 13 : 10, 12, isAndroidPhone ? 13 : 10),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 26,
             height: 26,
-            decoration: BoxDecoration(
+            // Android: the colour itself, flat. A gradient with a halo says less about the theme than the plain colour.
+            decoration: isAndroid
+                ? BoxDecoration(shape: BoxShape.circle, color: theme.accent)
+                : BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [theme.accent, theme.glow ?? const Color(0xFFE0641A)]),
               boxShadow: [BoxShadow(color: theme.accent.withValues(alpha: 0.6), blurRadius: 10)],
             ),
-            child: selected ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
+            child: selected ? Icon(Icons.check_rounded, size: 18, color: isAndroid ? Colors.black : Colors.white) : null,
           ),
           const SizedBox(width: 10),
           Text(theme.name, style: th(16, w: selected ? 500 : 400)),

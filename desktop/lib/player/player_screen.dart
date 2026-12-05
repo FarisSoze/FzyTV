@@ -575,7 +575,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       ),
                     ),
                     child: Center(
-                      child: Text('${_seekDirection > 0 ? '+' : '-'}${_seekCount * store.settings.seekStep} ث', style: th(24, w: 700)),
+                      child: Text('${_seekDirection > 0 ? '+' : '−'}${_seekCount * store.settings.seekStep} ث', style: th(24, w: 700)),
                     ),
                   ),
                 ),
@@ -608,7 +608,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     const Icon(Icons.warning_amber_rounded, size: 46, color: Colors.amber),
                     const SizedBox(height: 10),
                     Text('ما قدرت أشغّل هذا البث', style: th(26, w: 500)),
-                    Text(isLive ? 'جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات' : 'الملف غير متاح حالياً', style: th(16, color: AppColors.text2)),
+                    Text(
+                        isLive
+                            ? (isAndroidPhone ? 'اسحب لفوق أو لتحت لقناة ثانية، أو غيّر صيغة البث من الإعدادات' : 'جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات')
+                            : (isAndroid ? 'الملف غير متاح الحين. ارجع وجرّبه بعد شوي.' : 'الملف غير متاح حالياً'),
+                        textAlign: TextAlign.center,
+                        style: th(16, color: AppColors.text2)),
                   ]),
                 ),
               ),
@@ -708,7 +713,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           padding: const EdgeInsets.fromLTRB(26, 20, 26, 40),
           decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xB3000000), Colors.transparent])),
           child: Row(children: [
-            _iconBtn(Icons.arrow_forward_rounded, 'رجوع (Esc)', _close),
+            _iconBtn(Icons.arrow_forward_rounded, isAndroid ? 'رجوع' : 'رجوع (Esc)', _close),
             const SizedBox(width: 14),
             Expanded(child: Text(title, style: th(20, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis)),
             if (isAndroidPhone && CastService.supported)
@@ -738,7 +743,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Widget _iconBtn(IconData icon, String tip, VoidCallback onTap) => Tooltip(
         message: tip,
-        child: Tap(onTap: onTap, glass: true, blur: 0, radius: 22, child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 24))),
+        child: Tap(onTap: onTap, glass: true, blur: 0, radius: iconButtonSize / 2, child: SizedBox(width: iconButtonSize, height: iconButtonSize, child: Icon(icon, size: 24))),
       );
 
   Widget _liveInfo(Channel ch) {
@@ -868,7 +873,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           textDirection: TextDirection.ltr,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(
-              tooltip: 'كتم (M)',
+              tooltip: isAndroid ? 'كتم الصوت' : 'كتم (M)',
               onPressed: _toggleMute,
               icon: Icon(pc.volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 22),
             ),
@@ -957,6 +962,18 @@ class ZapBanner extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(width: 64, height: 42, child: NetImage(channel.logo, fit: BoxFit.contain, fallback: const Icon(Icons.tv_rounded))),
           const SizedBox(width: 14),
+          if (isAndroid)
+            // A long channel or programme name shortens; it used to run off both sides of the screen.
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text('${channel.number}  ${channel.name}', style: th(24, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (now != null) Text(now!.title, style: th(15, color: AppColors.text2), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+            )
+          else
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('${channel.number}  ${channel.name}', style: th(24, w: 500)),
             if (now != null) Text(now!.title, style: th(15, color: AppColors.text2)),
@@ -987,8 +1004,9 @@ class _TracksPanelState extends State<TracksPanel> {
           radius: 12,
           scale: 1.02,
           autofocus: autofocus,
+          ringColor: isAndroid && on ? AppColors.accent : null,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: isAndroidPhone ? 14 : 10),
             decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               Expanded(child: Text(label, style: th(16, w: on ? 500 : 400, color: on ? Colors.black : Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -1045,7 +1063,8 @@ class _TracksPanelState extends State<TracksPanel> {
       Row(children: [
         Text('الصوت والترجمة'.tw, style: th(26, w: 500)),
         const Spacer(),
-        Tap(onTap: widget.close, glass: true, blur: 0, radius: 20, child: const SizedBox(width: 40, height: 40, child: Icon(Icons.close_rounded))),
+        Tap(onTap: widget.close, glass: true, blur: 0, radius: isAndroid ? iconButtonSize / 2 : 20,
+            child: SizedBox(width: isAndroid ? iconButtonSize : 40, height: isAndroid ? iconButtonSize : 40, child: const Icon(Icons.close_rounded))),
       ]),
       const SizedBox(height: 14),
       Expanded(
@@ -1129,7 +1148,7 @@ class _SourceChooserState extends State<SourceChooser> {
   Widget build(BuildContext context) {
     final lib = Library.shared;
     final favs = AppStore.shared.favIds('live').map((id) => lib.channelById[id]).whereType<Channel>().toList();
-    final cats = [if (favs.isNotEmpty) const Category('__fav', '⭐ المفضلة'), ...lib.catalog.liveCats];
+    final cats = [if (favs.isNotEmpty) Category('__fav', isAndroid ? 'المفضلة' : '⭐ المفضلة'), ...lib.catalog.liveCats];
     final needle = query.trim().toLowerCase();
     final List<Channel> list = needle.length >= 2
         ? lib.catalog.live.where((c) => c.name.toLowerCase().contains(needle)).take(80).toList()
@@ -1138,9 +1157,12 @@ class _SourceChooserState extends State<SourceChooser> {
             : lib.channels(cat);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Tap(onTap: widget.back, glass: true, blur: 0, radius: 20, child: const SizedBox(width: 40, height: 40, child: Icon(Icons.arrow_forward_rounded))),
+        Tap(onTap: widget.back, glass: true, blur: 0, radius: isAndroid ? iconButtonSize / 2 : 20,
+            child: SizedBox(width: isAndroid ? iconButtonSize : 40, height: isAndroid ? iconButtonSize : 40, child: const Icon(Icons.arrow_forward_rounded))),
         const SizedBox(width: 12),
-        Text('اختر القناة اللي تبي صوتها'.tw, style: th(24, w: 500)),
+        isAndroid
+            ? Expanded(child: Text('اختر القناة اللي تبي صوتها'.tw, style: th(24, w: 500), maxLines: 1, overflow: TextOverflow.ellipsis))
+            : Text('اختر القناة اللي تبي صوتها'.tw, style: th(24, w: 500)),
       ]),
       const SizedBox(height: 10),
       if (isTv)
@@ -1163,13 +1185,14 @@ class _SourceChooserState extends State<SourceChooser> {
       const SizedBox(height: 10),
       if (needle.length < 2)
         SizedBox(
-          height: 44,
+          height: isAndroid && !isTv ? 52 : 44,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: cats.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (_, i) => Center(
               child: GlassButton(blur: 0, 
+                icon: isAndroid && cats[i].id == '__fav' ? Icons.star_rounded : null,
                 label: cats[i].name,
                 size: 14,
                 tint: cats[i].id == cat ? AppColors.purple : null,
@@ -1181,7 +1204,7 @@ class _SourceChooserState extends State<SourceChooser> {
       const SizedBox(height: 8),
       Expanded(
         child: list.isEmpty
-            ? const EmptyState(icon: Icons.tv_off_rounded, text: 'ما فيه قنوات')
+            ? EmptyState(icon: Icons.tv_off_rounded, text: isAndroid && needle.length >= 2 ? 'ما لقينا قناة بهذا الاسم' : 'ما فيه قنوات')
             : ListView.builder(
                 itemCount: list.length,
                 itemBuilder: (_, i) {
