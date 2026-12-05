@@ -76,12 +76,15 @@ struct PlayerScreen: View {
             }
             if showError && !pc.isPlaying {
                 VStack(spacing: 12.k) {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 60.k)).foregroundStyle(.yellow)
-                    Text("ما قدرت أشغّل هذا البث").font(.th(36, .medium))
-                    Text(isLive ? "جرّب قناة ثانية أو غيّر صيغة البث من الإعدادات" : "الملف غير متاح حالياً").foregroundStyle(.secondary)
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 56.k)).foregroundStyle(.yellow)
+                    Text(isLive ? "ما قدرت أشغّل هذي القناة" : "ما قدرت أشغّل هذا الملف").font(.th(36, .medium))
+                    Text(isLive ? "جرّب قناة ثانية، أو غيّر صيغة البث من الإعدادات" : "الملف مو متاح على السيرفر الحين. جرّب بعد شوي.")
+                        .font(.th(25)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 .padding(40.k)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30.k))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30.k, style: .continuous))
+                .transition(.opacity)
+                .accessibilityElement(children: .combine)
             }
 
             if showStats {
@@ -123,7 +126,7 @@ struct PlayerScreen: View {
             }
             .buttonStyle(.plain)
             .disabled(showTracks || pc.isLoading || pc.failed)
-            .accessibilityLabel(pc.isPlaying ? "Pause" : "Play")
+            .accessibilityLabel(pc.isPlaying ? "إيقاف مؤقت" : "تشغيل")
             #endif
 
             if intro.visible && !showTracks {
@@ -207,7 +210,7 @@ struct PlayerScreen: View {
                         }
                         if let now = epg.now(ch) {
                             Text(now.title).font(.th(29, .medium)).foregroundStyle(.secondary).lineLimit(1)
-                            ProgressView(value: now.progress).tint(.orange).frame(maxWidth: 520.k)
+                            ProgressView(value: now.progress).tint(Theme.accent).frame(maxWidth: 520.k)
                             Text("\(Fmt.time.string(from: now.start)) – \(Fmt.time.string(from: now.end))")
                                 .font(.th(25)).foregroundStyle(.secondary)
                         }
@@ -230,7 +233,7 @@ struct PlayerScreen: View {
                             Text(Fmt.clock(pc.time)).monospacedDigit()
                             Slider(value: Binding(get: { pc.length > 0 ? pc.time / pc.length : 0 },
                                                   set: { pc.seek(to: $0); showOverlay(focused: false) }))
-                                .tint(.orange)
+                                .tint(Theme.accent)
                             Text(Fmt.clock(pc.length)).monospacedDigit()
                         }
                         .font(.th(29, .medium))
@@ -269,8 +272,10 @@ struct PlayerScreen: View {
                 .focused($focus, equals: .aspect)
                 HStack(spacing: 10.k) {
                     Button { pc.changeVolume(by: -10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.1.fill") }
+                        .accessibilityLabel("اخفض الصوت")
                     Text("\(pc.volume)%").font(.th(25, .medium)).monospacedDigit().frame(minWidth: 80.k)
                     Button { pc.changeVolume(by: 10); showOverlay(focused: false) } label: { Image(systemName: "speaker.wave.3.fill") }
+                        .accessibilityLabel("ارفع الصوت")
                 }
                 .environment(\.layoutDirection, .leftToRight)
                 if case .episode(_, _, let list) = item, episodeIndex + 1 < list.count {
@@ -299,25 +304,34 @@ struct PlayerScreen: View {
                     Image(systemName: "xmark").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
                         .background(.ultraThinMaterial, in: Circle())
                 }
+                .accessibilityLabel("إغلاق")
                 Spacer()
                 if isLive, liveList.count > 1 {
                     Button { zap(-1) } label: {
                         Image(systemName: "chevron.up").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
                             .background(.ultraThinMaterial, in: Circle())
                     }
+                    .accessibilityLabel("القناة السابقة")
                     Button { zap(1) } label: {
                         Image(systemName: "chevron.down").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
                             .background(.ultraThinMaterial, in: Circle())
                     }
+                    .accessibilityLabel("القناة التالية")
                 }
             }
             .padding(24)
             Spacer()
             if !isLive {
                 // iPhone: wider apart, so they sit either side of the centre play / pause target, not on it.
-                HStack(spacing: UI.phone ? 190 : 60) {
-                    Button { pc.seek(by: Double(-seekStep)); showOverlay(focused: false) } label: { Image(systemName: "gobackward.\(seekStep)") }
-                    Button { pc.seek(by: Double(seekStep)); showOverlay(focused: false) } label: { Image(systemName: "goforward.\(seekStep)") }
+                HStack(spacing: UI.phone ? 170 : 40) {
+                    Button { pc.seek(by: Double(-seekStep)); showOverlay(focused: false) } label: {
+                        Image(systemName: "gobackward.\(seekStep)").frame(width: 60, height: 60).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("ترجيع \(seekStep) ثانية")
+                    Button { pc.seek(by: Double(seekStep)); showOverlay(focused: false) } label: {
+                        Image(systemName: "goforward.\(seekStep)").frame(width: 60, height: 60).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("تقديم \(seekStep) ثانية")
                 }
                 .font(.system(size: 38))
                 .foregroundStyle(.white)
@@ -493,7 +507,7 @@ struct StatsPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10.k) {
-            Label("بيانات البث".tw, systemImage: "waveform.path.ecg").font(.th(29, .medium)).foregroundStyle(.orange)
+            Label("بيانات البث".tw, systemImage: "waveform.path.ecg").font(.th(29, .medium)).foregroundStyle(Theme.accent)
             row("الفيديو", stats.videoCodec)
             row("الدقة", stats.resolution)
             row("الفريمات", stats.nominalFPS == "—" ? stats.measuredFPS : "\(stats.nominalFPS) (فعلي \(stats.measuredFPS))")
@@ -506,7 +520,7 @@ struct StatsPanel: View {
         .font(.th(25))
         .padding(28.k)
         .frame(width: 560.k, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26.k))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26.k, style: .continuous))
     }
 
     private func row(_ k: String, _ v: String) -> some View {
@@ -527,12 +541,13 @@ struct ZapBanner: View {
             RemoteImage(url: channel.logo, maxPixel: 160, contentMode: .fit) { Image(systemName: "tv") }
                 .frame(width: 80.k, height: 56.k)
             VStack(alignment: .leading, spacing: 4.k) {
-                Text("\(channel.number)  \(channel.name)").font(.th(36, .medium))
-                if let n = now { Text(n.title).foregroundStyle(.secondary).lineLimit(1) }
+                Text("\(channel.number)  \(channel.name)").font(.th(36, .medium)).lineLimit(1)
+                if let n = now { Text(n.title).font(.th(25)).foregroundStyle(.secondary).lineLimit(1) }
             }
         }
         .padding(.horizontal, 30.k).padding(.vertical, 18.k)
         .background(.ultraThinMaterial, in: Capsule())
+        .frame(maxWidth: 1100.k)
     }
 }
 
@@ -560,7 +575,7 @@ struct TracksPanel: View {
         }
         .padding(UI.phone ? 30.k : 50.k)
         .frame(maxWidth: 1600.k, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34.k))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34.k, style: .continuous))
         .tvFocusSection()
     }
 
@@ -604,7 +619,7 @@ struct TracksPanel: View {
                 Text("مثلاً: صورة البث الأجنبي مع تعليق عربي من قناة ثانية.")
                     .font(.th(22)).foregroundStyle(.secondary).frame(maxWidth: 520.k, alignment: .leading)
                 if let n = Library.shared.catalog.maxConnections {
-                    Text(n > 1 ? "اشتراكك يسمح بـ \(n) اتصالات ✓" : "اشتراكك يسمح باتصال واحد، فغالباً ما راح تشتغل")
+                    Text(n > 1 ? "اشتراكك يسمح بـ \(n) اتصالات" : "اشتراكك يسمح باتصال واحد، فغالباً ما راح تشتغل")
                         .font(.th(22)).foregroundStyle(n > 1 ? .green : .orange)
                 }
                 Button { choosing = true } label: { Label("اختر القناة", systemImage: "speaker.wave.2") }
@@ -731,7 +746,7 @@ struct SourceChooser: View {
                 .frame(maxWidth: 900.k)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12.k) {
-                    chip("__fav", "⭐ المفضلة والتصنيف الحالي")
+                    chip("__fav", "المفضلة والتصنيف الحالي")
                     ForEach(lib.catalog.liveCats) { c in chip(c.id, c.name) }
                 }
                 .padding(.vertical, 10.k)
