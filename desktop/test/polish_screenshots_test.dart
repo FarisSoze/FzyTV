@@ -118,7 +118,7 @@ void main() {
       ..top = worstMatches();
   }
 
-  Future<void> shot(WidgetTester tester, String device, String name, Widget page, {Future<void> Function()? after}) async {
+  Future<void> shot(WidgetTester tester, String device, String name, Widget page, {Future<void> Function()? after, bool save = true}) async {
     final size = devices[device]!;
     debugAndroid = true;
     debugTv = device == 'tv' ? true : null;
@@ -154,15 +154,14 @@ void main() {
         ])),
       ),
     ));
-    // The wallpaper is decoded for real, so every picture has it.
-    await tester.runAsync(() => precacheImage(FileImage(File('assets/art/bg-home.png')), tester.element(find.byType(Scaffold).first)));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    // The wallpaper is decoded for real; the first render of a test waits longer for it (see warm-up below).
+    await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: save ? 300 : 2500)));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 120));
     }
     if (after != null) await after();
     final overflow = tester.takeException();
-    await tester.runAsync(() async {
+    if (save) await tester.runAsync(() async {
       final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final png = await (await boundary.toImage(pixelRatio: 2)).toByteData(format: ui.ImageByteFormat.png);
       File('$_out/$device-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
@@ -184,6 +183,7 @@ void main() {
   for (final device in devices.keys) {
     testWidgets('$device: main screens', (t) async {
       seed();
+      await shot(t, device, 'warm-up', tab(6), save: false); // decodes the wallpaper once; later renders have it at once
       await shot(t, device, 'home', tab(0));
       await shot(t, device, 'live', tab(1), after: device != 'tv' ? null : () async {
         // Remote: down into the category list, so the focus ring is in the picture.
@@ -205,6 +205,7 @@ void main() {
 
     testWidgets('$device: loading, empty and error states', (t) async {
       seed(empty: true, loading: true);
+      await shot(t, device, 'warm-up', tab(6), save: false);
       await shot(t, device, 'home-loading', tab(0));
       await shot(t, device, 'live-loading', tab(1));
       await shot(t, device, 'movies-loading', tab(2));
@@ -218,6 +219,7 @@ void main() {
 
   testWidgets('phone: cast sheet with no TV found', (t) async {
     seed();
+    await shot(t, 'phone', 'warm-up', tab(6), save: false);
     await shot(t, 'phone', 'cast-sheet', Builder(builder: (context) => Center(child: FilledButton(
         onPressed: () => showCastSheet(context, url: 'http://x/1.ts', title: longChannel, live: true), child: const Text('cast')))), after: () async {
       await t.tap(find.text('cast'));
