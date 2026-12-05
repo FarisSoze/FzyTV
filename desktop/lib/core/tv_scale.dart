@@ -15,8 +15,15 @@ class TvScale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    if (mq.size.width <= 0 || mq.size.height <= 0) return child;
+    var mq = MediaQuery.of(context);
+    if (mq.size.width <= 0 || mq.size.height <= 0) return this.child;
+    // The pages are fixed-height rows on a fixed canvas: a very large system font would push text out of
+    // its row. Follow the system setting up to 1.15, no further.
+    Widget child = this.child;
+    if (isAndroid) {
+      mq = mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.15));
+      child = MediaQuery(data: mq, child: child);
+    }
     final double s;
     if (isAndroidTv) {
       if (mq.size.width >= _width) return child;
